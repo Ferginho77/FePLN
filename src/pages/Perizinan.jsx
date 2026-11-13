@@ -140,10 +140,7 @@ export default function Perizinan() {
     }
   };
 
-  const handleFileChange = (permitId, e) => {
-    const file = e.target.files && e.target.files[0] ? e.target.files[0] : null;
-    handleInputChange(permitId, 'evidenFile', file);
-  };
+ 
 
   const handleRemoveFile = (permitId) => {
     handleInputChange(permitId, 'evidenFile', null);
@@ -552,18 +549,18 @@ export default function Perizinan() {
                               htmlFor={`eviden-${permit.id}`}
                               className="flex flex-col items-center justify-center p-4 border border-dashed border-slate-300 dark:border-slate-600 rounded-xl bg-slate-50/40 dark:bg-slate-900/30 hover:bg-slate-50 dark:hover:bg-slate-900/60 cursor-pointer transition-colors"
                             >
-                              <Upload size={20} className="text-slate-400 mb-1" />
                               <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                                Pilih file eviden untuk diunggah
-                              </span>
-                              <span className="text-[11px] text-slate-400 mt-0.5">
-                                PDF, JPG, PNG, atau ZIP (Maks. 10MB)
+                               Input Link Eviden
                               </span>
                               <input
                                 id={`eviden-${permit.id}`}
-                                type="file"
-                                className="hidden"
-                                onChange={(e) => handleFileChange(permit.id, e)}
+                                rows={3}
+                                placeholder="https://Drive.google.com/..."
+                                value={currentData.eviden}
+                                onChange={(e) =>
+                                  handleInputChange(permit.id, 'eviden', e.target.value)
+                                }
+                            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 px-3.5 py-2.5 text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none transition focus:border-green-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-green-500/10 resize-none"   
                               />
                             </label>
                           )}

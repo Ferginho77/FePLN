@@ -20,7 +20,7 @@ export default function WorkPillars({ bidangStatsMap = {} }) {
       color: 'from-blue-600 to-indigo-600',
       badgeBg: 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
       borderHover: 'hover:border-blue-400',
-      path: '/anggaran', // or direct filter
+      path: '/perizinan', // or direct filter
     },
     {
       id: 'Pengadaan Tanah',
@@ -30,7 +30,7 @@ export default function WorkPillars({ bidangStatsMap = {} }) {
       color: 'from-emerald-600 to-teal-600',
       badgeBg: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
       borderHover: 'hover:border-emerald-400',
-      path: '/anggaran',
+      path: '/pengadaan',
     },
     {
       id: 'Kompensasi ROW',
@@ -40,7 +40,7 @@ export default function WorkPillars({ bidangStatsMap = {} }) {
       color: 'from-amber-600 to-orange-600',
       badgeBg: 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
       borderHover: 'hover:border-amber-400',
-      path: '/anggaran',
+      path: '/row',
     },
     {
       id: 'Sertifikasi',
@@ -50,7 +50,7 @@ export default function WorkPillars({ bidangStatsMap = {} }) {
       color: 'from-purple-600 to-pink-600',
       badgeBg: 'bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300',
       borderHover: 'hover:border-purple-400',
-      path: '/anggaran',
+      path: '/sertifikasi',
     },
   ];
 
@@ -58,7 +58,7 @@ export default function WorkPillars({ bidangStatsMap = {} }) {
     <div className="mt-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
         <div>
-          <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <h3 className="text-lg font-bold text-slate-900 dark:text-dark flex items-center gap-2">
             Pilar Pekerjaan Utama (GARIS PLN)
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
