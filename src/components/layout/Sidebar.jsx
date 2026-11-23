@@ -1,4 +1,5 @@
-import { NavLink } from "react-router-dom";
+
+import { NavLink, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Award,
@@ -26,7 +27,7 @@ const workItems = [
   { path: "/sertifikasi", name: "Sertifikasi", icon: Award },
 ];
 
-function NavigationGroup({ title, items, collapsed = false, onNavigate }) {
+function NavigationGroup({ title, items, collapsed, onNavigate }) {
   return (
     <div className="sidebar-group">
       {title && (
@@ -41,7 +42,9 @@ function NavigationGroup({ title, items, collapsed = false, onNavigate }) {
           to={path}
           title={collapsed ? name : undefined}
           aria-label={collapsed ? name : undefined}
-          className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+          className={({ isActive }) =>
+            `nav-link ${isActive ? "active" : ""}`
+          }
           onClick={onNavigate}
         >
           <Icon className="nav-icon" aria-hidden="true" />
@@ -52,22 +55,27 @@ function NavigationGroup({ title, items, collapsed = false, onNavigate }) {
   );
 }
 
-function SidebarContent({ collapsed = false, onNavigate, mobile = false }) {
+function SidebarContent({ collapsed = false, onNavigate }) {
   return (
     <>
       <div className="sidebar-header">
-        <a
-          href="/dashboard"
+        <Link
+          to="/dashboard"
           className="sidebar-brand"
           aria-label="GARIS - Dashboard"
-          onClick={mobile ? onNavigate : undefined}
+          onClick={onNavigate}
         >
-          <img src="/icon.png" alt="" className="logo-image" />
+          <img
+            src="/icon.png"
+            alt="PLN"
+            className="logo-image"
+          />
+
           <span className="sidebar-brand-text">
             <strong>GARIS</strong>
             <small>Monitoring Proyek SUTT &amp; GI</small>
           </span>
-        </a>
+        </Link>
       </div>
 
       <nav className="sidebar-nav" aria-label="Navigasi utama">
@@ -91,6 +99,11 @@ function SidebarContent({ collapsed = false, onNavigate, mobile = false }) {
           onNavigate={onNavigate}
         />
       </nav>
+
+      <div className="sidebar-footer">
+        <span className="sidebar-footer-label">GARIS</span>
+        <span className="sidebar-footer-version">Project Monitoring</span>
+      </div>
     </>
   );
 }
@@ -128,7 +141,6 @@ export default function Sidebar({
               }}
             >
               <SidebarContent
-                mobile
                 onNavigate={() => setMobileMenuOpen(false)}
               />
             </motion.aside>
@@ -138,7 +150,9 @@ export default function Sidebar({
 
       <aside
         id="desktop-navigation"
-        className={`sidebar desktop ${desktopSidebarOpen ? "" : "collapsed"}`}
+        className={`sidebar desktop ${
+          desktopSidebarOpen ? "" : "collapsed"
+        }`}
         aria-label="Navigasi desktop"
       >
         <SidebarContent collapsed={!desktopSidebarOpen} />

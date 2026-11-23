@@ -1,22 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Menu,
   X,
   ChevronDown,
   UserRound,
   LogOut,
-} from 'lucide-react';
+} from "lucide-react";
 
 const pageTitles = {
-  '/dashboard': 'Dashboard',
-  '/Proyek': 'Proyek',
-  '/anggaran': 'Anggaran',
-  '/Persekot Dinas': 'Persekot Dinas',
-  '/Perizinan': 'Perizinan',
-  '/Pengadaan Tanah': 'Pengadaan Tanah',
-  '/Kompensasi ROW': 'Kompensasi ROW',
-  '/Sertifikasi': 'Sertifikasi',
+  "/dashboard": "Dashboard",
+  "/proyek": "Proyek",
+  "/anggaran": "Anggaran",
+  "/perizinan": "Perizinan",
+  "/pengadaan": "Pengadaan Tanah",
+  "/row": "Kompensasi ROW",
+  "/sertifikasi": "Sertifikasi",
 };
 
 export default function Header({
@@ -31,10 +31,7 @@ export default function Header({
   const location = useLocation();
   const navigate = useNavigate();
 
-  const pageTitle =
-    pageTitles[location.pathname] ??
-    location.pathname.split('/').filter(Boolean).pop() ??
-    'Dashboard';
+  const pageTitle = pageTitles[location.pathname] || "Dashboard";
 
   useEffect(() => {
     if (!accountMenuOpen) return;
@@ -49,17 +46,17 @@ export default function Header({
     };
 
     const handleEscape = (event) => {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         setAccountMenuOpen(false);
       }
     };
 
-    document.addEventListener('pointerdown', handlePointerDown);
-    document.addEventListener('keydown', handleEscape);
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleEscape);
 
     return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-      document.removeEventListener('keydown', handleEscape);
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleEscape);
     };
   }, [accountMenuOpen]);
 
@@ -68,65 +65,34 @@ export default function Header({
   }, [location.pathname]);
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
+    localStorage.removeItem("token");
     setAccountMenuOpen(false);
-    navigate('/login', { replace: true });
+    navigate("/login", { replace: true });
   };
 
- return (
-  <header className="app-header">
-    <div className="header-left">
-      {/* Hamburger desktop dan mobile di sebelah kiri judul */}
-      <button
-        type="button"
-        className="icon-btn desktop-menu-toggle"
-        aria-label={
-          desktopSidebarOpen ? 'Ciutkan navigasi' : 'Buka navigasi'
-        }
-        aria-expanded={desktopSidebarOpen}
-        aria-controls="desktop-navigation"
-        onClick={() => setDesktopSidebarOpen((open) => !open)}
-      >
-        <Menu aria-hidden="true" />
-      </button>
-
-      <button
-        type="button"
-        className="icon-btn mobile-menu-toggle"
-        aria-label={mobileMenuOpen ? 'Tutup navigasi' : 'Buka navigasi'}
-        aria-expanded={mobileMenuOpen}
-        aria-controls="mobile-navigation"
-        onClick={() => setMobileMenuOpen((open) => !open)}
-      >
-        {mobileMenuOpen ? (
-          <X aria-hidden="true" />
-        ) : (
+  return (
+    <header className="app-header">
+      <div className="header-left">
+        <button
+          type="button"
+          className="icon-btn desktop-menu-toggle"
+          aria-label={
+            desktopSidebarOpen ? "Ciutkan navigasi" : "Buka navigasi"
+          }
+          aria-expanded={desktopSidebarOpen}
+          aria-controls="desktop-navigation"
+          onClick={() => setDesktopSidebarOpen((open) => !open)}
+        >
           <Menu aria-hidden="true" />
-        )}
-      </button>
+        </button>
 
-      <div className="page-heading">
-        <h1 className="page-title">{pageTitle}</h1>
-        <p className="page-subtitle">
-          Monitoring Proyek SUTT &amp; GI
-        </p>
-      </div>
-    </div>
-
-    <div className="header-right">
-      {/* Pertahankan account-menu-wrapper beserta dropdown akun
-          dan tombol Logout yang sudah ada di sini. */}
-
-
-        {/* Tombol drawer tetap tersedia di mobile, tetapi bukan di kiri judul */}
         <button
           type="button"
           className="icon-btn mobile-menu-toggle"
-          aria-label={mobileMenuOpen ? 'Tutup navigasi' : 'Buka navigasi'}
+          aria-label={mobileMenuOpen ? "Tutup navigasi" : "Buka navigasi"}
           aria-expanded={mobileMenuOpen}
           aria-controls="mobile-navigation"
           onClick={() => setMobileMenuOpen((open) => !open)}
-          title={mobileMenuOpen ? 'Tutup navigasi' : 'Buka navigasi'}
         >
           {mobileMenuOpen ? (
             <X aria-hidden="true" />
@@ -135,6 +101,15 @@ export default function Header({
           )}
         </button>
 
+        <div className="page-heading">
+          <h1 className="page-title">{pageTitle}</h1>
+          <p className="page-subtitle">
+            Monitoring Proyek SUTT &amp; GI
+          </p>
+        </div>
+      </div>
+
+      <div className="header-right">
         <div className="account-menu-wrapper" ref={accountMenuRef}>
           <button
             type="button"
@@ -144,13 +119,16 @@ export default function Header({
             aria-haspopup="menu"
             onClick={() => setAccountMenuOpen((open) => !open)}
           >
-            <UserRound className="account-trigger-icon" aria-hidden="true" />
+            <UserRound
+              className="account-trigger-icon"
+              aria-hidden="true"
+            />
 
             <span className="account-name">Akun Pengguna</span>
 
             <ChevronDown
               className={`account-chevron ${
-                accountMenuOpen ? 'is-open' : ''
+                accountMenuOpen ? "is-open" : ""
               }`}
               aria-hidden="true"
             />
