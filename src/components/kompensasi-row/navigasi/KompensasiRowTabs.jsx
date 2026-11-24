@@ -22,7 +22,7 @@ const TAB_LIST = [
   },
 ];
 
-export default function PengadaanTabs({
+export default function KompensasiRowTabs({
   activeTab,
   onChangeTab,
   counts = {},

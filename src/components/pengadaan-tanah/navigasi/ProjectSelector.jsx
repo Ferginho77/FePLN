@@ -3,6 +3,8 @@ import { useMemo, useState } from "react";
 import {
   Search,
   UtilityPole,
+  Building2,
+  Factory,
   MapPin,
   ArrowRight,
   LoaderCircle,
@@ -19,13 +21,12 @@ const FILTER_OPTIONS = [
   { label: "Pembangkit", value: "Pembangkit" },
 ];
 
-// Menyamakan jenis proyek dari data dummy dengan kategori filter.
 const getKategoriProyek = (jenis = "") => {
-  const value = jenis.toLowerCase().trim();
+  const value = String(jenis).toLowerCase().trim();
 
   if (
     value === "sutt" ||
-    value.includes("saluran udara tegangan tinggi")
+    value.includes("saluran udara")
   ) {
     return "SUTT";
   }
@@ -44,6 +45,38 @@ const getKategoriProyek = (jenis = "") => {
   return "Lainnya";
 };
 
+const getProjectIcon = (kategori) => {
+  switch (kategori) {
+    case "SUTT":
+      return UtilityPole;
+
+    case "GI":
+      return Building2;
+
+    case "Pembangkit":
+      return Factory;
+
+    default:
+      return FolderOpen;
+  }
+};
+
+const getIconStyle = (kategori) => {
+  switch (kategori) {
+    case "SUTT":
+      return "bg-blue-50 text-[#0875D1]";
+
+    case "GI":
+      return "bg-indigo-50 text-indigo-600";
+
+    case "Pembangkit":
+      return "bg-amber-50 text-amber-600";
+
+    default:
+      return "bg-slate-100 text-slate-500";
+  }
+};
+
 export default function ProjectSelector({
   projects = [],
   loading = false,
@@ -54,7 +87,6 @@ export default function ProjectSelector({
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("semua");
 
-  // Pencarian dan filter kategori.
   const filteredProjects = useMemo(() => {
     const keyword = search.toLowerCase().trim();
 
@@ -91,13 +123,8 @@ export default function ProjectSelector({
       {/* Heading */}
       <div>
         <h2 className="text-base font-semibold text-slate-800">
-          Pengadaan Tanah
+          Pilih Proyek
         </h2>
-
-        <p className="mt-1 text-xs text-slate-500">
-          Pilih proyek yang ingin Anda kelola pada bidang
-          Pengadaan Tanah.
-        </p>
       </div>
 
       {/* Search */}
@@ -127,7 +154,7 @@ export default function ProjectSelector({
         )}
       </div>
 
-      {/* Category Filter */}
+      {/* Filter Kategori */}
       <div className="flex gap-2 overflow-x-auto border-b border-slate-200 pb-2">
         {FILTER_OPTIONS.map((option) => {
           const isActive = activeFilter === option.value;
@@ -157,14 +184,16 @@ export default function ProjectSelector({
             <span>{error}</span>
           </div>
 
-          <button
-            type="button"
-            onClick={onRetry}
-            className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-red-700 hover:text-red-900"
-          >
-            <RefreshCw size={13} />
-            Coba lagi
-          </button>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-red-700 hover:text-red-900"
+            >
+              <RefreshCw size={13} />
+              Coba lagi
+            </button>
+          )}
         </div>
       )}
 
@@ -196,7 +225,8 @@ export default function ProjectSelector({
           </p>
 
           <p className="mt-1 max-w-sm text-xs text-slate-500">
-            Belum terdapat proyek yang dapat dikelola pada halaman ini.
+            Belum terdapat proyek yang dapat dikelola
+            pada halaman ini.
           </p>
         </div>
       )}
@@ -205,7 +235,6 @@ export default function ProjectSelector({
       {!loading && projects.length > 0 && (
         <div className="space-y-3">
 
-          {/* List Heading */}
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-slate-800">
               Daftar Proyek
@@ -217,20 +246,28 @@ export default function ProjectSelector({
           </div>
 
           {filteredProjects.length > 0 ? (
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
+            <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+
               {filteredProjects.map((project) => {
                 const kategori = getKategoriProyek(project.Jenis);
+                const ProjectIcon = getProjectIcon(kategori);
 
                 return (
                   <button
                     key={project.ProyekId}
                     type="button"
-                    onClick={() => onSelect(project)}
+                    onClick={() => onSelect?.(project)}
                     className="group flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-blue-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0875D1] sm:px-5"
                   >
-                    {/* Icon */}
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#0875D1]">
-                      <UtilityPole size={20} strokeWidth={1.8} />
+
+                    {/* Icon Jenis Proyek */}
+                    <div
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${getIconStyle(kategori)}`}
+                    >
+                      <ProjectIcon
+                        size={23}
+                        strokeWidth={1.8}
+                      />
                     </div>
 
                     {/* Project Information */}
@@ -274,9 +311,11 @@ export default function ProjectSelector({
                         className="transition-transform group-hover:translate-x-1"
                       />
                     </div>
+
                   </button>
                 );
               })}
+
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center">

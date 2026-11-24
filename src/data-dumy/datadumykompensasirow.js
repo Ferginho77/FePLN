@@ -98,7 +98,7 @@ const buatBidangROW = (data = []) =>
 
 const buatDataProyekROW = () => ({
   pengaturan: {
-    targetHa: 0,
+    targetBidang: 0,
     pic: "",
     tanggalMulai: null,
     targetSelesai: null,

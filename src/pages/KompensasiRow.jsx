@@ -1,93 +1,157 @@
-
 import { useState } from "react";
 
+// Navigasi Kompensasi ROW
 import ProjectSelector from "../components/kompensasi-row/navigasi/ProjectSelector";
 import ProjectOverview from "../components/kompensasi-row/navigasi/ProjectOverview";
 import ProgressOverview from "../components/kompensasi-row/navigasi/ProgressOverview";
 import StageProgress from "../components/kompensasi-row/navigasi/StageProgress";
-import PengadaanTabs from "../components/kompensasi-row/navigasi/PengadaanTabs";
+import KompensasiRowTabs from "../components/kompensasi-row/navigasi/KompensasiRowTabs";
 
+// Komponen pekerjaan
 import DataBidang from "../components/kompensasi-row/DataBidang";
+import Eviden from "../components/kompensasi-row/Eviden";
+import Timeline from "../components/kompensasi-row/Timeline";
+import UpdateMingguan from "../components/kompensasi-row/UpdateMingguan";
+import EditKompensasiROW from "../components/kompensasi-row/EditKompensasiROW";
 
+// Data
 import { dataDumyProyek } from "../data-dumy/datadumyproyek";
 import { dataDumyKompensasiROW } from "../data-dumy/datadumykompensasirow";
 
-const EMPTY_PROJECT_DATA = {
-  pengaturan: {
-    targetHa: 0,
-    pic: "",
-    tanggalMulai: null,
-    targetSelesai: null,
+const cloneData = (data) => JSON.parse(JSON.stringify(data));
+
+const TAB_INFORMATION = {
+  bidang: {
+    title: "Data Bidang ROW",
+    description:
+      "Kelola data bidang kompensasi ROW berdasarkan span, nomor bidang, nama pemilik, luas, lokasi, dan status kompensasi.",
   },
-  activeStage: 1,
-  tahapan: [],
-  bidang: [],
-  riwayat: [],
+  eviden: {
+    title: "Dokumen dan Eviden",
+    description:
+      "Kelola dokumen pendukung berdasarkan 21 tahapan proses Kompensasi ROW.",
+  },
+  timeline: {
+    title: "Timeline Kompensasi ROW",
+    description:
+      "Pantau jadwal, durasi, anggaran rencana, dan realisasi setiap tahapan pekerjaan.",
+  },
+  update: {
+    title: "Update Mingguan",
+    description:
+      "Catat perkembangan pekerjaan dan lihat riwayat update mingguan proyek.",
+  },
+  edit: {
+    title: "Pengaturan Kompensasi ROW",
+    description: "Pengaturan target dan informasi penanggung jawab proyek.",
+  },
 };
 
 export default function KompensasiRow() {
   const [selectedProject, setSelectedProject] = useState(null);
+  const [rowData, setRowData] = useState(null);
   const [activeTab, setActiveTab] = useState("bidang");
 
-  // Menyimpan data ROW secara terpisah untuk setiap proyek.
-  const [dataPerProyek, setDataPerProyek] = useState(
-    dataDumyKompensasiROW
-  );
-
-  const rowData = selectedProject
-    ? dataPerProyek[selectedProject.ProyekId] || EMPTY_PROJECT_DATA
-    : EMPTY_PROJECT_DATA;
-
+  // Memilih proyek
   const handleSelectProject = (project) => {
+    const projectData = dataDumyKompensasiROW[project.ProyekId];
+
+    if (!projectData) {
+      console.error(
+        `Data Kompensasi ROW untuk proyek ${project.ProyekId} belum tersedia.`,
+      );
+      return;
+    }
+
     setSelectedProject(project);
+    setRowData(cloneData(projectData));
     setActiveTab("bidang");
   };
 
+  // Kembali ke daftar proyek
   const handleChangeProject = () => {
     setSelectedProject(null);
+    setRowData(null);
     setActiveTab("bidang");
   };
 
+  // Perubahan bidang
   const handleChangeBidang = (nextBidang) => {
-    if (!selectedProject) return;
-
-    setDataPerProyek((current) => ({
-      ...current,
-      [selectedProject.ProyekId]: {
-        ...(current[selectedProject.ProyekId] || EMPTY_PROJECT_DATA),
-        bidang: nextBidang,
-      },
+    setRowData((prev) => ({
+      ...prev,
+      bidang: nextBidang,
     }));
   };
 
-  const handleChangeRowData = (field, value) => {
-    if (!selectedProject) return;
-
-    setDataPerProyek((current) => ({
-      ...current,
-      [selectedProject.ProyekId]: {
-        ...(current[selectedProject.ProyekId] || EMPTY_PROJECT_DATA),
-        [field]: value,
-      },
+  // Perubahan eviden
+  const handleChangeEviden = (tahapanId, nextEviden) => {
+    setRowData((prev) => ({
+      ...prev,
+      tahapan: prev.tahapan.map((item) =>
+        item.id === tahapanId ? { ...item, eviden: nextEviden } : item,
+      ),
     }));
   };
 
-  const jumlahEviden = (rowData.tahapan || []).reduce(
-    (total, tahap) => total + (tahap.eviden?.length || 0),
-    0
-  );
+  // Perubahan timeline
+  const handleChangeTimeline = (tahapanId, perubahan) => {
+    setRowData((prev) => ({
+      ...prev,
+      tahapan: prev.tahapan.map((item) =>
+        item.id === tahapanId ? { ...item, ...perubahan } : item,
+      ),
+    }));
+  };
+
+  // Perubahan riwayat
+  const handleChangeRiwayat = (nextRiwayat) => {
+    setRowData((prev) => ({
+      ...prev,
+      riwayat: nextRiwayat,
+    }));
+  };
+
+  // Perubahan pengaturan proyek
+  const handleChangePengaturan = (nextPengaturan) => {
+    setRowData((prev) => ({
+      ...prev,
+      pengaturan: nextPengaturan,
+    }));
+  };
+  // Informasi tab
+  const currentTab = TAB_INFORMATION[activeTab];
 
   return (
-    <div className="space-y-6 pb-12">
-      {!selectedProject ? (
+    <main className="mx-auto w-full max-w-[1440px] space-y-5 pb-8">
+      {/* Header */}
+      <header className="space-y-1">
+        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0875D1]">
+          BIDANG PEKERJAAN
+        </p>
+
+        <h1 className="text-xl font-bold tracking-tight text-slate-800">
+          Kompensasi ROW
+        </h1>
+
+        <p className="max-w-2xl text-xs leading-relaxed text-slate-500">
+          Kelola proses kompensasi ROW, data bidang, dokumen eviden, timeline,
+          dan perkembangan pekerjaan berdasarkan proyek yang dipilih.
+        </p>
+      </header>
+
+      {/* Daftar proyek */}
+      {!selectedProject && (
         <ProjectSelector
           projects={dataDumyProyek}
           loading={false}
           error=""
           onSelect={handleSelectProject}
         />
-      ) : (
-        <>
+      )}
+
+      {/* Workspace */}
+      {selectedProject && rowData && (
+        <section className="space-y-5">
           <ProjectOverview
             project={selectedProject}
             onChangeProject={handleChangeProject}
@@ -97,67 +161,77 @@ export default function KompensasiRow() {
 
           <StageProgress tahapan={rowData.tahapan || []} />
 
-          <PengadaanTabs
-            activeTab={activeTab}
-            onChangeTab={setActiveTab}
-            counts={{
-              bidang: rowData.bidang?.length || 0,
-              eviden: jumlahEviden,
-            }}
-          />
-
-          {activeTab === "bidang" && (
-            <DataBidang
-              data={rowData.bidang || []}
-              onChange={handleChangeBidang}
+          {/* Tab navigasi */}
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <KompensasiRowTabs
+              activeTab={activeTab}
+              onChangeTab={setActiveTab}
+              counts={{
+                bidang: rowData.bidang?.length || 0,
+                eviden: (rowData.tahapan || []).reduce(
+                  (total, tahap) => total + (tahap.eviden?.length || 0),
+                  0,
+                ),
+              }}
             />
-          )}
 
-          {activeTab === "eviden" && (
-            <ComingSoon
-              title="Eviden Kompensasi ROW"
-              description="Pengelolaan eviden per tahapan akan diintegrasikan pada tahap berikutnya."
-            />
-          )}
+            <div className="min-h-[280px] p-4 sm:p-5">
+              <div className="mb-5">
+                <h2 className="text-base font-semibold text-slate-800">
+                  {currentTab.title}
+                </h2>
 
-          {activeTab === "timeline" && (
-            <ComingSoon
-              title="Timeline Kompensasi ROW"
-              description="Pengelolaan jadwal dan anggaran 21 tahapan ROW akan diintegrasikan berikutnya."
-            />
-          )}
+                <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                  {currentTab.description}
+                </p>
+              </div>
 
-          {activeTab === "update" && (
-            <ComingSoon
-              title="Update Mingguan Kompensasi ROW"
-              description="Form update mingguan dan riwayat aktivitas akan diintegrasikan berikutnya."
-            />
-          )}
+              {/* Bidang */}
+              {activeTab === "bidang" && (
+                <DataBidang
+                  data={rowData.bidang || []}
+                  onChange={handleChangeBidang}
+                />
+              )}
 
-          {activeTab === "edit" && (
-            <ComingSoon
-              title="Pengaturan Kompensasi ROW"
-              description="Pengaturan target dan informasi penanggung jawab proyek akan diintegrasikan berikutnya."
-            />
-          )}
-        </>
+              {/* Eviden */}
+              {activeTab === "eviden" && (
+                <Eviden
+                  tahapan={rowData.tahapan || []}
+                  onChange={handleChangeEviden}
+                />
+              )}
+
+              {/* Timeline */}
+              {activeTab === "timeline" && (
+                <Timeline
+                  tahapan={rowData.tahapan || []}
+                  tanggalMulai={rowData.pengaturan?.tanggalMulai || null}
+                  onChange={handleChangeTimeline}
+                />
+              )}
+
+              {/* Update Mingguan */}
+              {activeTab === "update" && (
+                <UpdateMingguan
+                  bidang={rowData.bidang || []}
+                  tahapan={rowData.tahapan || []}
+                  riwayat={rowData.riwayat || []}
+                  onChangeRiwayat={handleChangeRiwayat}
+                />
+              )}
+
+              {/* Edit */}
+              {activeTab === "edit" && (
+                <EditKompensasiROW
+                  pengaturan={rowData.pengaturan || {}}
+                  onChange={handleChangePengaturan}
+                />
+              )}
+            </div>
+          </div>
+        </section>
       )}
-    </div>
-  );
-}
-
-function ComingSoon({ title, description }) {
-  return (
-    <div className="flex min-h-52 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-5 text-center">
-      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-[#0875D1]">
-        <span className="text-lg">⌛</span>
-      </div>
-      <h3 className="text-sm font-semibold text-slate-800">
-        {title}
-      </h3>
-      <p className="mt-1 max-w-md text-xs leading-relaxed text-slate-500">
-        {description}
-      </p>
-    </div>
+    </main>
   );
 }

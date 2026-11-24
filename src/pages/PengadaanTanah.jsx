@@ -121,7 +121,15 @@ export default function PengadaanTanah() {
           BIDANG PEKERJAAN
         </p>
 
-        
+        <h1 className="text-xl font-bold tracking-tight text-slate-800">
+          Pengadaan Tanah
+        </h1>
+
+        <p className="max-w-2xl text-xs leading-relaxed text-slate-500">
+          Kelola proses Pengadaan Tanah, data bidang, dokumen eviden,
+          timeline, dan perkembangan pekerjaan berdasarkan proyek
+          yang dipilih.
+        </p>
       </header>
 
       {/* Project Selection */}
