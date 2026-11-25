@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from "react";
 
 const formatHa = (angka) =>
@@ -30,12 +29,12 @@ export default function UpdateMingguan({
   bidang = [],
   tahapan = [],
   riwayat = [],
-  onChange,
+  onChangeRiwayat,
 }) {
   const [tahapId, setTahapId] = useState(
     tahapan.find((item) => item.status === "in-progress")?.id ||
       tahapan[0]?.id ||
-      ""
+      "",
   );
   const [catatan, setCatatan] = useState("");
   const [author, setAuthor] = useState("");
@@ -46,7 +45,7 @@ export default function UpdateMingguan({
   const capaianHa = useMemo(() => {
     const totalLuasBebas = bidang
       .filter((item) => item.Status === "Bebas")
-      .reduce((total, item) => total + Number(item.Luas || 0), 0);
+      .reduce((total, item) => total + (Number(item.Luas) || 0), 0);
 
     return totalLuasBebas / 10000;
   }, [bidang]);
@@ -54,10 +53,15 @@ export default function UpdateMingguan({
   // Riwayat ditampilkan dari update paling baru.
   const riwayatTerurut = useMemo(() => {
     return [...riwayat].sort((a, b) => {
-      const tanggalA = a.createdAt || new Date(a.tanggal || 0).getTime();
-      const tanggalB = b.createdAt || new Date(b.tanggal || 0).getTime();
+      const waktuA =
+        Number(a.createdAt) ||
+        new Date(`${a.tanggal || "1970-01-01"}T00:00:00`).getTime();
 
-      return tanggalB - tanggalA;
+      const waktuB =
+        Number(b.createdAt) ||
+        new Date(`${b.tanggal || "1970-01-01"}T00:00:00`).getTime();
+
+      return waktuB - waktuA;
     });
   }, [riwayat]);
 
@@ -72,7 +76,7 @@ export default function UpdateMingguan({
     }
 
     const tahapTerpilih = tahapan.find(
-      (item) => String(item.id) === String(tahapId)
+      (item) => String(item.id) === String(tahapId),
     );
 
     if (!tahapTerpilih) {
@@ -91,9 +95,9 @@ export default function UpdateMingguan({
       author: author.trim() || "Tanpa nama",
     };
 
-    // Tidak menyimpan perubahanHa.
-    // Nilai Δ dihitung dari perbandingan capaian pada riwayat.
-    onChange?.([updateBaru, ...riwayat]);
+    // Update terbaru diletakkan di urutan pertama.
+    // Halaman induk akan menyimpan riwayat sekaligus memperbarui tahapan.
+    onChangeRiwayat?.([updateBaru, ...riwayat], tahapTerpilih.id);
 
     setCatatan("");
     setBerhasil(true);
@@ -107,20 +111,15 @@ export default function UpdateMingguan({
 
     if (!dataSekarang) return 0;
 
-    const capaianSekarang = Number(dataSekarang.capaianHa || 0);
+    const capaianSekarang = Number(dataSekarang.capaianHa) || 0;
 
-    // Untuk riwayat paling lama, gunakan capaian awalnya.
     if (!dataSebelumnya) return capaianSekarang;
 
-    return (
-      capaianSekarang - Number(dataSebelumnya.capaianHa || 0)
-    );
+    return capaianSekarang - (Number(dataSebelumnya.capaianHa) || 0);
   };
 
   return (
     <div className="space-y-5">
-      
-
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[0.85fr_1.15fr]">
         {/* FORM UPDATE */}
         <section className="rounded-xl border border-slate-200 bg-white p-5">
@@ -321,8 +320,8 @@ export default function UpdateMingguan({
                               perubahan > 0
                                 ? "text-green-600"
                                 : perubahan < 0
-                                ? "text-red-600"
-                                : "text-slate-500"
+                                  ? "text-red-600"
+                                  : "text-slate-500"
                             }`}
                           >
                             {perubahan > 0 ? "+" : ""}

@@ -7,7 +7,7 @@ import ProgressOverview from "../components/kompensasi-row/navigasi/ProgressOver
 import StageProgress from "../components/kompensasi-row/navigasi/StageProgress";
 import KompensasiRowTabs from "../components/kompensasi-row/navigasi/KompensasiRowTabs";
 
-// Komponen pekerjaan
+// Komponen Pekerjaan
 import DataBidang from "../components/kompensasi-row/DataBidang";
 import Eviden from "../components/kompensasi-row/Eviden";
 import Timeline from "../components/kompensasi-row/Timeline";
@@ -49,12 +49,39 @@ const TAB_INFORMATION = {
 
 export default function KompensasiRow() {
   const [selectedProject, setSelectedProject] = useState(null);
-  const [rowData, setRowData] = useState(null);
   const [activeTab, setActiveTab] = useState("bidang");
 
-  // Memilih proyek
+  // Setiap proyek memiliki penyimpanan data masing-masing.
+  const [rowByProject, setRowByProject] = useState(() =>
+    cloneData(dataDumyKompensasiROW),
+  );
+
+  // Data proyek ROW yang sedang aktif.
+  const rowData = selectedProject
+    ? rowByProject[selectedProject.ProyekId]
+    : null;
+
+  // Memperbarui data hanya pada proyek yang sedang dipilih.
+  const updateSelectedProjectData = (updater) => {
+    const projectId = selectedProject?.ProyekId;
+
+    if (!projectId) return;
+
+    setRowByProject((prev) => {
+      const currentData = prev[projectId];
+
+      if (!currentData) return prev;
+
+      return {
+        ...prev,
+        [projectId]: updater(currentData),
+      };
+    });
+  };
+
+  // Memilih proyek.
   const handleSelectProject = (project) => {
-    const projectData = dataDumyKompensasiROW[project.ProyekId];
+    const projectData = rowByProject[project.ProyekId];
 
     if (!projectData) {
       console.error(
@@ -64,28 +91,26 @@ export default function KompensasiRow() {
     }
 
     setSelectedProject(project);
-    setRowData(cloneData(projectData));
     setActiveTab("bidang");
   };
 
-  // Kembali ke daftar proyek
+  // Kembali ke daftar proyek.
   const handleChangeProject = () => {
     setSelectedProject(null);
-    setRowData(null);
     setActiveTab("bidang");
   };
 
-  // Perubahan bidang
+  // Perubahan bidang.
   const handleChangeBidang = (nextBidang) => {
-    setRowData((prev) => ({
+    updateSelectedProjectData((prev) => ({
       ...prev,
       bidang: nextBidang,
     }));
   };
 
-  // Perubahan eviden
+  // Perubahan eviden.
   const handleChangeEviden = (tahapanId, nextEviden) => {
-    setRowData((prev) => ({
+    updateSelectedProjectData((prev) => ({
       ...prev,
       tahapan: prev.tahapan.map((item) =>
         item.id === tahapanId ? { ...item, eviden: nextEviden } : item,
@@ -93,9 +118,20 @@ export default function KompensasiRow() {
     }));
   };
 
-  // Perubahan timeline
+  // Perubahan tanggal mulai.
+  const handleChangeTanggalMulai = (tanggalMulai) => {
+    updateSelectedProjectData((prev) => ({
+      ...prev,
+      pengaturan: {
+        ...prev.pengaturan,
+        tanggalMulai,
+      },
+    }));
+  };
+
+  // Perubahan timeline.
   const handleChangeTimeline = (tahapanId, perubahan) => {
-    setRowData((prev) => ({
+    updateSelectedProjectData((prev) => ({
       ...prev,
       tahapan: prev.tahapan.map((item) =>
         item.id === tahapanId ? { ...item, ...perubahan } : item,
@@ -103,22 +139,37 @@ export default function KompensasiRow() {
     }));
   };
 
-  // Perubahan riwayat
-  const handleChangeRiwayat = (nextRiwayat) => {
-    setRowData((prev) => ({
+  // Perubahan riwayat sekaligus status tahapan.
+  const handleChangeRiwayat = (nextRiwayat, tahapId) => {
+    updateSelectedProjectData((prev) => ({
       ...prev,
       riwayat: nextRiwayat,
+      activeStage: Number(tahapId),
+      tahapan: prev.tahapan.map((item) => {
+        const nomorTahap = Number(item.id);
+        const tahapAktif = Number(tahapId);
+
+        if (nomorTahap < tahapAktif) {
+          return { ...item, status: "completed" };
+        }
+
+        if (nomorTahap === tahapAktif) {
+          return { ...item, status: "in-progress" };
+        }
+
+        return { ...item, status: "pending" };
+      }),
     }));
   };
 
-  // Perubahan pengaturan proyek
+  // Perubahan pengaturan proyek.
   const handleChangePengaturan = (nextPengaturan) => {
-    setRowData((prev) => ({
+    updateSelectedProjectData((prev) => ({
       ...prev,
       pengaturan: nextPengaturan,
     }));
   };
-  // Informasi tab
+
   const currentTab = TAB_INFORMATION[activeTab];
 
   return (
@@ -208,6 +259,7 @@ export default function KompensasiRow() {
                   tahapan={rowData.tahapan || []}
                   tanggalMulai={rowData.pengaturan?.tanggalMulai || null}
                   onChange={handleChangeTimeline}
+                  onChangeTanggalMulai={handleChangeTanggalMulai}
                 />
               )}
 

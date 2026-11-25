@@ -1,20 +1,24 @@
 import { useState } from "react";
 
+// Navigasi Pengadaan Tanah
 import ProjectSelector from "../components/pengadaan-tanah/navigasi/ProjectSelector";
 import ProjectOverview from "../components/pengadaan-tanah/navigasi/ProjectOverview";
 import PengadaanTabs from "../components/pengadaan-tanah/navigasi/PengadaanTabs";
 import ProgressOverview from "../components/pengadaan-tanah/navigasi/ProgressOverview";
 import StageProgress from "../components/pengadaan-tanah/navigasi/StageProgress";
+
+// Komponen Pekerjaan
 import DataBidang from "../components/pengadaan-tanah/DataBidang";
 import Eviden from "../components/pengadaan-tanah/Eviden";
 import Timeline from "../components/pengadaan-tanah/Timeline";
 import UpdateMingguan from "../components/pengadaan-tanah/UpdateMingguan";
 import EditPengadaanTanah from "../components/pengadaan-tanah/EditPengadaanTanah";
 
+//Data
 import { dataDumyProyek } from "../data-dumy/datadumyproyek";
 import { dataDumyPengadaanTanah } from "../data-dumy/datadumypengadaantanah";
 
-// Menyalin data agar perubahan pada halaman tidak mengubah data awal.
+// Salin seluruh data awal agar perubahan tidak mengubah sumber dummy.
 const cloneData = (data) => JSON.parse(JSON.stringify(data));
 
 const TAB_INFORMATION = {
@@ -49,11 +53,38 @@ export default function PengadaanTanah() {
   const [projects] = useState(dataDumyProyek);
 
   const [selectedProject, setSelectedProject] = useState(null);
-  const [pengadaanData, setPengadaanData] = useState(null);
   const [activeTab, setActiveTab] = useState("bidang");
 
+  // Setiap proyek memiliki penyimpanan data masing-masing.
+  const [pengadaanByProject, setPengadaanByProject] = useState(() =>
+    cloneData(dataDumyPengadaanTanah),
+  );
+
+  // Data proyek yang sedang aktif.
+  const pengadaanData = selectedProject
+    ? pengadaanByProject[selectedProject.ProyekId]
+    : null;
+
+  // Memperbarui data hanya pada proyek yang sedang dipilih.
+  const updateSelectedProjectData = (updater) => {
+    const projectId = selectedProject?.ProyekId;
+
+    if (!projectId) return;
+
+    setPengadaanByProject((prev) => {
+      const currentData = prev[projectId];
+
+      if (!currentData) return prev;
+
+      return {
+        ...prev,
+        [projectId]: updater(currentData),
+      };
+    });
+  };
+
   const handleSelectProject = (project) => {
-    const projectData = dataDumyPengadaanTanah[project.ProyekId];
+    const projectData = pengadaanByProject[project.ProyekId];
 
     if (!projectData) {
       console.error(
@@ -63,25 +94,25 @@ export default function PengadaanTanah() {
     }
 
     setSelectedProject(project);
-    setPengadaanData(cloneData(projectData));
     setActiveTab("bidang");
   };
 
   const handleChangeProject = () => {
     setSelectedProject(null);
-    setPengadaanData(null);
     setActiveTab("bidang");
   };
 
+  // Perubahan data bidang.
   const handleChangeBidang = (nextBidang) => {
-    setPengadaanData((prev) => ({
+    updateSelectedProjectData((prev) => ({
       ...prev,
       bidang: nextBidang,
     }));
   };
 
+  // Perubahan eviden.
   const handleChangeEviden = (tahapanId, nextEviden) => {
-    setPengadaanData((prev) => ({
+    updateSelectedProjectData((prev) => ({
       ...prev,
       tahapan: prev.tahapan.map((item) =>
         item.id === tahapanId ? { ...item, eviden: nextEviden } : item,
@@ -89,8 +120,20 @@ export default function PengadaanTanah() {
     }));
   };
 
+  // Perubahan tanggal mulai.
+  const handleChangeTanggalMulai = (tanggalMulai) => {
+    updateSelectedProjectData((prev) => ({
+      ...prev,
+      pengaturan: {
+        ...prev.pengaturan,
+        tanggalMulai,
+      },
+    }));
+  };
+
+  // Perubahan timeline.
   const handleChangeTimeline = (tahapanId, perubahan) => {
-    setPengadaanData((prev) => ({
+    updateSelectedProjectData((prev) => ({
       ...prev,
       tahapan: prev.tahapan.map((item) =>
         item.id === tahapanId ? { ...item, ...perubahan } : item,
@@ -98,19 +141,37 @@ export default function PengadaanTanah() {
     }));
   };
 
-  const handleChangeRiwayat = (nextRiwayat) => {
-    setPengadaanData((prev) => ({
+  /// Perubahan riwayat sekaligus status tahapan.
+  const handleChangeRiwayat = (nextRiwayat, tahapId) => {
+    updateSelectedProjectData((prev) => ({
       ...prev,
       riwayat: nextRiwayat,
+      activeStage: Number(tahapId),
+      tahapan: prev.tahapan.map((item) => {
+        const nomorTahap = Number(item.id);
+        const tahapAktif = Number(tahapId);
+
+        if (nomorTahap < tahapAktif) {
+          return { ...item, status: "completed" };
+        }
+
+        if (nomorTahap === tahapAktif) {
+          return { ...item, status: "in-progress" };
+        }
+
+        return { ...item, status: "pending" };
+      }),
     }));
   };
 
+  // Perubahan pengaturan.
   const handleChangePengaturan = (nextPengaturan) => {
-    setPengadaanData((prev) => ({
+    updateSelectedProjectData((prev) => ({
       ...prev,
       pengaturan: nextPengaturan,
     }));
   };
+
   const currentTab = TAB_INFORMATION[activeTab];
 
   return (
@@ -126,9 +187,8 @@ export default function PengadaanTanah() {
         </h1>
 
         <p className="max-w-2xl text-xs leading-relaxed text-slate-500">
-          Kelola proses Pengadaan Tanah, data bidang, dokumen eviden,
-          timeline, dan perkembangan pekerjaan berdasarkan proyek
-          yang dipilih.
+          Kelola proses Pengadaan Tanah, data bidang, dokumen eviden, timeline,
+          dan perkembangan pekerjaan berdasarkan proyek yang dipilih.
         </p>
       </header>
 
@@ -201,6 +261,7 @@ export default function PengadaanTanah() {
                   tahapan={pengadaanData.tahapan}
                   tanggalMulai={pengadaanData.pengaturan.tanggalMulai}
                   onChange={handleChangeTimeline}
+                  onChangeTanggalMulai={handleChangeTanggalMulai}
                 />
               )}
 
@@ -209,7 +270,7 @@ export default function PengadaanTanah() {
                   bidang={pengadaanData.bidang}
                   tahapan={pengadaanData.tahapan}
                   riwayat={pengadaanData.riwayat}
-                  onChange={handleChangeRiwayat}
+                  onChangeRiwayat={handleChangeRiwayat}
                 />
               )}
 

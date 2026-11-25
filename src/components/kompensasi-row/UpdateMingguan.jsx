@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from "react";
 import {
   CalendarDays,
@@ -6,7 +5,6 @@ import {
   TrendingUp,
   History,
   PlusCircle,
-  FileText,
 } from "lucide-react";
 
 const formatNumber = (value) =>
@@ -41,13 +39,13 @@ export default function UpdateMingguan({
 
   const totalBidangBebas = useMemo(
     () => bidang.filter((item) => item.Status === "Bebas").length,
-    [bidang]
+    [bidang],
   );
 
   const totalBidang = bidang.length;
 
   const selectedStage = tahapan.find(
-    (item) => String(item.id) === String(form.tahapId)
+    (item) => String(item.id) === String(form.tahapId),
   );
 
   const sortedRiwayat = useMemo(() => {
@@ -81,7 +79,7 @@ export default function UpdateMingguan({
     }
 
     const previous = [...riwayat].sort(
-      (a, b) => new Date(a.tanggal) - new Date(b.tanggal)
+      (a, b) => new Date(a.tanggal) - new Date(b.tanggal),
     );
 
     const previousAchievement =
@@ -95,14 +93,13 @@ export default function UpdateMingguan({
       tahapId: selectedStage.id,
       tahap: selectedStage.nama,
       capaianBidangBebas: totalBidangBebas,
-      perubahanBidangBebas:
-        totalBidangBebas - previousAchievement,
+      perubahanBidangBebas: totalBidangBebas - previousAchievement,
       totalBidang,
       catatan: form.catatan.trim(),
       author: form.author.trim(),
     };
 
-    onChangeRiwayat?.([...riwayat, payload]);
+    onChangeRiwayat?.([...riwayat, payload], selectedStage.id);
 
     setForm({
       tanggal: new Date().toISOString().slice(0, 10),
@@ -155,9 +152,7 @@ export default function UpdateMingguan({
                 type="date"
                 required
                 value={form.tanggal}
-                onChange={(e) =>
-                  setForm({ ...form, tanggal: e.target.value })
-                }
+                onChange={(e) => setForm({ ...form, tanggal: e.target.value })}
                 className="form-input"
               />
             </Field>
@@ -166,9 +161,7 @@ export default function UpdateMingguan({
               <select
                 required
                 value={form.tahapId}
-                onChange={(e) =>
-                  setForm({ ...form, tahapId: e.target.value })
-                }
+                onChange={(e) => setForm({ ...form, tahapId: e.target.value })}
                 className="form-input"
               >
                 <option value="">Pilih tahapan</option>
@@ -188,8 +181,8 @@ export default function UpdateMingguan({
                 {formatNumber(totalBidangBebas)} Bidang
               </p>
               <p className="mt-1 text-[10px] text-blue-600">
-                Dari total {formatNumber(totalBidang)} bidang ROW.
-                Angka dihitung otomatis dari data Bidang.
+                Dari total {formatNumber(totalBidang)} bidang ROW. Angka
+                dihitung otomatis dari data Bidang.
               </p>
             </div>
 
@@ -198,9 +191,7 @@ export default function UpdateMingguan({
                 required
                 rows={5}
                 value={form.catatan}
-                onChange={(e) =>
-                  setForm({ ...form, catatan: e.target.value })
-                }
+                onChange={(e) => setForm({ ...form, catatan: e.target.value })}
                 className="form-input"
                 placeholder="Tuliskan perkembangan, kendala, dan tindak lanjut pekerjaan..."
               />
@@ -210,9 +201,7 @@ export default function UpdateMingguan({
               <input
                 required
                 value={form.author}
-                onChange={(e) =>
-                  setForm({ ...form, author: e.target.value })
-                }
+                onChange={(e) => setForm({ ...form, author: e.target.value })}
                 className="form-input"
                 placeholder="Masukkan nama penanggung jawab"
               />
@@ -251,66 +240,74 @@ export default function UpdateMingguan({
             </p>
           </div>
 
-          <div className="max-h-[760px] space-y-3 overflow-y-auto p-4">
-            {sortedRiwayat.map((item) => (
-              <article
-                key={item.id}
-                className="relative rounded-xl border border-slate-200 p-4"
-              >
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-                    <CalendarDays size={13} />
-                    {formatDate(item.tanggal)}
-                  </span>
-
-                  <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-700">
-                    {item.capaianBidangBebas ?? 0} Bidang Bebas
-                  </span>
-                </div>
-
-                <h4 className="text-xs font-semibold leading-relaxed text-slate-800">
-                  {item.tahap || "-"}
-                </h4>
-
-                <div className="mt-3 flex flex-wrap gap-2 text-[10px]">
-                  <span className="rounded-md bg-slate-100 px-2 py-1 text-slate-600">
-                    Total bidang: {item.totalBidang ?? "-"}
-                  </span>
-                  <span className={`rounded-md px-2 py-1 ${
-                    Number(item.perubahanBidangBebas) > 0
-                      ? "bg-emerald-50 text-emerald-700"
-                      : "bg-slate-100 text-slate-500"
-                  }`}>
-                    Perubahan: {Number(item.perubahanBidangBebas) > 0 ? "+" : ""}
-                    {item.perubahanBidangBebas ?? 0}
-                  </span>
-                </div>
-
-                <div className="mt-3 flex items-start gap-2">
-                  <FileText size={14} className="mt-0.5 shrink-0 text-slate-400" />
-                  <p className="whitespace-pre-line text-xs leading-relaxed text-slate-600">
-                    {item.catatan}
-                  </p>
-                </div>
-
-                <p className="mt-3 border-t border-slate-100 pt-3 text-[10px] text-slate-400">
-                  Dicatat oleh: {item.author || "-"}
-                </p>
-              </article>
-            ))}
-
-            {sortedRiwayat.length === 0 && (
-              <div className="py-12 text-center">
-                <History size={30} className="mx-auto mb-3 text-slate-300" />
-                <p className="text-xs font-medium text-slate-600">
-                  Belum ada riwayat update
-                </p>
-                <p className="mt-1 text-[11px] text-slate-400">
-                  Update yang disimpan akan muncul di sini.
-                </p>
-              </div>
-            )}
-          </div>
+          {sortedRiwayat.length === 0 ? (
+            <div className="flex flex-col items-center justify-center px-5 py-12 text-center">
+              <History size={28} className="mb-3 text-slate-300" />
+              <p className="text-xs font-medium text-slate-600">
+                Belum ada riwayat update
+              </p>
+              <p className="mt-1 text-[11px] text-slate-400">
+                Update yang disimpan akan muncul di bagian ini.
+              </p>
+            </div>
+          ) : (
+            <div className="max-h-[520px] overflow-auto">
+              <table className="w-full min-w-[760px] text-left text-xs">
+                <thead className="sticky top-0 bg-slate-50 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th className="px-3 py-2.5">Tanggal</th>
+                    <th className="px-3 py-2.5">Capaian</th>
+                    <th className="px-3 py-2.5">Δ</th>
+                    <th className="px-3 py-2.5">Tahapan</th>
+                    <th className="px-3 py-2.5">Total Bidang</th>
+                    <th className="px-3 py-2.5">Oleh</th>
+                    <th className="px-3 py-2.5">Catatan</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {sortedRiwayat.map((item) => (
+                    <tr
+                      key={item.id}
+                      className="align-top transition hover:bg-slate-50"
+                    >
+                      <td className="whitespace-nowrap px-3 py-2.5 text-slate-500">
+                        {formatDate(item.tanggal)}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2.5 font-semibold text-slate-700">
+                        {formatNumber(item.capaianBidangBebas)} Bidang
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2.5">
+                        <span
+                          className={`font-semibold ${
+                            Number(item.perubahanBidangBebas) > 0
+                              ? "text-emerald-600"
+                              : Number(item.perubahanBidangBebas) < 0
+                                ? "text-red-600"
+                                : "text-slate-500"
+                          }`}
+                        >
+                          {Number(item.perubahanBidangBebas) > 0 ? "+" : ""}
+                          {formatNumber(item.perubahanBidangBebas)}
+                        </span>
+                      </td>
+                      <td className="min-w-[150px] px-3 py-2.5 text-slate-600">
+                        {item.tahap || "-"}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2.5 text-slate-600">
+                        {formatNumber(item.totalBidang)}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2.5 text-slate-600">
+                        {item.author || "-"}
+                      </td>
+                      <td className="min-w-[180px] whitespace-pre-line px-3 py-2.5 text-slate-500">
+                        {item.catatan || "-"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       </div>
     </div>

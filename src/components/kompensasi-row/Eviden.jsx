@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from "react";
 import {
   FileText,
@@ -370,7 +369,10 @@ export default function Eviden({ tahapan = [], onChange }) {
               />
             </Field>
 
-            <ModalActions onCancel={closeForm} submitLabel={editingId ? "Simpan Perubahan" : "Simpan Eviden"} />
+            <ModalActions
+              onCancel={closeForm}
+              submitLabel={editingId ? "Simpan Perubahan" : "Simpan Eviden"}
+            />
           </form>
         </Modal>
       )}
@@ -416,7 +418,12 @@ function Field({ label, children }) {
 
 function Modal({ title, onClose, children }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-[2px]"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-5 shadow-xl">
         <div className="mb-5 flex items-center justify-between">
           <h3 className="text-sm font-bold text-slate-800">{title}</h3>

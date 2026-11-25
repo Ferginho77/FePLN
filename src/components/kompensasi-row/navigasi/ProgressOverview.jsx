@@ -1,4 +1,3 @@
-
 const formatAngka = (value) =>
   Number(value || 0).toLocaleString("id-ID", {
     maximumFractionDigits: 2,
@@ -11,28 +10,31 @@ export default function ProgressOverview({ data }) {
   const totalBidang = bidang.length;
 
   const bidangBebas = bidang.filter(
-    (item) => item.Status === "Bebas",
+    (item) => item.Status === "Bebas"
   ).length;
 
   const totalLuas = bidang.reduce(
-    (total, item) => total + Number(item.Luas || 0),
-    0,
+    (total, item) => total + (Number(item.Luas) || 0),
+    0
   );
 
   const luasBebas = bidang
     .filter((item) => item.Status === "Bebas")
     .reduce(
-      (total, item) => total + Number(item.Luas || 0),
-      0,
+      (total, item) => total + (Number(item.Luas) || 0),
+      0
     );
 
   const luasBebasHa = luasBebas / 10000;
   const totalLuasHa = totalLuas / 10000;
-  const targetHa = Number(pengaturan.targetHa || 0);
 
+  // Target ROW menggunakan jumlah bidang, bukan hektare.
+  const targetBidang = Number(pengaturan.targetBidang) || 0;
+
+  // Capaian dihitung dari jumlah bidang berstatus Bebas.
   const persentase =
-    targetHa > 0
-      ? Math.min((luasBebasHa / targetHa) * 100, 100)
+    targetBidang > 0
+      ? Math.min((bidangBebas / targetBidang) * 100, 100)
       : 0;
 
   const cards = [
@@ -50,7 +52,7 @@ export default function ProgressOverview({ data }) {
       note: `${formatAngka(
         totalBidang > 0
           ? (bidangBebas / totalBidang) * 100
-          : 0,
+          : 0
       )}% dari total bidang`,
       color: "green",
     },
@@ -63,8 +65,8 @@ export default function ProgressOverview({ data }) {
     },
     {
       label: "Target Kompensasi ROW",
-      value: formatAngka(targetHa),
-      unit: "Ha",
+      value: formatAngka(targetBidang),
+      unit: "Bidang",
       note: `${formatAngka(persentase)}% tercapai`,
       color: "blue",
     },

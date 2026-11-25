@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
@@ -107,6 +106,7 @@ export default function Timeline({
   tahapan = [],
   tanggalMulai,
   onChange,
+  onChangeTanggalMulai,
 }) {
   // Menghitung tanggal setiap tahapan secara berurutan.
   const timelineData = useMemo(() => {
@@ -234,6 +234,28 @@ export default function Timeline({
 
       </section>
 
+      {/* Tanggal mulai ditentukan langsung oleh PIC pada bidang pekerjaan ini. */}
+      <section className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-2">
+          <CalendarDays size={16} className="mt-0.5 shrink-0 text-sky-700" />
+          <div>
+            <label htmlFor="timeline-tanggal-mulai" className="block text-xs font-semibold text-slate-800">
+              Tanggal Mulai Pekerjaan
+            </label>
+            <p className="mt-0.5 text-[10px] leading-relaxed text-slate-500">
+              Diisi oleh PIC. Jadwal tahapan akan dihitung berurutan berdasarkan tanggal dan durasi.
+            </p>
+          </div>
+        </div>
+        <input
+          id="timeline-tanggal-mulai"
+          type="date"
+          value={tanggalMulai || ""}
+          onChange={(event) => onChangeTanggalMulai?.(event.target.value || null)}
+          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 sm:w-auto"
+        />
+      </section>
+
       {/* =====================================
           RINGKASAN ANGGARAN
       ====================================== */}
@@ -298,8 +320,7 @@ export default function Timeline({
             />
 
             <p className="text-[11px] leading-relaxed text-amber-800">
-              Tanggal mulai proyek belum diatur. Silakan isi melalui menu Edit
-              agar tanggal tahapan dapat dihitung.
+              Tanggal mulai belum diisi. PIC perlu menentukan tanggal mulai di atas agar tanggal setiap tahapan dapat dihitung.
             </p>
           </div>
         )}
