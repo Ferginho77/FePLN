@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useMemo, useState } from "react";
 import {
   FileText,
@@ -417,23 +418,34 @@ function Field({ label, children }) {
 }
 
 function Modal({ title, onClose, children }) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-[2px]"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-5 shadow-xl">
-        <div className="mb-5 flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-800">{title}</h3>
-          <button type="button" onClick={onClose} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100">
-            <X size={17} />
-          </button>
+  return createPortal(
+    (
+      <div
+        className="fixed inset-0 z-[10000] flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-[2px]"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
+      >
+        <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-5 shadow-xl">
+          <div className="mb-5 flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-800">
+              {title}
+            </h3>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
+            >
+              <X size={17} />
+            </button>
+          </div>
+
+          {children}
         </div>
-        {children}
       </div>
-    </div>
+    ),
+    document.body
   );
 }
 
@@ -451,23 +463,51 @@ function ModalActions({ onCancel, submitLabel }) {
 }
 
 function ConfirmDelete({ title, description, onCancel, onConfirm }) {
-  return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
-        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-red-50 text-red-600">
-          <AlertCircle size={20} />
-        </div>
-        <h3 className="text-sm font-bold text-slate-800">{title}</h3>
-        <p className="mt-2 text-xs leading-relaxed text-slate-500">{description}</p>
-        <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={onCancel} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600">
-            Batal
-          </button>
-          <button type="button" onClick={onConfirm} className="rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white hover:bg-red-700">
-            Ya, Hapus
-          </button>
+  return createPortal(
+    (
+      <div
+        className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) onCancel();
+        }}
+      >
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="delete-eviden-title"
+          className="w-full max-w-sm rounded-xl bg-white p-5 shadow-2xl"
+        >
+          <h3
+            id="delete-eviden-title"
+            className="text-sm font-bold text-slate-800"
+          >
+            {title}
+          </h3>
+
+          <p className="mt-2 text-xs leading-relaxed text-slate-500">
+            {description}
+          </p>
+
+          <div className="mt-5 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+            >
+              Batal
+            </button>
+
+            <button
+              type="button"
+              onClick={onConfirm}
+              className="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700"
+            >
+              Ya, Hapus
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    ),
+    document.body
   );
 }

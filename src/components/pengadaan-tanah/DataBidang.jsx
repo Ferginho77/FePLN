@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useMemo, useState } from "react";
 import {
   Plus,
@@ -10,11 +11,7 @@ import {
   Ruler,
 } from "lucide-react";
 
-const STATUS_OPTIONS = [
-  "Belum Sepakat",
-  "Sepakat",
-  "Bebas",
-];
+const STATUS_OPTIONS = ["Belum Sepakat", "Sepakat", "Bebas"];
 
 const EMPTY_FORM = {
   NamaGrup: "",
@@ -57,13 +54,10 @@ export default function DataBidang({ data = [], onChange }) {
         .join(" ")
         .toLowerCase();
 
-      const matchKeyword = searchText.includes(
-        keyword.toLowerCase()
-      );
+      const matchKeyword = searchText.includes(keyword.toLowerCase());
 
       const matchStatus =
-        filterStatus === "Semua" ||
-        item.Status === filterStatus;
+        filterStatus === "Semua" || item.Status === filterStatus;
 
       return matchKeyword && matchStatus;
     });
@@ -101,10 +95,7 @@ export default function DataBidang({ data = [], onChange }) {
   const handleSubmit = (event) => {
     event.preventDefault();
 
-    if (
-      !form.NoBidang.trim() ||
-      !form.Pemilik.trim()
-    ) {
+    if (!form.NoBidang.trim() || !form.Pemilik.trim()) {
       alert("Nomor bidang dan nama pemilik wajib diisi.");
       return;
     }
@@ -113,8 +104,7 @@ export default function DataBidang({ data = [], onChange }) {
     const duplicate = data.some(
       (item) =>
         String(item.NoBidang).toLowerCase() ===
-          form.NoBidang.trim().toLowerCase() &&
-        item.id !== editingId
+          form.NoBidang.trim().toLowerCase() && item.id !== editingId,
     );
 
     if (duplicate) {
@@ -131,9 +121,7 @@ export default function DataBidang({ data = [], onChange }) {
     };
 
     const nextData = editingId
-      ? data.map((item) =>
-          item.id === editingId ? payload : item
-        )
+      ? data.map((item) => (item.id === editingId ? payload : item))
       : [...data, payload];
 
     onChange?.(nextData);
@@ -149,9 +137,7 @@ export default function DataBidang({ data = [], onChange }) {
   const confirmDelete = () => {
     if (!deletingItem) return;
 
-    const nextData = data.filter(
-      (item) => item.id !== deletingItem.id
-    );
+    const nextData = data.filter((item) => item.id !== deletingItem.id);
 
     onChange?.(nextData);
     setDeletingItem(null);
@@ -177,12 +163,10 @@ export default function DataBidang({ data = [], onChange }) {
 
   return (
     <section className="space-y-4">
-
       {/* ==============================
           RINGKASAN DATA BIDANG
       ============================== */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-
         <SummaryCard
           icon={<MapPin size={18} />}
           label="Total Bidang"
@@ -193,34 +177,23 @@ export default function DataBidang({ data = [], onChange }) {
           icon={<Ruler size={18} />}
           label="Total Luas"
           value={`${formatAngka(
-            data.reduce(
-              (total, item) =>
-                total + (Number(item.Luas) || 0),
-              0
-            )
+            data.reduce((total, item) => total + (Number(item.Luas) || 0), 0),
           )} m²`}
         />
 
         <SummaryCard
           icon={<Users size={18} />}
           label="Bidang Sudah Bebas"
-          value={
-            data.filter(
-              (item) => item.Status === "Bebas"
-            ).length
-          }
+          value={data.filter((item) => item.Status === "Bebas").length}
         />
-
       </div>
 
       {/* ==============================
           TABEL DATA BIDANG
       ============================== */}
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-
         {/* Header tabel */}
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 lg:flex-row lg:items-center lg:justify-between">
-
           <div>
             <h3 className="text-sm font-semibold text-slate-800">
               Daftar Bidang Tanah
@@ -239,12 +212,10 @@ export default function DataBidang({ data = [], onChange }) {
             <Plus size={15} />
             Tambah Bidang
           </button>
-
         </div>
 
         {/* Pencarian dan filter */}
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row">
-
           <div className="relative flex-1">
             <Search
               size={16}
@@ -254,9 +225,7 @@ export default function DataBidang({ data = [], onChange }) {
             <input
               type="text"
               value={keyword}
-              onChange={(event) =>
-                setKeyword(event.target.value)
-              }
+              onChange={(event) => setKeyword(event.target.value)}
               placeholder="Cari nomor bidang, pemilik, atau lokasi..."
               className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-xs outline-none transition focus:border-[#0875D1]"
             />
@@ -264,9 +233,7 @@ export default function DataBidang({ data = [], onChange }) {
 
           <select
             value={filterStatus}
-            onChange={(event) =>
-              setFilterStatus(event.target.value)
-            }
+            onChange={(event) => setFilterStatus(event.target.value)}
             className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 outline-none focus:border-[#0875D1]"
           >
             <option value="Semua">Semua Status</option>
@@ -277,13 +244,11 @@ export default function DataBidang({ data = [], onChange }) {
               </option>
             ))}
           </select>
-
         </div>
 
         {/* Isi tabel */}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1050px] text-left">
-
             <thead className="bg-slate-50">
               <tr className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                 <th className="px-4 py-3">No.</th>
@@ -298,16 +263,12 @@ export default function DataBidang({ data = [], onChange }) {
             </thead>
 
             <tbody className="divide-y divide-slate-100">
-
               {filteredData.map((item, index) => (
                 <tr
                   key={item.id}
                   className="text-xs text-slate-600 transition hover:bg-slate-50/70"
                 >
-
-                  <td className="px-4 py-3">
-                    {index + 1}
-                  </td>
+                  <td className="px-4 py-3">{index + 1}</td>
 
                   <td className="px-4 py-3">
                     <p className="font-semibold text-slate-800">
@@ -327,8 +288,7 @@ export default function DataBidang({ data = [], onChange }) {
                     <p>{item.Desa || "-"}</p>
 
                     <p className="mt-1 text-[11px] text-slate-400">
-                      {item.Kecamatan || "-"},{" "}
-                      {item.Kabupaten || "-"}
+                      {item.Kecamatan || "-"}, {item.Kabupaten || "-"}
                     </p>
                   </td>
 
@@ -339,7 +299,7 @@ export default function DataBidang({ data = [], onChange }) {
                   <td className="px-4 py-3">
                     <span
                       className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusStyle(
-                        item.Status
+                        item.Status,
                       )}`}
                     >
                       {item.Status}
@@ -352,7 +312,6 @@ export default function DataBidang({ data = [], onChange }) {
 
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-1">
-
                       <button
                         type="button"
                         onClick={() => openEditForm(item)}
@@ -370,10 +329,8 @@ export default function DataBidang({ data = [], onChange }) {
                       >
                         <Trash2 size={15} />
                       </button>
-
                     </div>
                   </td>
-
                 </tr>
               ))}
 
@@ -387,7 +344,6 @@ export default function DataBidang({ data = [], onChange }) {
                   </td>
                 </tr>
               )}
-
             </tbody>
           </table>
         </div>
@@ -396,339 +352,280 @@ export default function DataBidang({ data = [], onChange }) {
         <div className="border-t border-slate-100 px-4 py-3 text-[11px] text-slate-400">
           Menampilkan {filteredData.length} dari {data.length} bidang.
         </div>
-
       </div>
 
       {/* ==============================
           MODAL TAMBAH / EDIT BIDANG
       ============================== */}
-      {showForm && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-[2px]"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) closeForm();
-          }}
-        >
+      {showForm &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-[2px]"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closeForm();
+            }}
+          >
+            <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-xl">
+              <div className="flex items-center justify-between border-b border-slate-100 p-4">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-800">
+                    {editingId ? "Edit Data Bidang" : "Tambah Data Bidang"}
+                  </h3>
 
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-xl">
-
-            <div className="flex items-center justify-between border-b border-slate-100 p-4">
-              <div>
-                <h3 className="text-sm font-bold text-slate-800">
-                  {editingId
-                    ? "Edit Data Bidang"
-                    : "Tambah Data Bidang"}
-                </h3>
-
-                <p className="mt-1 text-xs text-slate-500">
-                  Lengkapi informasi bidang tanah berikut.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={closeForm}
-                className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form
-              onSubmit={handleSubmit}
-              className="space-y-4 p-4"
-            >
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-
-                <FormField label="Nama Grup">
-                  <input
-                    value={form.NamaGrup}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        NamaGrup: e.target.value,
-                      })
-                    }
-                    placeholder="Contoh: Tapak Tower T.01"
-                    className="form-input"
-                  />
-                </FormField>
-
-                <FormField label="Nomor Bidang *">
-                  <input
-                    required
-                    value={form.NoBidang}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        NoBidang: e.target.value,
-                      })
-                    }
-                    placeholder="Contoh: 001"
-                    className="form-input"
-                  />
-                </FormField>
-
-                <FormField label="Luas (m²)">
-                  <input
-                    type="number"
-                    min="0"
-                    value={form.Luas}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        Luas: e.target.value,
-                      })
-                    }
-                    className="form-input"
-                  />
-                </FormField>
-
-                <FormField label="Status Bidang">
-                  <select
-                    value={form.Status}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        Status: e.target.value,
-                      })
-                    }
-                    className="form-input"
-                  >
-                    {STATUS_OPTIONS.map((status) => (
-                      <option key={status} value={status}>
-                        {status}
-                      </option>
-                    ))}
-                  </select>
-                </FormField>
-
-                <FormField label="Nama Pemilik *">
-                  <input
-                    required
-                    value={form.Pemilik}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        Pemilik: e.target.value,
-                      })
-                    }
-                    className="form-input"
-                  />
-                </FormField>
-
-                <FormField label="Alas Hak">
-                  <input
-                    value={form.AlasHak}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        AlasHak: e.target.value,
-                      })
-                    }
-                    placeholder="Contoh: Sertifikat Hak Milik"
-                    className="form-input"
-                  />
-                </FormField>
-
-                <FormField label="Desa">
-                  <input
-                    value={form.Desa}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        Desa: e.target.value,
-                      })
-                    }
-                    className="form-input"
-                  />
-                </FormField>
-
-                <FormField label="Kecamatan">
-                  <input
-                    value={form.Kecamatan}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        Kecamatan: e.target.value,
-                      })
-                    }
-                    className="form-input"
-                  />
-                </FormField>
-
-                <FormField label="Kabupaten">
-                  <input
-                    value={form.Kabupaten}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        Kabupaten: e.target.value,
-                      })
-                    }
-                    className="form-input"
-                  />
-                </FormField>
-
-                <FormField label="Nominal Ganti Rugi (Rp)">
-                  <input
-                    type="number"
-                    min="0"
-                    value={form.NominalGanti}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        NominalGanti: e.target.value,
-                      })
-                    }
-                    className="form-input"
-                  />
-                </FormField>
-
-                <FormField label="Status Sertifikasi">
-                  <select
-                    value={form.SertiStatus}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        SertiStatus: e.target.value,
-                      })
-                    }
-                    className="form-input"
-                  >
-                    <option value="Belum diproses">
-                      Belum diproses
-                    </option>
-
-                    <option value="Dalam proses">
-                      Dalam proses
-                    </option>
-
-                    <option value="Selesai">
-                      Selesai
-                    </option>
-                  </select>
-                </FormField>
-
-              </div>
-
-              <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+                  <p className="mt-1 text-xs text-slate-500">
+                    Lengkapi informasi bidang tanah berikut.
+                  </p>
+                </div>
 
                 <button
                   type="button"
                   onClick={closeForm}
-                  className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-4 p-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <FormField label="Nama Grup">
+                    <input
+                      value={form.NamaGrup}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          NamaGrup: e.target.value,
+                        })
+                      }
+                      placeholder="Contoh: Tapak Tower T.01"
+                      className="form-input"
+                    />
+                  </FormField>
+
+                  <FormField label="Nomor Bidang *">
+                    <input
+                      required
+                      value={form.NoBidang}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          NoBidang: e.target.value,
+                        })
+                      }
+                      placeholder="Contoh: 001"
+                      className="form-input"
+                    />
+                  </FormField>
+
+                  <FormField label="Luas (m²)">
+                    <input
+                      type="number"
+                      min="0"
+                      value={form.Luas}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          Luas: e.target.value,
+                        })
+                      }
+                      className="form-input"
+                    />
+                  </FormField>
+
+                  <FormField label="Status Bidang">
+                    <select
+                      value={form.Status}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          Status: e.target.value,
+                        })
+                      }
+                      className="form-input"
+                    >
+                      {STATUS_OPTIONS.map((status) => (
+                        <option key={status} value={status}>
+                          {status}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+
+                  <FormField label="Nama Pemilik *">
+                    <input
+                      required
+                      value={form.Pemilik}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          Pemilik: e.target.value,
+                        })
+                      }
+                      className="form-input"
+                    />
+                  </FormField>
+
+                  <FormField label="Alas Hak">
+                    <input
+                      value={form.AlasHak}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          AlasHak: e.target.value,
+                        })
+                      }
+                      placeholder="Contoh: Sertifikat Hak Milik"
+                      className="form-input"
+                    />
+                  </FormField>
+
+                  <FormField label="Desa">
+                    <input
+                      value={form.Desa}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          Desa: e.target.value,
+                        })
+                      }
+                      className="form-input"
+                    />
+                  </FormField>
+
+                  <FormField label="Kecamatan">
+                    <input
+                      value={form.Kecamatan}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          Kecamatan: e.target.value,
+                        })
+                      }
+                      className="form-input"
+                    />
+                  </FormField>
+
+                  <FormField label="Kabupaten">
+                    <input
+                      value={form.Kabupaten}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          Kabupaten: e.target.value,
+                        })
+                      }
+                      className="form-input"
+                    />
+                  </FormField>
+
+                  <FormField label="Nominal Ganti Rugi (Rp)">
+                    <input
+                      type="number"
+                      min="0"
+                      value={form.NominalGanti}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          NominalGanti: e.target.value,
+                        })
+                      }
+                      className="form-input"
+                    />
+                  </FormField>
+
+                  <FormField label="Status Sertifikasi">
+                    <select
+                      value={form.SertiStatus}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          SertiStatus: e.target.value,
+                        })
+                      }
+                      className="form-input"
+                    >
+                      <option value="Belum diproses">Belum diproses</option>
+
+                      <option value="Dalam proses">Dalam proses</option>
+
+                      <option value="Selesai">Selesai</option>
+                    </select>
+                  </FormField>
+                </div>
+
+                <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+                  <button
+                    type="button"
+                    onClick={closeForm}
+                    className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  >
+                    Batal
+                  </button>
+
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-[#0875D1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0665B7]"
+                  >
+                    {editingId ? "Simpan Perubahan" : "Simpan Bidang"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* Popup konfirmasi hapus */}
+      {deletingItem &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) cancelDelete();
+            }}
+          >
+            <div
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="delete-dialog-title"
+              className="w-full max-w-sm rounded-xl bg-white p-5 shadow-2xl"
+            >
+              <h3
+                id="delete-dialog-title"
+                className="text-sm font-bold text-slate-800"
+              >
+                Hapus Data Bidang?
+              </h3>
+
+              <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                Data bidang{" "}
+                <span className="font-semibold text-slate-700">
+                  {deletingItem.NoBidang}
+                </span>{" "}
+                akan dihapus secara permanen. Apakah Anda yakin?
+              </p>
+
+              <div className="mt-5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={cancelDelete}
+                  className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
                 >
                   Batal
                 </button>
 
                 <button
-                  type="submit"
-                  className="rounded-lg bg-[#0875D1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0665B7]"
+                  type="button"
+                  onClick={confirmDelete}
+                  className="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700"
                 >
-                  {editingId
-                    ? "Simpan Perubahan"
-                    : "Simpan Bidang"}
+                  Ya, Hapus
                 </button>
-
               </div>
-
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ==============================
-          POPUP KONFIRMASI HAPUS
-      ============================== */}
-      {deletingItem && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]"
-          role="presentation"
-        >
-          <div
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="delete-dialog-title"
-            aria-describedby="delete-dialog-description"
-            className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl"
-          >
-
-            {/* Header popup */}
-            <div className="flex items-start gap-3 border-b border-slate-100 p-5">
-
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
-                <Trash2 size={21} />
-              </div>
-
-              <div className="flex-1">
-                <h3
-                  id="delete-dialog-title"
-                  className="text-sm font-bold text-slate-800"
-                >
-                  Konfirmasi Hapus Data Bidang
-                </h3>
-
-                <p
-                  id="delete-dialog-description"
-                  className="mt-1 text-xs leading-relaxed text-slate-500"
-                >
-                  Apakah Anda yakin akan menghapus data bidang ini?
-                  Tindakan ini tidak dapat dibatalkan.
-                </p>
-              </div>
-
             </div>
-
-            {/* Informasi bidang yang akan dihapus */}
-            <div className="mx-5 my-4 rounded-xl border border-red-100 bg-red-50/60 p-4">
-
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-red-500">
-                Data yang akan dihapus
-              </p>
-
-              <p className="mt-2 text-sm font-bold text-slate-800">
-                Bidang {deletingItem.NoBidang}
-              </p>
-
-              <p className="mt-1 text-xs text-slate-600">
-                {deletingItem.Pemilik || "-"}
-              </p>
-
-              <p className="mt-1 text-[11px] text-slate-500">
-                {deletingItem.NamaGrup || "-"} ·{" "}
-                {deletingItem.Desa || "-"}
-              </p>
-
-            </div>
-
-            {/* Tombol konfirmasi */}
-            <div className="flex justify-end gap-2 border-t border-slate-100 p-4">
-
-              <button
-                type="button"
-                onClick={cancelDelete}
-                className="rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
-              >
-                Batal
-              </button>
-
-              <button
-                type="button"
-                onClick={confirmDelete}
-                className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-red-700"
-              >
-                <Trash2 size={14} />
-                Ya, Hapus Data
-              </button>
-
-            </div>
-
-          </div>
-        </div>
-      )}
-
+          </div>,
+          document.body,
+        )}
     </section>
   );
 }
@@ -739,21 +636,15 @@ export default function DataBidang({ data = [], onChange }) {
 function SummaryCard({ icon, label, value }) {
   return (
     <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
-
       <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-[#0875D1]">
         {icon}
       </div>
 
       <div>
-        <p className="text-[11px] text-slate-500">
-          {label}
-        </p>
+        <p className="text-[11px] text-slate-500">{label}</p>
 
-        <p className="mt-1 text-base font-bold text-slate-800">
-          {value}
-        </p>
+        <p className="mt-1 text-base font-bold text-slate-800">{value}</p>
       </div>
-
     </div>
   );
 }
@@ -764,13 +655,9 @@ function SummaryCard({ icon, label, value }) {
 function FormField({ label, children }) {
   return (
     <label className="block space-y-1.5">
-
-      <span className="text-[11px] font-semibold text-slate-600">
-        {label}
-      </span>
+      <span className="text-[11px] font-semibold text-slate-600">{label}</span>
 
       {children}
-
     </label>
   );
 }

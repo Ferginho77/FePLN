@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useMemo, useState } from "react";
 import {
   Plus,
@@ -10,17 +11,9 @@ import {
   Ruler,
 } from "lucide-react";
 
-const STATUS_OPTIONS = [
-  "Belum Sepakat",
-  "Sepakat",
-  "Bebas",
-];
+const STATUS_OPTIONS = ["Belum Sepakat", "Sepakat", "Bebas"];
 
-const SERTI_OPTIONS = [
-  "Belum Sertifikasi",
-  "Dalam Proses",
-  "Selesai",
-];
+const SERTI_OPTIONS = ["Belum Sertifikasi", "Dalam Proses", "Selesai"];
 
 const EMPTY_FORM = {
   NamaGrup: "",
@@ -60,13 +53,10 @@ export default function DataBidang({ data = [], onChange }) {
         .join(" ")
         .toLowerCase();
 
-      const matchKeyword = searchText.includes(
-        keyword.toLowerCase()
-      );
+      const matchKeyword = searchText.includes(keyword.toLowerCase());
 
       const matchStatus =
-        filterStatus === "Semua" ||
-        item.Status === filterStatus;
+        filterStatus === "Semua" || item.Status === filterStatus;
 
       return matchKeyword && matchStatus;
     });
@@ -74,12 +64,10 @@ export default function DataBidang({ data = [], onChange }) {
 
   const totalLuas = data.reduce(
     (total, item) => total + (Number(item.Luas) || 0),
-    0
+    0,
   );
 
-  const totalBebas = data.filter(
-    (item) => item.Status === "Bebas"
-  ).length;
+  const totalBebas = data.filter((item) => item.Status === "Bebas").length;
 
   const openAddForm = () => {
     setEditingId(null);
@@ -93,9 +81,7 @@ export default function DataBidang({ data = [], onChange }) {
       ...EMPTY_FORM,
       ...item,
       Luas: String(item.Luas ?? ""),
-      NominalKompensasi: String(
-        item.NominalKompensasi ?? ""
-      ),
+      NominalKompensasi: String(item.NominalKompensasi ?? ""),
     });
     setShowForm(true);
   };
@@ -129,8 +115,7 @@ export default function DataBidang({ data = [], onChange }) {
     const duplicate = data.some(
       (item) =>
         String(item.NoBidang).toLowerCase() ===
-          form.NoBidang.trim().toLowerCase() &&
-        item.id !== editingId
+          form.NoBidang.trim().toLowerCase() && item.id !== editingId,
     );
 
     if (duplicate) {
@@ -145,14 +130,11 @@ export default function DataBidang({ data = [], onChange }) {
       NoBidang: form.NoBidang.trim(),
       Pemilik: form.Pemilik.trim(),
       Luas: Number(form.Luas) || 0,
-      NominalKompensasi:
-        Number(form.NominalKompensasi) || 0,
+      NominalKompensasi: Number(form.NominalKompensasi) || 0,
     };
 
     const nextData = editingId
-      ? data.map((item) =>
-          item.id === editingId ? payload : item
-        )
+      ? data.map((item) => (item.id === editingId ? payload : item))
       : [...data, payload];
 
     onChange?.(nextData);
@@ -162,9 +144,7 @@ export default function DataBidang({ data = [], onChange }) {
   const confirmDelete = () => {
     if (!deletingItem) return;
 
-    onChange?.(
-      data.filter((item) => item.id !== deletingItem.id)
-    );
+    onChange?.(data.filter((item) => item.id !== deletingItem.id));
 
     setDeletingItem(null);
   };
@@ -244,9 +224,7 @@ export default function DataBidang({ data = [], onChange }) {
 
           <select
             value={filterStatus}
-            onChange={(event) =>
-              setFilterStatus(event.target.value)
-            }
+            onChange={(event) => setFilterStatus(event.target.value)}
             className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 outline-none focus:border-[#0875D1]"
           >
             <option value="Semua">Semua Status</option>
@@ -298,8 +276,7 @@ export default function DataBidang({ data = [], onChange }) {
                   <td className="px-4 py-3">
                     <p>{item.Desa || "-"}</p>
                     <p className="mt-1 text-[11px] text-slate-400">
-                      {item.Kecamatan || "-"},{" "}
-                      {item.Kabupaten || "-"}
+                      {item.Kecamatan || "-"}, {item.Kabupaten || "-"}
                     </p>
                   </td>
 
@@ -310,7 +287,7 @@ export default function DataBidang({ data = [], onChange }) {
                   <td className="px-4 py-3">
                     <span
                       className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusStyle(
-                        item.Status
+                        item.Status,
                       )}`}
                     >
                       {item.Status || "Belum Sepakat"}
@@ -365,238 +342,233 @@ export default function DataBidang({ data = [], onChange }) {
       </div>
 
       {/* Modal tambah / edit */}
-      {showForm && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-[2px]"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) closeForm();
-          }}
-        >
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 p-4">
-              <div>
-                <h3 className="text-sm font-bold text-slate-800">
-                  {editingId ? "Edit Data Bidang ROW" : "Tambah Data Bidang ROW"}
-                </h3>
-                <p className="mt-1 text-xs text-slate-500">
-                  Lengkapi informasi bidang pada span terkait.
-                </p>
-              </div>
+      {showForm &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-[2px]"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closeForm();
+            }}
+          >
+            <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-xl">
+              <div className="flex items-center justify-between border-b border-slate-100 p-4">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-800">
+                    {editingId
+                      ? "Edit Data Bidang ROW"
+                      : "Tambah Data Bidang ROW"}
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Lengkapi informasi bidang pada span terkait.
+                  </p>
+                </div>
 
-              <button
-                type="button"
-                onClick={closeForm}
-                className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4 p-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <FormField label="Nama Span *">
-                  <input
-                    required
-                    value={form.NamaGrup}
-                    onChange={(e) => updateForm("NamaGrup", e.target.value)}
-                    placeholder="Contoh: Span T3-T4"
-                    className="form-input"
-                  />
-                </FormField>
-
-                <FormField label="Nomor Bidang *">
-                  <input
-                    required
-                    value={form.NoBidang}
-                    onChange={(e) => updateForm("NoBidang", e.target.value)}
-                    placeholder="Contoh: R-014"
-                    className="form-input"
-                  />
-                </FormField>
-
-                <FormField label="Nama Pemilik *">
-                  <input
-                    required
-                    value={form.Pemilik}
-                    onChange={(e) => updateForm("Pemilik", e.target.value)}
-                    placeholder="Masukkan nama pemilik"
-                    className="form-input"
-                  />
-                </FormField>
-
-                <FormField label="Luas (m²)">
-                  <input
-                    type="number"
-                    min="0"
-                    value={form.Luas}
-                    onChange={(e) => updateForm("Luas", e.target.value)}
-                    className="form-input"
-                  />
-                </FormField>
-
-                <FormField label="Status Kompensasi">
-                  <select
-                    value={form.Status}
-                    onChange={(e) => updateForm("Status", e.target.value)}
-                    className="form-input"
-                  >
-                    {STATUS_OPTIONS.map((status) => (
-                      <option key={status} value={status}>
-                        {status}
-                      </option>
-                    ))}
-                  </select>
-                </FormField>
-
-                <FormField label="Alas Hak">
-                  <input
-                    value={form.AlasHak}
-                    onChange={(e) => updateForm("AlasHak", e.target.value)}
-                    placeholder="Contoh: Sertifikat Hak Milik"
-                    className="form-input"
-                  />
-                </FormField>
-
-                <FormField label="Desa">
-                  <input
-                    value={form.Desa}
-                    onChange={(e) => updateForm("Desa", e.target.value)}
-                    className="form-input"
-                  />
-                </FormField>
-
-                <FormField label="Kecamatan">
-                  <input
-                    value={form.Kecamatan}
-                    onChange={(e) => updateForm("Kecamatan", e.target.value)}
-                    className="form-input"
-                  />
-                </FormField>
-
-                <FormField label="Kabupaten">
-                  <input
-                    value={form.Kabupaten}
-                    onChange={(e) => updateForm("Kabupaten", e.target.value)}
-                    className="form-input"
-                  />
-                </FormField>
-
-                <FormField label="Nominal Kompensasi (Rp)">
-                  <input
-                    type="number"
-                    min="0"
-                    value={form.NominalKompensasi}
-                    onChange={(e) =>
-                      updateForm("NominalKompensasi", e.target.value)
-                    }
-                    className="form-input"
-                  />
-                </FormField>
-
-                <FormField label="Status Sertifikasi">
-                  <select
-                    value={form.SertiStatus}
-                    onChange={(e) => updateForm("SertiStatus", e.target.value)}
-                    className="form-input"
-                  >
-                    {SERTI_OPTIONS.map((status) => (
-                      <option key={status} value={status}>
-                        {status}
-                      </option>
-                    ))}
-                  </select>
-                </FormField>
-              </div>
-
-              <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
                 <button
                   type="button"
                   onClick={closeForm}
-                  className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-4 p-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <FormField label="Nama Span *">
+                    <input
+                      required
+                      value={form.NamaGrup}
+                      onChange={(e) => updateForm("NamaGrup", e.target.value)}
+                      placeholder="Contoh: Span T3-T4"
+                      className="form-input"
+                    />
+                  </FormField>
+
+                  <FormField label="Nomor Bidang *">
+                    <input
+                      required
+                      value={form.NoBidang}
+                      onChange={(e) => updateForm("NoBidang", e.target.value)}
+                      placeholder="Contoh: R-014"
+                      className="form-input"
+                    />
+                  </FormField>
+
+                  <FormField label="Nama Pemilik *">
+                    <input
+                      required
+                      value={form.Pemilik}
+                      onChange={(e) => updateForm("Pemilik", e.target.value)}
+                      placeholder="Masukkan nama pemilik"
+                      className="form-input"
+                    />
+                  </FormField>
+
+                  <FormField label="Luas (m²)">
+                    <input
+                      type="number"
+                      min="0"
+                      value={form.Luas}
+                      onChange={(e) => updateForm("Luas", e.target.value)}
+                      className="form-input"
+                    />
+                  </FormField>
+
+                  <FormField label="Status Kompensasi">
+                    <select
+                      value={form.Status}
+                      onChange={(e) => updateForm("Status", e.target.value)}
+                      className="form-input"
+                    >
+                      {STATUS_OPTIONS.map((status) => (
+                        <option key={status} value={status}>
+                          {status}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+
+                  <FormField label="Alas Hak">
+                    <input
+                      value={form.AlasHak}
+                      onChange={(e) => updateForm("AlasHak", e.target.value)}
+                      placeholder="Contoh: Sertifikat Hak Milik"
+                      className="form-input"
+                    />
+                  </FormField>
+
+                  <FormField label="Desa">
+                    <input
+                      value={form.Desa}
+                      onChange={(e) => updateForm("Desa", e.target.value)}
+                      className="form-input"
+                    />
+                  </FormField>
+
+                  <FormField label="Kecamatan">
+                    <input
+                      value={form.Kecamatan}
+                      onChange={(e) => updateForm("Kecamatan", e.target.value)}
+                      className="form-input"
+                    />
+                  </FormField>
+
+                  <FormField label="Kabupaten">
+                    <input
+                      value={form.Kabupaten}
+                      onChange={(e) => updateForm("Kabupaten", e.target.value)}
+                      className="form-input"
+                    />
+                  </FormField>
+
+                  <FormField label="Nominal Kompensasi (Rp)">
+                    <input
+                      type="number"
+                      min="0"
+                      value={form.NominalKompensasi}
+                      onChange={(e) =>
+                        updateForm("NominalKompensasi", e.target.value)
+                      }
+                      className="form-input"
+                    />
+                  </FormField>
+
+                  <FormField label="Status Sertifikasi">
+                    <select
+                      value={form.SertiStatus}
+                      onChange={(e) =>
+                        updateForm("SertiStatus", e.target.value)
+                      }
+                      className="form-input"
+                    >
+                      {SERTI_OPTIONS.map((status) => (
+                        <option key={status} value={status}>
+                          {status}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+                </div>
+
+                <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+                  <button
+                    type="button"
+                    onClick={closeForm}
+                    className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  >
+                    Batal
+                  </button>
+
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-[#0875D1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0665B7]"
+                  >
+                    {editingId ? "Simpan Perubahan" : "Simpan Bidang"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* Popup konfirmasi hapus */}
+      {deletingItem &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) {
+                setDeletingItem(null);
+              }
+            }}
+          >
+            <div
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="delete-row-title"
+              className="w-full max-w-sm rounded-xl bg-white p-5 shadow-2xl"
+            >
+              <h3
+                id="delete-row-title"
+                className="text-sm font-bold text-slate-800"
+              >
+                Hapus Data Bidang?
+              </h3>
+
+              <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                Data bidang{" "}
+                <span className="font-semibold text-slate-700">
+                  {deletingItem.NoBidang}
+                </span>{" "}
+                pada span{" "}
+                <span className="font-semibold text-slate-700">
+                  {deletingItem.NamaGrup}
+                </span>{" "}
+                akan dihapus secara permanen. Apakah Anda yakin?
+              </p>
+
+              <div className="mt-5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDeletingItem(null)}
+                  className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
                 >
                   Batal
                 </button>
 
                 <button
-                  type="submit"
-                  className="rounded-lg bg-[#0875D1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0665B7]"
+                  type="button"
+                  onClick={confirmDelete}
+                  className="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700"
                 >
-                  {editingId ? "Simpan Perubahan" : "Simpan Bidang"}
+                  Ya, Hapus
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Popup konfirmasi hapus */}
-      {deletingItem && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]">
-          <div
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="delete-dialog-title"
-            aria-describedby="delete-dialog-description"
-            className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl"
-          >
-            <div className="flex items-start gap-3 border-b border-slate-100 p-5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
-                <Trash2 size={21} />
-              </div>
-
-              <div className="flex-1">
-                <h3
-                  id="delete-dialog-title"
-                  className="text-sm font-bold text-slate-800"
-                >
-                  Konfirmasi Hapus Data Bidang ROW
-                </h3>
-                <p
-                  id="delete-dialog-description"
-                  className="mt-1 text-xs leading-relaxed text-slate-500"
-                >
-                  Apakah Anda yakin akan menghapus data bidang ini?
-                  Tindakan ini tidak dapat dibatalkan.
-                </p>
-              </div>
             </div>
-
-            <div className="mx-5 my-4 rounded-xl border border-red-100 bg-red-50/60 p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-red-500">
-                Data yang akan dihapus
-              </p>
-              <p className="mt-2 text-sm font-bold text-slate-800">
-                {deletingItem.NamaGrup} · {deletingItem.NoBidang}
-              </p>
-              <p className="mt-1 text-xs text-slate-600">
-                {deletingItem.Pemilik || "-"}
-              </p>
-              <p className="mt-1 text-[11px] text-slate-500">
-                {deletingItem.Desa || "-"} · {deletingItem.Kecamatan || "-"}
-              </p>
-            </div>
-
-            <div className="flex justify-end gap-2 border-t border-slate-100 p-4">
-              <button
-                type="button"
-                onClick={() => setDeletingItem(null)}
-                className="rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
-              >
-                Batal
-              </button>
-
-              <button
-                type="button"
-                onClick={confirmDelete}
-                className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-red-700"
-              >
-                <Trash2 size={14} />
-                Ya, Hapus Data
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </section>
   );
 }
@@ -618,9 +590,7 @@ function SummaryCard({ icon, label, value }) {
 function FormField({ label, children }) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-[11px] font-semibold text-slate-600">
-        {label}
-      </span>
+      <span className="text-[11px] font-semibold text-slate-600">{label}</span>
       {children}
     </label>
   );
