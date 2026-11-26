@@ -1,0 +1,30 @@
+
+@keyframes notifikasiMasuk {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-notifikasi {
+  animation: notifikasiMasuk 0.25s ease-out;
+}
+
+@media (max-width: 640px) {
+  .animate-notifikasi {
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-notifikasi {
+    animation: none;
+  }
+}

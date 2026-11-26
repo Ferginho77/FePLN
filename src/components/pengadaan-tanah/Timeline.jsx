@@ -120,14 +120,10 @@ export default function Timeline({
         : null;
 
       const tanggalAkhir =
-        tanggalAwal && durasi > 0
-          ? tambahHari(tanggalAwal, durasi - 1)
-          : null;
+        tanggalAwal && durasi > 0 ? tambahHari(tanggalAwal, durasi - 1) : null;
 
       tanggalBerikutnya =
-        tanggalAkhir && durasi > 0
-          ? tambahHari(tanggalAkhir, 1)
-          : null;
+        tanggalAkhir && durasi > 0 ? tambahHari(tanggalAkhir, 1) : null;
 
       const rencana = Number(item.anggaranRencana) || 0;
       const realisasi = Number(item.anggaranRealisasi) || 0;
@@ -148,17 +144,17 @@ export default function Timeline({
   const ringkasan = useMemo(() => {
     const totalDurasi = timelineData.reduce(
       (total, item) => total + item.durasi,
-      0
+      0,
     );
 
     const totalRencana = timelineData.reduce(
       (total, item) => total + item.rencana,
-      0
+      0,
     );
 
     const totalRealisasi = timelineData.reduce(
       (total, item) => total + item.realisasi,
-      0
+      0,
     );
 
     const tahapanTerakhir = timelineData[timelineData.length - 1];
@@ -176,9 +172,7 @@ export default function Timeline({
   // Nilai kosong disimpan sebagai null agar tidak memunculkan nol otomatis.
   const handleChange = (tahapanId, field, value) => {
     const numericValue =
-      value === "" || value === null
-        ? null
-        : Math.max(0, Number(value) || 0);
+      value === "" || value === null ? null : Math.max(0, Number(value) || 0);
 
     onChange?.(tahapanId, {
       [field]: numericValue,
@@ -203,18 +197,41 @@ export default function Timeline({
 
   return (
     <div className="space-y-3">
-
       {/* =====================================
           RINGKASAN SINGKAT
       ====================================== */}
 
-      <section className="grid grid-cols-3 gap-2">
+      <section className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {/* Tanggal Mulai */}
+        <div className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2">
+          <div className="mb-1.5 flex items-center gap-2">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-sky-50 text-sky-700">
+              <CalendarDays size={15} />
+            </div>
+            <label
+              htmlFor="timeline-tanggal-mulai"
+              className="text-[9px] text-slate-400"
+            >
+              Tanggal Mulai
+            </label>
+          </div>
 
-        <SummaryItem
-          icon={<CalendarDays size={15} />}
-          label="Tanggal Mulai"
-          value={formatTanggal(parseTanggal(tanggalMulai))}
-        />
+          <input
+            id="timeline-tanggal-mulai"
+            type="date"
+            value={tanggalMulai || ""}
+            onChange={(event) =>
+              onChangeTanggalMulai?.(event.target.value || null)
+            }
+            className="w-full min-w-0 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-700 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+          />
+
+          <p className="mt-1 text-[10px] font-medium text-slate-500">
+            {tanggalMulai
+              ? formatTanggal(parseTanggal(tanggalMulai))
+              : "Belum ditentukan PIC"}
+          </p>
+        </div>
 
         <SummaryItem
           icon={<Clock3 size={15} />}
@@ -231,29 +248,6 @@ export default function Timeline({
               : "-"
           }
         />
-
-      </section>
-
-      {/* Tanggal mulai ditentukan langsung oleh PIC pada bidang pekerjaan ini. */}
-      <section className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-2">
-          <CalendarDays size={16} className="mt-0.5 shrink-0 text-sky-700" />
-          <div>
-            <label htmlFor="timeline-tanggal-mulai" className="block text-xs font-semibold text-slate-800">
-              Tanggal Mulai Pekerjaan
-            </label>
-            <p className="mt-0.5 text-[10px] leading-relaxed text-slate-500">
-              Diisi oleh PIC. Jadwal tahapan akan dihitung berurutan berdasarkan tanggal dan durasi.
-            </p>
-          </div>
-        </div>
-        <input
-          id="timeline-tanggal-mulai"
-          type="date"
-          value={tanggalMulai || ""}
-          onChange={(event) => onChangeTanggalMulai?.(event.target.value || null)}
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100 sm:w-auto"
-        />
       </section>
 
       {/* =====================================
@@ -261,7 +255,6 @@ export default function Timeline({
       ====================================== */}
 
       <section className="grid grid-cols-3 gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5">
-
         <BudgetItem
           label="Anggaran Rencana"
           value={ringkasan.totalRencana}
@@ -285,7 +278,6 @@ export default function Timeline({
                 : "text-slate-800"
           }
         />
-
       </section>
 
       {/* =====================================
@@ -293,9 +285,7 @@ export default function Timeline({
       ====================================== */}
 
       <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2.5">
-
           <div className="flex min-w-0 items-center gap-2">
             <CalendarDays size={16} className="shrink-0 text-sky-700" />
 
@@ -307,20 +297,17 @@ export default function Timeline({
           <span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 text-[10px] font-medium text-slate-500">
             {tahapan.length} Tahapan
           </span>
-
         </div>
 
         {/* Peringatan tanggal mulai */}
 
         {!parseTanggal(tanggalMulai) && (
           <div className="mx-3 mt-2 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2">
-            <AlertCircle
-              size={14}
-              className="mt-0.5 shrink-0 text-amber-600"
-            />
+            <AlertCircle size={14} className="mt-0.5 shrink-0 text-amber-600" />
 
             <p className="text-[11px] leading-relaxed text-amber-800">
-              Tanggal mulai belum diisi. PIC perlu menentukan tanggal mulai di atas agar tanggal setiap tahapan dapat dihitung.
+              Tanggal mulai belum diisi. PIC perlu menentukan tanggal mulai di
+              atas agar tanggal setiap tahapan dapat dihitung.
             </p>
           </div>
         )}
@@ -330,12 +317,9 @@ export default function Timeline({
         ====================================== */}
 
         <div className="hidden xl:block">
-
           <table className="w-full border-collapse text-left">
-
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50">
-
                 <TableHead className="w-10 text-center">No</TableHead>
                 <TableHead>Tahapan</TableHead>
                 <TableHead>Status</TableHead>
@@ -345,7 +329,6 @@ export default function Timeline({
                 <TableHead>Anggaran Rencana</TableHead>
                 <TableHead>Anggaran Realisasi</TableHead>
                 <TableHead className="text-right">Selisih</TableHead>
-
               </tr>
             </thead>
 
@@ -358,7 +341,6 @@ export default function Timeline({
                     key={item.id ?? index}
                     className="border-b border-slate-100 last:border-0 hover:bg-slate-50/60"
                   >
-
                     <td className="px-3 py-2.5 text-center text-[11px] font-semibold text-slate-400">
                       {String(index + 1).padStart(2, "0")}
                     </td>
@@ -414,24 +396,23 @@ export default function Timeline({
                     </td>
 
                     <td className="whitespace-nowrap px-3 py-2.5 text-right">
-                      <span className={`text-[11px] font-semibold ${
-                        item.selisih > 0
-                          ? "text-emerald-600"
-                          : item.selisih < 0
-                            ? "text-red-600"
-                            : "text-slate-500"
-                      }`}>
+                      <span
+                        className={`text-[11px] font-semibold ${
+                          item.selisih > 0
+                            ? "text-emerald-600"
+                            : item.selisih < 0
+                              ? "text-red-600"
+                              : "text-slate-500"
+                        }`}
+                      >
                         {formatRupiah(item.selisih)}
                       </span>
                     </td>
-
                   </tr>
                 );
               })}
             </tbody>
-
           </table>
-
         </div>
 
         {/* =====================================
@@ -439,20 +420,14 @@ export default function Timeline({
         ====================================== */}
 
         <div className="divide-y divide-slate-100 xl:hidden">
-
           {timelineData.map((item, index) => {
             const status = getStatusTahapan(item.status);
 
             return (
-              <article
-                key={item.id ?? index}
-                className="space-y-2.5 px-3 py-3"
-              >
-
+              <article key={item.id ?? index} className="space-y-2.5 px-3 py-3">
                 {/* Nama tahapan dan status */}
 
                 <div className="flex items-start justify-between gap-2">
-
                   <div className="flex min-w-0 items-start gap-2">
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-slate-100 text-[10px] font-semibold text-slate-500">
                       {index + 1}
@@ -464,39 +439,11 @@ export default function Timeline({
                   </div>
 
                   <StatusBadge status={status} />
-
-                </div>
-
-                {/* Tanggal */}
-
-                <div className="grid grid-cols-2 gap-2 rounded-md bg-slate-50 px-2.5 py-2">
-
-                  <div>
-                    <p className="text-[10px] text-slate-400">
-                      Tanggal Mulai
-                    </p>
-
-                    <p className="mt-0.5 text-[11px] font-medium text-slate-600">
-                      {formatTanggal(item.tanggalAwal)}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-[10px] text-slate-400">
-                      Tanggal Selesai
-                    </p>
-
-                    <p className="mt-0.5 text-[11px] font-medium text-slate-600">
-                      {formatTanggal(item.tanggalAkhir)}
-                    </p>
-                  </div>
-
                 </div>
 
                 {/* Input */}
 
                 <div className="grid grid-cols-3 gap-2">
-
                   <div className="min-w-0">
                     <InputLabel>Durasi</InputLabel>
 
@@ -534,7 +481,6 @@ export default function Timeline({
                       }
                     />
                   </div>
-
                 </div>
 
                 {/* Selisih */}
@@ -544,21 +490,21 @@ export default function Timeline({
                     Selisih Anggaran
                   </span>
 
-                  <span className={`text-[11px] font-semibold ${
-                    item.selisih > 0
-                      ? "text-emerald-600"
-                      : item.selisih < 0
-                        ? "text-red-600"
-                        : "text-slate-500"
-                  }`}>
+                  <span
+                    className={`text-[11px] font-semibold ${
+                      item.selisih > 0
+                        ? "text-emerald-600"
+                        : item.selisih < 0
+                          ? "text-red-600"
+                          : "text-slate-500"
+                    }`}
+                  >
                     {formatRupiah(item.selisih)}
                   </span>
                 </div>
-
               </article>
             );
           })}
-
         </div>
 
         {/* =====================================
@@ -566,7 +512,6 @@ export default function Timeline({
         ====================================== */}
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50 px-3 py-2">
-
           <p className="text-[10px] text-slate-400">
             Tanggal dihitung otomatis berdasarkan durasi.
           </p>
@@ -574,9 +519,7 @@ export default function Timeline({
           <p className="text-[10px] font-semibold text-slate-600">
             Total: {formatAngka(ringkasan.totalDurasi)} hari
           </p>
-
         </div>
-
       </section>
     </div>
   );
@@ -589,21 +532,17 @@ export default function Timeline({
 function SummaryItem({ icon, label, value }) {
   return (
     <div className="flex min-w-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2">
-
       <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-sky-50 text-sky-700">
         {icon}
       </div>
 
       <div className="min-w-0">
-        <p className="truncate text-[9px] text-slate-400">
-          {label}
-        </p>
+        <p className="truncate text-[9px] text-slate-400">{label}</p>
 
         <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-700">
           {value}
         </p>
       </div>
-
     </div>
   );
 }
@@ -615,9 +554,7 @@ function SummaryItem({ icon, label, value }) {
 function BudgetItem({ label, value, color }) {
   return (
     <div className="min-w-0">
-      <p className="truncate text-[10px] text-slate-400">
-        {label}
-      </p>
+      <p className="truncate text-[10px] text-slate-400">{label}</p>
 
       <p className={`mt-1 truncate text-xs font-semibold ${color}`}>
         {formatRupiah(value)}
@@ -632,7 +569,9 @@ function BudgetItem({ label, value, color }) {
 
 function TableHead({ children, className = "" }) {
   return (
-    <th className={`whitespace-nowrap px-2 py-2.5 text-[9px] font-semibold uppercase tracking-wide text-slate-500 ${className}`}>
+    <th
+      className={`whitespace-nowrap px-2 py-2.5 text-[9px] font-semibold uppercase tracking-wide text-slate-500 ${className}`}
+    >
       {children}
     </th>
   );
@@ -644,7 +583,9 @@ function TableHead({ children, className = "" }) {
 
 function StatusBadge({ status }) {
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[9px] font-medium ${status.className}`}>
+    <span
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[9px] font-medium ${status.className}`}
+    >
       <span className={`h-1.5 w-1.5 rounded-full ${status.dotClass}`} />
       {status.label}
     </span>
@@ -667,45 +608,30 @@ function InputLabel({ children }) {
 // KOMPONEN INPUT ANGKA
 // =====================================
 
-function CompactInput({
-  value,
-  prefix,
-  suffix,
-  currency = false,
-  onChange,
-}) {
+function CompactInput({ value, prefix, suffix, currency = false, onChange }) {
   const [displayValue, setDisplayValue] = useState(() =>
-    currency
-      ? formatInputRupiah(value)
-      : formatInputAngka(value)
+    currency ? formatInputRupiah(value) : formatInputAngka(value),
   );
 
   // Sinkronisasi jika nilai berubah dari luar komponen.
   useEffect(() => {
     setDisplayValue(
-      currency
-        ? formatInputRupiah(value)
-        : formatInputAngka(value)
+      currency ? formatInputRupiah(value) : formatInputAngka(value),
     );
   }, [value, currency]);
 
   const handleInputChange = (event) => {
     const rawValue = event.target.value.replace(/\D/g, "");
 
-    const formattedValue = currency
-      ? formatInputRupiah(rawValue)
-      : rawValue;
+    const formattedValue = currency ? formatInputRupiah(rawValue) : rawValue;
 
     setDisplayValue(formattedValue);
 
-    onChange?.(
-      rawValue === "" ? "" : Number(rawValue)
-    );
+    onChange?.(rawValue === "" ? "" : Number(rawValue));
   };
 
   return (
     <div className="flex h-8 min-w-0 items-center rounded-md border border-slate-200 bg-white px-2 transition focus-within:border-sky-400 focus-within:ring-2 focus-within:ring-sky-100">
-
       {prefix && (
         <span className="mr-1 shrink-0 text-[10px] text-slate-400">
           {prefix}
@@ -726,7 +652,6 @@ function CompactInput({
           {suffix}
         </span>
       )}
-
     </div>
   );
 }

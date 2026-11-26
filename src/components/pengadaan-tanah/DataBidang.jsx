@@ -1,3 +1,4 @@
+import { useNotifikasi } from "../notifikasi/NotifikasiProvider";
 import { createPortal } from "react-dom";
 import { useMemo, useState } from "react";
 import {
@@ -10,6 +11,8 @@ import {
   Users,
   Ruler,
 } from "lucide-react";
+
+const { tampilkanNotifikasi } = useNotifikasi();
 
 const STATUS_OPTIONS = ["Belum Sepakat", "Sepakat", "Bebas"];
 
