@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useNotifikasi } from "../notifikasi/NotifikasiProvider";
 import {
   CalendarDays,
   ClipboardList,
@@ -28,6 +29,7 @@ export default function UpdateMingguan({
   riwayat = [],
   onChangeRiwayat,
 }) {
+  const { tampilkanNotifikasi } = useNotifikasi();
   const [form, setForm] = useState({
     tanggal: new Date().toISOString().slice(0, 10),
     tahapId: "",
@@ -100,6 +102,8 @@ export default function UpdateMingguan({
     };
 
     onChangeRiwayat?.([...riwayat, payload], selectedStage.id);
+
+    tampilkanNotifikasi("simpan");
 
     setForm({
       tanggal: new Date().toISOString().slice(0, 10),

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useNotifikasi } from "../notifikasi/NotifikasiProvider";
 
 const formatHa = (angka) =>
   `${Number(angka || 0).toLocaleString("id-ID", {
@@ -31,6 +32,7 @@ export default function UpdateMingguan({
   riwayat = [],
   onChangeRiwayat,
 }) {
+  const { tampilkanNotifikasi } = useNotifikasi();
   const [tahapId, setTahapId] = useState(
     tahapan.find((item) => item.status === "in-progress")?.id ||
       tahapan[0]?.id ||
@@ -39,7 +41,6 @@ export default function UpdateMingguan({
   const [catatan, setCatatan] = useState("");
   const [author, setAuthor] = useState("");
   const [pesanError, setPesanError] = useState("");
-  const [berhasil, setBerhasil] = useState(false);
 
   // Capaian otomatis mengikuti total luas bidang berstatus Bebas.
   const capaianHa = useMemo(() => {
@@ -68,7 +69,6 @@ export default function UpdateMingguan({
   const handleSubmit = (event) => {
     event.preventDefault();
     setPesanError("");
-    setBerhasil(false);
 
     if (!tahapId) {
       setPesanError("Silakan pilih tahapan pekerjaan terlebih dahulu.");
@@ -99,10 +99,9 @@ export default function UpdateMingguan({
     // Halaman induk akan menyimpan riwayat sekaligus memperbarui tahapan.
     onChangeRiwayat?.([updateBaru, ...riwayat], tahapTerpilih.id);
 
-    setCatatan("");
-    setBerhasil(true);
+    tampilkanNotifikasi("simpan");
 
-    setTimeout(() => setBerhasil(false), 3000);
+    setCatatan("");
   };
 
   const hitungPerubahan = (index) => {
@@ -228,11 +227,7 @@ export default function UpdateMingguan({
               </div>
             )}
 
-            {berhasil && (
-              <div className="rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-sm text-green-700">
-                Update mingguan berhasil disimpan.
-              </div>
-            )}
+           
 
             <button
               type="submit"
