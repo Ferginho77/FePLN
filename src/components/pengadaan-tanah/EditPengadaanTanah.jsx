@@ -1,16 +1,12 @@
-
+import { useNotifikasi } from "../notifikasi/NotifikasiProvider";
 import { useEffect, useState } from "react";
 
-export default function EditPengadaanTanah({
-  pengaturan,
-  onChange,
-}) {
+export default function EditPengadaanTanah({ pengaturan, onChange }) {
+  const { tampilkanNotifikasi } = useNotifikasi();
   const [formData, setFormData] = useState({
     targetHa: "",
     pic: "",
   });
-
-  const [berhasil, setBerhasil] = useState(false);
 
   // Sinkronisasi data ketika proyek berubah
   useEffect(() => {
@@ -18,8 +14,6 @@ export default function EditPengadaanTanah({
       targetHa: pengaturan?.targetHa ?? "",
       pic: pengaturan?.pic ?? "",
     });
-
-    setBerhasil(false);
   }, [pengaturan]);
 
   const handleChange = (e) => {
@@ -29,8 +23,6 @@ export default function EditPengadaanTanah({
       ...prev,
       [name]: value,
     }));
-
-    setBerhasil(false);
   };
 
   const handleSubmit = (e) => {
@@ -38,11 +30,7 @@ export default function EditPengadaanTanah({
 
     const target = Number(formData.targetHa);
 
-    if (
-      formData.targetHa === "" ||
-      !Number.isFinite(target) ||
-      target < 0
-    ) {
+    if (formData.targetHa === "" || !Number.isFinite(target) || target < 0) {
       return;
     }
 
@@ -52,13 +40,12 @@ export default function EditPengadaanTanah({
       pic: formData.pic.trim(),
     });
 
-    setBerhasil(true);
+    tampilkanNotifikasi("simpan");
   };
 
   return (
     <div className="space-y-6">
-    
-     {/* Form */}
+      {/* Form */}
       <form
         onSubmit={handleSubmit}
         className="overflow-hidden rounded-xl border border-slate-200 bg-white"
@@ -69,8 +56,7 @@ export default function EditPengadaanTanah({
           </h3>
 
           <p className="mt-1 text-xs text-slate-500">
-            Perubahan akan diterapkan pada proyek yang sedang
-            dipilih.
+            Perubahan akan diterapkan pada proyek yang sedang dipilih.
           </p>
         </div>
 
@@ -105,8 +91,7 @@ export default function EditPengadaanTanah({
             </div>
 
             <p className="mt-2 text-xs text-slate-500">
-              Target luas tanah yang harus dibebaskan dalam
-              proyek ini.
+              Target luas tanah yang harus dibebaskan dalam proyek ini.
             </p>
           </div>
 
@@ -130,22 +115,15 @@ export default function EditPengadaanTanah({
             />
 
             <p className="mt-2 text-xs text-slate-500">
-              Nama individu atau tim yang bertanggung jawab
-              terhadap pengadaan tanah.
+              Nama individu atau tim yang bertanggung jawab terhadap pengadaan
+              tanah.
             </p>
           </div>
         </div>
 
         {/* Footer */}
         <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            {berhasil && (
-              <p className="flex items-center gap-2 text-sm font-medium text-green-600">
-                <span>✓</span>
-                Pengaturan berhasil diperbarui.
-              </p>
-            )}
-          </div>
+
 
           <button
             type="submit"
@@ -167,10 +145,10 @@ export default function EditPengadaanTanah({
             </h4>
 
             <p className="mt-1 text-xs leading-relaxed text-slate-600">
-              Tanggal mulai, durasi pekerjaan, anggaran rencana,
-              dan anggaran realisasi dikelola secara terpisah
-              melalui menu Timeline. Capaian luas tanah dihitung
-              otomatis berdasarkan bidang dengan status Bebas.
+              Tanggal mulai, durasi pekerjaan, anggaran rencana, dan anggaran
+              realisasi dikelola secara terpisah melalui menu Timeline. Capaian
+              luas tanah dihitung otomatis berdasarkan bidang dengan status
+              Bebas.
             </p>
           </div>
         </div>

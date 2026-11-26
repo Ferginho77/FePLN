@@ -68,105 +68,85 @@ export default function ProgressOverview({ data }) {
   ];
 
   return (
-    <section className="space-y-4">
+    <section>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (
           <article
             key={card.label}
             className="relative overflow-hidden rounded-xl border border-slate-200 bg-white p-4"
           >
+            {/* Accent */}
             <div
               className={`absolute left-0 top-0 h-full w-1 ${card.accent}`}
             />
 
+            {/* Label */}
             <p className="text-xs font-medium text-slate-500">
               {card.label}
             </p>
 
+            {/* Value */}
             <p className="mt-2 text-2xl font-bold tracking-tight text-slate-800">
               {card.value}
             </p>
 
-            <p className="mt-1 text-[11px] text-slate-500">
-              {card.description}
-            </p>
+            {/* Informasi Card */}
+            {card.label === "Total Bidang" ? (
+              <div className="mt-2 space-y-2">
+                {/* Progress Status */}
+                <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                  {totalBidang > 0 && (
+                    <>
+                      <div
+                        className="bg-emerald-500 transition-all"
+                        style={{
+                          width: `${(bidangBebas.length / totalBidang) * 100}%`,
+                        }}
+                      />
+
+                      <div
+                        className="bg-amber-400 transition-all"
+                        style={{
+                          width: `${(bidangSepakat.length / totalBidang) * 100}%`,
+                        }}
+                      />
+
+                      <div
+                        className="bg-rose-400 transition-all"
+                        style={{
+                          width: `${(bidangBelumSepakat.length / totalBidang) * 100}%`,
+                        }}
+                      />
+                    </>
+                  )}
+                </div>
+
+                {/* Ringkasan Status */}
+                <div className="flex flex-wrap gap-x-2 gap-y-1 text-[10px] text-slate-600">
+                  <span className="flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                    Bebas {bidangBebas.length}
+                  </span>
+
+                  <span className="flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full bg-amber-400" />
+                    Sepakat {bidangSepakat.length}
+                  </span>
+
+                  <span className="flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full bg-rose-400" />
+                    Belum Sepakat {bidangBelumSepakat.length}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-1 text-[11px] text-slate-500">
+                {card.description}
+              </p>
+            )}
           </article>
         ))}
       </div>
-
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-semibold text-slate-800">
-              Status Pembebasan Bidang
-            </h3>
-            <p className="mt-1 text-xs text-slate-500">
-              Rekap berdasarkan status setiap bidang tanah
-            </p>
-          </div>
-
-          <span className="text-xs font-medium text-slate-500">
-            {totalBidang} bidang
-          </span>
-        </div>
-
-        <div className="mb-3 flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-          {totalBidang > 0 && (
-            <>
-              <div
-                className="bg-emerald-500 transition-all"
-                style={{
-                  width: `${(bidangBebas.length / totalBidang) * 100}%`,
-                }}
-              />
-              <div
-                className="bg-amber-400 transition-all"
-                style={{
-                  width: `${(bidangSepakat.length / totalBidang) * 100}%`,
-                }}
-              />
-              <div
-                className="bg-rose-400 transition-all"
-                style={{
-                  width: `${(bidangBelumSepakat.length / totalBidang) * 100}%`,
-                }}
-              />
-            </>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <StatusItem
-            label="Bebas"
-            count={bidangBebas.length}
-            color="bg-emerald-500"
-          />
-          <StatusItem
-            label="Sepakat"
-            count={bidangSepakat.length}
-            color="bg-amber-400"
-          />
-          <StatusItem
-            label="Belum Sepakat"
-            count={bidangBelumSepakat.length}
-            color="bg-rose-400"
-          />
-        </div>
-      </div>
     </section>
-  );
-}
-
-function StatusItem({ label, count, color }) {
-  return (
-    <div className="flex items-center gap-2">
-      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${color}`} />
-
-      <span className="text-xs text-slate-600">{label}</span>
-
-      <span className="ml-auto text-sm font-semibold tabular-nums text-slate-800">
-        {count}
-      </span>
-    </div>
   );
 }

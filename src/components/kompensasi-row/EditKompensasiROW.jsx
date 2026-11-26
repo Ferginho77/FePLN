@@ -1,4 +1,4 @@
-
+import { useNotifikasi } from "../notifikasi/NotifikasiProvider";
 import { useEffect, useState } from "react";
 
 export default function EditKompensasiROW({ pengaturan, onChange }) {
@@ -7,7 +7,7 @@ export default function EditKompensasiROW({ pengaturan, onChange }) {
     pic: "",
   });
 
-  const [berhasil, setBerhasil] = useState(false);
+  const { tampilkanNotifikasi } = useNotifikasi();
 
   // Sinkronisasi data ketika proyek berubah
   useEffect(() => {
@@ -16,7 +16,6 @@ export default function EditKompensasiROW({ pengaturan, onChange }) {
       pic: pengaturan?.pic ?? "",
     });
 
-    setBerhasil(false);
   }, [pengaturan]);
 
   const handleChange = (e) => {
@@ -27,7 +26,7 @@ export default function EditKompensasiROW({ pengaturan, onChange }) {
       [name]: value,
     }));
 
-    setBerhasil(false);
+    
   };
 
   const handleSubmit = (e) => {
@@ -49,7 +48,7 @@ export default function EditKompensasiROW({ pengaturan, onChange }) {
       pic: formData.pic.trim(),
     });
 
-    setBerhasil(true);
+    tampilkanNotifikasi("simpan");
   };
 
   return (
@@ -126,22 +125,15 @@ export default function EditKompensasiROW({ pengaturan, onChange }) {
             />
 
             <p className="mt-2 text-xs text-slate-500">
-              Nama individu atau tim yang bertanggung jawab terhadap
-              pelaksanaan Kompensasi ROW.
+              Nama individu atau tim yang bertanggung jawab terhadap pelaksanaan
+              Kompensasi ROW.
             </p>
           </div>
         </div>
 
         {/* Footer */}
         <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            {berhasil && (
-              <p className="flex items-center gap-2 text-sm font-medium text-green-600">
-                <span>✓</span>
-                Pengaturan berhasil diperbarui.
-              </p>
-            )}
-          </div>
+          
 
           <button
             type="submit"
