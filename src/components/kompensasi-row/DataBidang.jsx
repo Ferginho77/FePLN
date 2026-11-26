@@ -1,3 +1,5 @@
+import { useNotifikasi } from "../notifikasi/NotifikasiProvider";
+
 import { createPortal } from "react-dom";
 import { useMemo, useState } from "react";
 import {
@@ -12,7 +14,6 @@ import {
 } from "lucide-react";
 
 const STATUS_OPTIONS = ["Belum Sepakat", "Sepakat", "Bebas"];
-
 const SERTI_OPTIONS = ["Belum Sertifikasi", "Dalam Proses", "Selesai"];
 
 const EMPTY_FORM = {
@@ -33,6 +34,7 @@ const formatAngka = (value) =>
   new Intl.NumberFormat("id-ID").format(Number(value) || 0);
 
 export default function DataBidang({ data = [], onChange }) {
+  const { tampilkanNotifikasi } = useNotifikasi();
   const [keyword, setKeyword] = useState("");
   const [filterStatus, setFilterStatus] = useState("Semua");
   const [showForm, setShowForm] = useState(false);
@@ -119,7 +121,10 @@ export default function DataBidang({ data = [], onChange }) {
     );
 
     if (duplicate) {
-      alert("Nomor bidang tersebut sudah digunakan.");
+      tampilkanNotifikasi(
+        "duplikat",
+        `Nomor bidang ${form.NoBidang.trim()} sudah terdaftar pada proyek ini.`,
+      );
       return;
     }
 
@@ -138,6 +143,7 @@ export default function DataBidang({ data = [], onChange }) {
       : [...data, payload];
 
     onChange?.(nextData);
+    tampilkanNotifikasi(editingId ? "simpan" : "tambah");
     closeForm();
   };
 
@@ -145,6 +151,7 @@ export default function DataBidang({ data = [], onChange }) {
     if (!deletingItem) return;
 
     onChange?.(data.filter((item) => item.id !== deletingItem.id));
+    tampilkanNotifikasi("hapus");
 
     setDeletingItem(null);
   };

@@ -1,3 +1,4 @@
+import { useNotifikasi } from "../notifikasi/NotifikasiProvider";
 import { createPortal } from "react-dom";
 import { useMemo, useState } from "react";
 import {
@@ -20,9 +21,10 @@ const FORM_KOSONG = {
 };
 
 export default function Eviden({ tahapan = [], onChange }) {
-  const [selectedStage, setSelectedStage] = useState(
-    tahapan[0]?.id ?? ""
-  );
+  const { tampilkanNotifikasi } = useNotifikasi();
+
+  const [selectedStage, setSelectedStage] = useState();
+
   const [keyword, setKeyword] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -36,20 +38,16 @@ export default function Eviden({ tahapan = [], onChange }) {
 
   const totalEviden = tahapan.reduce(
     (total, item) => total + (item.eviden?.length || 0),
-    0
+    0,
   );
 
   const tahapanTerisi = tahapan.filter(
-    (item) => (item.eviden?.length || 0) > 0
+    (item) => (item.eviden?.length || 0) > 0,
   ).length;
 
   const filteredEviden = useMemo(() => {
     return eviden.filter((item) => {
-      const text = [
-        item.NamaDokumen,
-        item.Catatan,
-        item.Author,
-      ]
+      const text = [item.NamaDokumen, item.Catatan, item.Author]
         .join(" ")
         .toLowerCase();
 
@@ -103,47 +101,36 @@ export default function Eviden({ tahapan = [], onChange }) {
     };
 
     const nextEviden = editingId
-      ? eviden.map((item) =>
-          item.id === editingId ? payload : item
-        )
+      ? eviden.map((item) => (item.id === editingId ? payload : item))
       : [...eviden, payload];
 
     updateStageEviden(nextEviden);
+
+    tampilkanNotifikasi(editingId ? "simpan" : "tambah");
+
     closeForm();
   };
-
   const confirmDelete = () => {
     if (!deleteTarget) return;
 
-    updateStageEviden(
-      eviden.filter((item) => item.id !== deleteTarget.id)
-    );
+    updateStageEviden(eviden.filter((item) => item.id !== deleteTarget.id));
+
+    tampilkanNotifikasi("hapus");
 
     setDeleteTarget(null);
   };
 
   if (!tahapan.length) {
-    return (
-      <EmptyState message="Data tahapan ROW belum tersedia." />
-    );
+    return <EmptyState message="Data tahapan ROW belum tersedia." />;
   }
 
   return (
     <div className="space-y-4">
       {/* Ringkasan */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <SummaryCard
-          label="Total Tahapan"
-          value={tahapan.length}
-        />
-        <SummaryCard
-          label="Tahapan Memiliki Eviden"
-          value={tahapanTerisi}
-        />
-        <SummaryCard
-          label="Total Dokumen Eviden"
-          value={totalEviden}
-        />
+        <SummaryCard label="Total Tahapan" value={tahapan.length} />
+        <SummaryCard label="Tahapan Memiliki Eviden" value={tahapanTerisi} />
+        <SummaryCard label="Total Dokumen Eviden" value={totalEviden} />
       </div>
 
       {/* Daftar tahapan */}
@@ -320,7 +307,10 @@ export default function Eviden({ tahapan = [], onChange }) {
 
       {/* Modal */}
       {showForm && (
-        <Modal title={editingId ? "Edit Eviden" : "Tambah Eviden"} onClose={closeForm}>
+        <Modal
+          title={editingId ? "Edit Eviden" : "Tambah Eviden"}
+          onClose={closeForm}
+        >
           <form onSubmit={handleSubmit} className="space-y-4">
             <Field label="Nama Dokumen *">
               <input
@@ -339,9 +329,7 @@ export default function Eviden({ tahapan = [], onChange }) {
                 required
                 type="url"
                 value={form.Link}
-                onChange={(e) =>
-                  setForm({ ...form, Link: e.target.value })
-                }
+                onChange={(e) => setForm({ ...form, Link: e.target.value })}
                 className="form-input"
                 placeholder="https://..."
               />
@@ -351,9 +339,7 @@ export default function Eviden({ tahapan = [], onChange }) {
               <textarea
                 rows={3}
                 value={form.Catatan}
-                onChange={(e) =>
-                  setForm({ ...form, Catatan: e.target.value })
-                }
+                onChange={(e) => setForm({ ...form, Catatan: e.target.value })}
                 className="form-input"
                 placeholder="Catatan dokumen (opsional)"
               />
@@ -362,9 +348,7 @@ export default function Eviden({ tahapan = [], onChange }) {
             <Field label="Author">
               <input
                 value={form.Author}
-                onChange={(e) =>
-                  setForm({ ...form, Author: e.target.value })
-                }
+                onChange={(e) => setForm({ ...form, Author: e.target.value })}
                 className="form-input"
                 placeholder="Nama pengunggah / penanggung jawab"
               />
@@ -419,43 +403,46 @@ function Field({ label, children }) {
 
 function Modal({ title, onClose, children }) {
   return createPortal(
-    (
-      <div
-        className="fixed inset-0 z-[10000] flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-[2px]"
-        onMouseDown={(event) => {
-          if (event.target === event.currentTarget) onClose();
-        }}
-      >
-        <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-5 shadow-xl">
-          <div className="mb-5 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-800">
-              {title}
-            </h3>
+    <div
+      className="fixed inset-0 z-[10000] flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-[2px]"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-5 shadow-xl">
+        <div className="mb-5 flex items-center justify-between">
+          <h3 className="text-sm font-bold text-slate-800">{title}</h3>
 
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
-            >
-              <X size={17} />
-            </button>
-          </div>
-
-          {children}
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
+          >
+            <X size={17} />
+          </button>
         </div>
+
+        {children}
       </div>
-    ),
-    document.body
+    </div>,
+    document.body,
   );
 }
 
 function ModalActions({ onCancel, submitLabel }) {
   return (
     <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
-      <button type="button" onClick={onCancel} className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600">
+      <button
+        type="button"
+        onClick={onCancel}
+        className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600"
+      >
         Batal
       </button>
-      <button type="submit" className="rounded-lg bg-[#0875D1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0665B7]">
+      <button
+        type="submit"
+        className="rounded-lg bg-[#0875D1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0665B7]"
+      >
         {submitLabel}
       </button>
     </div>
@@ -464,50 +451,48 @@ function ModalActions({ onCancel, submitLabel }) {
 
 function ConfirmDelete({ title, description, onCancel, onConfirm }) {
   return createPortal(
-    (
+    <div
+      className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onCancel();
+      }}
+    >
       <div
-        className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
-        onMouseDown={(event) => {
-          if (event.target === event.currentTarget) onCancel();
-        }}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="delete-eviden-title"
+        className="w-full max-w-sm rounded-xl bg-white p-5 shadow-2xl"
       >
-        <div
-          role="alertdialog"
-          aria-modal="true"
-          aria-labelledby="delete-eviden-title"
-          className="w-full max-w-sm rounded-xl bg-white p-5 shadow-2xl"
+        <h3
+          id="delete-eviden-title"
+          className="text-sm font-bold text-slate-800"
         >
-          <h3
-            id="delete-eviden-title"
-            className="text-sm font-bold text-slate-800"
+          {title}
+        </h3>
+
+        <p className="mt-2 text-xs leading-relaxed text-slate-500">
+          {description}
+        </p>
+
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
           >
-            {title}
-          </h3>
+            Batal
+          </button>
 
-          <p className="mt-2 text-xs leading-relaxed text-slate-500">
-            {description}
-          </p>
-
-          <div className="mt-5 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={onCancel}
-              className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
-            >
-              Batal
-            </button>
-
-            <button
-              type="button"
-              onClick={onConfirm}
-              className="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700"
-            >
-              Ya, Hapus
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700"
+          >
+            Ya, Hapus
+          </button>
         </div>
       </div>
-    ),
-    document.body
+    </div>,
+    document.body,
   );
 }

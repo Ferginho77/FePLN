@@ -12,8 +12,6 @@ import {
   Ruler,
 } from "lucide-react";
 
-const { tampilkanNotifikasi } = useNotifikasi();
-
 const STATUS_OPTIONS = ["Belum Sepakat", "Sepakat", "Bebas"];
 
 const EMPTY_FORM = {
@@ -34,6 +32,7 @@ const formatAngka = (value) =>
   new Intl.NumberFormat("id-ID").format(Number(value) || 0);
 
 export default function DataBidang({ data = [], onChange }) {
+  const { tampilkanNotifikasi } = useNotifikasi();
   const [keyword, setKeyword] = useState("");
   const [filterStatus, setFilterStatus] = useState("Semua");
 
@@ -111,7 +110,10 @@ export default function DataBidang({ data = [], onChange }) {
     );
 
     if (duplicate) {
-      alert("Nomor bidang tersebut sudah digunakan.");
+      tampilkanNotifikasi(
+        "duplikat",
+        `Nomor bidang ${form.NoBidang.trim()} sudah terdaftar pada proyek ini.`,
+      );
       return;
     }
 
@@ -128,6 +130,7 @@ export default function DataBidang({ data = [], onChange }) {
       : [...data, payload];
 
     onChange?.(nextData);
+    tampilkanNotifikasi(editingId ? "simpan" : "tambah");
     closeForm();
   };
 
@@ -143,6 +146,7 @@ export default function DataBidang({ data = [], onChange }) {
     const nextData = data.filter((item) => item.id !== deletingItem.id);
 
     onChange?.(nextData);
+    tampilkanNotifikasi("hapus");
     setDeletingItem(null);
   };
 

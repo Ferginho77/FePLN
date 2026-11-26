@@ -1,3 +1,5 @@
+import { useNotifikasi } from "../notifikasi/NotifikasiProvider";
+
 import { useEffect, useMemo, useState } from "react";
 import {
   Plus,
@@ -23,7 +25,7 @@ const Eviden = ({ tahapan = [], onChange }) => {
   const [selectedStageId, setSelectedStageId] = useState(
     tahapan[0]?.id ?? null
   );
-
+  const { tampilkanNotifikasi } = useNotifikasi();
   const [searchTerm, setSearchTerm] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
@@ -187,6 +189,7 @@ const Eviden = ({ tahapan = [], onChange }) => {
     }
 
     onChange?.(selectedTahapan.id, nextEviden);
+    tampilkanNotifikasi(editingItem ? "simpan" : "tambah");
     handleCloseForm();
   };
 
@@ -199,6 +202,7 @@ const Eviden = ({ tahapan = [], onChange }) => {
     );
 
     onChange?.(selectedTahapan.id, nextEviden);
+    tampilkanNotifikasi("hapus");
     setDeletingItem(null);
   };
 
