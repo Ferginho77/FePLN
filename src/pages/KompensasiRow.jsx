@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import KonfirmasiPerubahan from "../components/notifikasi/KonfirmasiPerubahan";
 
@@ -221,35 +222,38 @@ export default function KompensasiRow() {
 
   return (
     <main className="mx-auto w-full max-w-[1440px] space-y-5 pb-8">
-      {/* Header */}
-      <header className="space-y-1">
-        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0875D1]">
-          BIDANG PEKERJAAN
-        </p>
-
-        <h1 className="text-xl font-bold tracking-tight text-slate-800">
-          Kompensasi ROW
-        </h1>
-
-        <p className="max-w-2xl text-xs leading-relaxed text-slate-500">
-          Kelola proses kompensasi ROW, data bidang, dokumen eviden, timeline,
-          dan perkembangan pekerjaan berdasarkan proyek yang dipilih.
-        </p>
-      </header>
-
-      {/* Daftar proyek */}
+      {/* Header daftar proyek */}
       {!selectedProject && (
         <ProjectSelector
           projects={dataDumyProyek}
           loading={false}
           error=""
           onSelect={handleSelectProject}
+          title="Kompensasi ROW"
+          description="Kelola proses kompensasi ROW, data bidang, dokumen eviden, timeline, dan perkembangan pekerjaan berdasarkan proyek yang dipilih."
         />
       )}
 
       {/* Workspace */}
       {selectedProject && rowData && (
         <section className="space-y-5">
+          {/* Header workspace */}
+          <header className="space-y-1">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0875D1]">
+              BIDANG PEKERJAAN
+            </p>
+
+            <h1 className="text-xl font-bold tracking-tight text-white">
+              Kompensasi ROW
+            </h1>
+
+            <p className="max-w-2xl text-xs leading-relaxed text-slate-500">
+              Kelola proses kompensasi ROW, data bidang, dokumen eviden,
+              timeline, dan perkembangan pekerjaan berdasarkan proyek yang
+              dipilih.
+            </p>
+          </header>
+
           <ProjectOverview
             project={selectedProject}
             onChangeProject={handleChangeProject}

@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 
 // Navigasi Pengadaan Tanah
@@ -118,6 +119,7 @@ export default function PengadaanTanah() {
 
     setActiveTab(nextTab);
   };
+
   const handleChangeProject = () => {
     if (timelineDirty) {
       setPendingNavigation({
@@ -231,35 +233,38 @@ export default function PengadaanTanah() {
 
   return (
     <main className="mx-auto w-full max-w-[1440px] space-y-5 pb-8">
-      {/* Page Heading */}
-      <header className="space-y-1">
-        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0875D1]">
-          BIDANG PEKERJAAN
-        </p>
-
-        <h1 className="text-xl font-bold tracking-tight text-slate-800">
-          Pengadaan Tanah
-        </h1>
-
-        <p className="max-w-2xl text-xs leading-relaxed text-slate-500">
-          Kelola proses Pengadaan Tanah, data bidang, dokumen eviden, timeline,
-          dan perkembangan pekerjaan berdasarkan proyek yang dipilih.
-        </p>
-      </header>
-
-      {/* Project Selection */}
+      {/* Header daftar proyek */}
       {!selectedProject && (
         <ProjectSelector
           projects={projects}
           loading={false}
           error=""
           onSelect={handleSelectProject}
+          title="Pengadaan Tanah"
+          description="Kelola proses Pengadaan Tanah, data bidang, dokumen eviden, timeline, dan perkembangan pekerjaan berdasarkan proyek yang dipilih."
         />
       )}
 
       {/* Project Workspace */}
       {selectedProject && pengadaanData && (
         <section className="space-y-5">
+          {/* Header workspace */}
+          <header className="space-y-1">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0875D1]">
+              BIDANG PEKERJAAN
+            </p>
+
+            <h1 className="text-xl font-bold tracking-tight text-slate-800">
+              Pengadaan Tanah
+            </h1>
+
+            <p className="max-w-2xl text-xs leading-relaxed text-slate-500">
+              Kelola proses Pengadaan Tanah, data bidang, dokumen eviden,
+              timeline, dan perkembangan pekerjaan berdasarkan proyek yang
+              dipilih.
+            </p>
+          </header>
+
           <ProjectOverview
             project={selectedProject}
             onChangeProject={handleChangeProject}
