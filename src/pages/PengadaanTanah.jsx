@@ -16,7 +16,7 @@ import Timeline from "../components/pengadaan-tanah/Timeline";
 import UpdateMingguan from "../components/pengadaan-tanah/UpdateMingguan";
 import EditPengadaanTanah from "../components/pengadaan-tanah/EditPengadaanTanah";
 
-//Data
+// Data
 import { dataDumyProyek } from "../data-dumy/datadumyproyek";
 import { dataDumyPengadaanTanah } from "../data-dumy/datadumypengadaantanah";
 
@@ -198,7 +198,7 @@ export default function PengadaanTanah() {
     }));
   };
 
-  /// Perubahan riwayat sekaligus status tahapan.
+  // Perubahan riwayat sekaligus status tahapan.
   const handleChangeRiwayat = (nextRiwayat, tahapId) => {
     updateSelectedProjectData((prev) => ({
       ...prev,
@@ -248,23 +248,6 @@ export default function PengadaanTanah() {
       {/* Project Workspace */}
       {selectedProject && pengadaanData && (
         <section className="space-y-5">
-          {/* Header workspace */}
-          <header className="space-y-1">
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0875D1]">
-              BIDANG PEKERJAAN
-            </p>
-
-            <h1 className="text-xl font-bold tracking-tight text-slate-800">
-              Pengadaan Tanah
-            </h1>
-
-            <p className="max-w-2xl text-xs leading-relaxed text-slate-500">
-              Kelola proses Pengadaan Tanah, data bidang, dokumen eviden,
-              timeline, dan perkembangan pekerjaan berdasarkan proyek yang
-              dipilih.
-            </p>
-          </header>
-
           <ProjectOverview
             project={selectedProject}
             onChangeProject={handleChangeProject}

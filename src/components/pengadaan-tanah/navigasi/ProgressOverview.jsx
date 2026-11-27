@@ -1,4 +1,47 @@
 
+import { useEffect } from "react";
+import {
+  animate,
+  motion,
+  useMotionValue,
+  useTransform,
+} from "framer-motion";
+
+const formatHa = (value) =>
+  value.toLocaleString("id-ID", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  });
+
+const formatPersen = (value) =>
+  value.toLocaleString("id-ID", {
+    maximumFractionDigits: 1,
+  });
+
+const formatJumlah = (value) =>
+  Math.round(value).toLocaleString("id-ID");
+
+// Animasi angka dari nilai awal menuju nilai aktual.
+function AnimatedNumber({ value, formatter, delay = 0 }) {
+  const count = useMotionValue(0);
+
+  const displayedValue = useTransform(count, (latest) =>
+    formatter(latest),
+  );
+
+  useEffect(() => {
+    const controls = animate(count, value, {
+      duration: 0.75,
+      delay,
+      ease: "easeOut",
+    });
+
+    return () => controls.stop();
+  }, [count, value, delay]);
+
+  return <motion.span>{displayedValue}</motion.span>;
+}
+
 export default function ProgressOverview({ data }) {
   const bidang = data?.bidang || [];
   const pengaturan = data?.pengaturan || {};
@@ -29,51 +72,66 @@ export default function ProgressOverview({ data }) {
   const persentaseCapaian =
     targetHa > 0 ? Math.min((capaianHa / targetHa) * 100, 100) : 0;
 
-  const formatHa = (value) =>
-    value.toLocaleString("id-ID", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 4,
-    });
-
-  const formatPersen = (value) =>
-    value.toLocaleString("id-ID", {
-      maximumFractionDigits: 1,
-    });
-
   const cards = [
     {
       label: "Target Pengadaan",
-      value: `${formatHa(targetHa)} Ha`,
+      numericValue: targetHa,
+      formatter: formatHa,
+      suffix: " Ha",
       description: "Target luas tanah",
       accent: "bg-blue-500",
     },
     {
       label: "Tanah Sudah Bebas",
-      value: `${formatHa(capaianHa)} Ha`,
+      numericValue: capaianHa,
+      formatter: formatHa,
+      suffix: " Ha",
       description: `${bidangBebas.length} bidang berstatus Bebas`,
       accent: "bg-emerald-500",
     },
     {
       label: "Capaian Pengadaan",
-      value: `${formatPersen(persentaseCapaian)}%`,
+      numericValue: persentaseCapaian,
+      formatter: formatPersen,
+      suffix: "%",
       description: "Realisasi terhadap target luas",
       accent: "bg-cyan-500",
     },
     {
       label: "Total Bidang",
-      value: totalBidang.toLocaleString("id-ID"),
+      numericValue: totalBidang,
+      formatter: formatJumlah,
+      suffix: "",
       description: "Seluruh bidang terdata",
       accent: "bg-violet-500",
     },
   ];
 
+  const persentaseBebas =
+    totalBidang > 0 ? (bidangBebas.length / totalBidang) * 100 : 0;
+
+  const persentaseSepakat =
+    totalBidang > 0 ? (bidangSepakat.length / totalBidang) * 100 : 0;
+
+  const persentaseBelumSepakat =
+    totalBidang > 0
+      ? (bidangBelumSepakat.length / totalBidang) * 100
+      : 0;
+
   return (
     <section>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map((card) => (
-          <article
+        {cards.map((card, index) => (
+          <motion.article
             key={card.label}
-            className="relative overflow-hidden rounded-xl border border-slate-200 bg-white p-4"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: 0.35,
+              delay: index * 0.07,
+              ease: "easeOut",
+            }}
+            className="relative min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-4"
           >
             {/* Accent */}
             <div
@@ -85,9 +143,14 @@ export default function ProgressOverview({ data }) {
               {card.label}
             </p>
 
-            {/* Value */}
+            {/* Animated Value */}
             <p className="mt-2 text-2xl font-bold tracking-tight text-slate-800">
-              {card.value}
+              <AnimatedNumber
+                value={card.numericValue}
+                formatter={card.formatter}
+                delay={index * 0.07}
+              />
+              {card.suffix}
             </p>
 
             {/* Informasi Card */}
@@ -97,24 +160,36 @@ export default function ProgressOverview({ data }) {
                 <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
                   {totalBidang > 0 && (
                     <>
-                      <div
-                        className="bg-emerald-500 transition-all"
-                        style={{
-                          width: `${(bidangBebas.length / totalBidang) * 100}%`,
+                      <motion.div
+                        className="h-full bg-emerald-500"
+                        initial={{ width: 0 }}
+                        animate={{ width: `${persentaseBebas}%` }}
+                        transition={{
+                          duration: 0.75,
+                          delay: 0.2,
+                          ease: "easeOut",
                         }}
                       />
 
-                      <div
-                        className="bg-amber-400 transition-all"
-                        style={{
-                          width: `${(bidangSepakat.length / totalBidang) * 100}%`,
+                      <motion.div
+                        className="h-full bg-amber-400"
+                        initial={{ width: 0 }}
+                        animate={{ width: `${persentaseSepakat}%` }}
+                        transition={{
+                          duration: 0.75,
+                          delay: 0.3,
+                          ease: "easeOut",
                         }}
                       />
 
-                      <div
-                        className="bg-rose-400 transition-all"
-                        style={{
-                          width: `${(bidangBelumSepakat.length / totalBidang) * 100}%`,
+                      <motion.div
+                        className="h-full bg-rose-400"
+                        initial={{ width: 0 }}
+                        animate={{ width: `${persentaseBelumSepakat}%` }}
+                        transition={{
+                          duration: 0.75,
+                          delay: 0.4,
+                          ease: "easeOut",
                         }}
                       />
                     </>
@@ -144,7 +219,7 @@ export default function ProgressOverview({ data }) {
                 {card.description}
               </p>
             )}
-          </article>
+          </motion.article>
         ))}
       </div>
     </section>
