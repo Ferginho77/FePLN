@@ -1,7 +1,6 @@
 
 import { useState } from "react";
 
-// Navigasi Pengadaan Tanah
 import ProjectSelector from "../components/pengadaan-tanah/navigasi/ProjectSelector";
 import ProjectOverview from "../components/pengadaan-tanah/navigasi/ProjectOverview";
 import PengadaanTabs from "../components/pengadaan-tanah/navigasi/PengadaanTabs";
@@ -9,19 +8,14 @@ import ProgressOverview from "../components/pengadaan-tanah/navigasi/ProgressOve
 import StageProgress from "../components/pengadaan-tanah/navigasi/StageProgress";
 import KonfirmasiPerubahan from "../components/notifikasi/KonfirmasiPerubahan";
 
-// Komponen Pekerjaan
 import DataBidang from "../components/pengadaan-tanah/DataBidang";
 import Eviden from "../components/pengadaan-tanah/Eviden";
 import Timeline from "../components/pengadaan-tanah/Timeline";
 import UpdateMingguan from "../components/pengadaan-tanah/UpdateMingguan";
 import EditPengadaanTanah from "../components/pengadaan-tanah/EditPengadaanTanah";
 
-// Data
 import { dataDumyProyek } from "../data-dumy/datadumyproyek";
-import { dataDumyPengadaanTanah } from "../data-dumy/datadumypengadaantanah";
-
-// Salin seluruh data awal agar perubahan tidak mengubah sumber dummy.
-const cloneData = (data) => JSON.parse(JSON.stringify(data));
+import { useProjectData } from "../context/ProjectDataContext";
 
 const TAB_INFORMATION = {
   bidang: {
@@ -52,48 +46,28 @@ const TAB_INFORMATION = {
 };
 
 export default function PengadaanTanah() {
-  const [projects] = useState(dataDumyProyek);
-
   const [selectedProject, setSelectedProject] = useState(null);
   const [activeTab, setActiveTab] = useState("bidang");
 
-  // Mengetahui apakah Timeline memiliki perubahan yang belum disimpan.
   const [timelineDirty, setTimelineDirty] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState(null);
 
-  // Setiap proyek memiliki penyimpanan data masing-masing.
-  const [pengadaanByProject, setPengadaanByProject] = useState(() =>
-    cloneData(dataDumyPengadaanTanah),
-  );
+  const { pengadaanByProject, updatePengadaanProject } = useProjectData();
 
-  // Data proyek yang sedang aktif.
   const pengadaanData = selectedProject
     ? pengadaanByProject[selectedProject.ProyekId]
     : null;
 
-  // Memperbarui data hanya pada proyek yang sedang dipilih.
   const updateSelectedProjectData = (updater) => {
     const projectId = selectedProject?.ProyekId;
-
     if (!projectId) return;
 
-    setPengadaanByProject((prev) => {
-      const currentData = prev[projectId];
-
-      if (!currentData) return prev;
-
-      return {
-        ...prev,
-        [projectId]: updater(currentData),
-      };
-    });
+    updatePengadaanProject(projectId, updater);
   };
 
   const handleSelectProject = (project) => {
-    const projectData = pengadaanByProject[project.ProyekId];
-
-    if (!projectData) {
+    if (!pengadaanByProject[project.ProyekId]) {
       console.error(
         `Data Pengadaan Tanah untuk proyek ${project.ProyekId} belum tersedia.`,
       );
@@ -105,14 +79,9 @@ export default function PengadaanTanah() {
     setTimelineDirty(false);
   };
 
-  // Perpindahan tab dengan pemeriksaan perubahan Timeline.
   const handleChangeTab = (nextTab) => {
     if (activeTab === "timeline" && timelineDirty) {
-      setPendingNavigation({
-        type: "tab",
-        tab: nextTab,
-      });
-
+      setPendingNavigation({ type: "tab", tab: nextTab });
       setShowConfirm(true);
       return;
     }
@@ -122,10 +91,7 @@ export default function PengadaanTanah() {
 
   const handleChangeProject = () => {
     if (timelineDirty) {
-      setPendingNavigation({
-        type: "project",
-      });
-
+      setPendingNavigation({ type: "project" });
       setShowConfirm(true);
       return;
     }
@@ -134,13 +100,11 @@ export default function PengadaanTanah() {
     setActiveTab("bidang");
   };
 
-  // Membatalkan perpindahan dan mempertahankan draft Timeline.
   const handleCancelNavigation = () => {
     setShowConfirm(false);
     setPendingNavigation(null);
   };
 
-  // Melanjutkan perpindahan dan membuang draft Timeline.
   const handleConfirmNavigation = () => {
     if (!pendingNavigation) return;
 
@@ -159,7 +123,6 @@ export default function PengadaanTanah() {
     setPendingNavigation(null);
   };
 
-  // Perubahan data bidang.
   const handleChangeBidang = (nextBidang) => {
     updateSelectedProjectData((prev) => ({
       ...prev,
@@ -167,7 +130,6 @@ export default function PengadaanTanah() {
     }));
   };
 
-  // Perubahan eviden.
   const handleChangeEviden = (tahapanId, nextEviden) => {
     updateSelectedProjectData((prev) => ({
       ...prev,
@@ -177,7 +139,6 @@ export default function PengadaanTanah() {
     }));
   };
 
-  // Perubahan tanggal mulai.
   const handleChangeTanggalMulai = (tanggalMulai) => {
     updateSelectedProjectData((prev) => ({
       ...prev,
@@ -188,7 +149,6 @@ export default function PengadaanTanah() {
     }));
   };
 
-  // Perubahan timeline.
   const handleChangeTimeline = (tahapanId, perubahan) => {
     updateSelectedProjectData((prev) => ({
       ...prev,
@@ -198,7 +158,6 @@ export default function PengadaanTanah() {
     }));
   };
 
-  // Perubahan riwayat sekaligus status tahapan.
   const handleChangeRiwayat = (nextRiwayat, tahapId) => {
     updateSelectedProjectData((prev) => ({
       ...prev,
@@ -221,7 +180,6 @@ export default function PengadaanTanah() {
     }));
   };
 
-  // Perubahan pengaturan.
   const handleChangePengaturan = (nextPengaturan) => {
     updateSelectedProjectData((prev) => ({
       ...prev,
@@ -233,10 +191,9 @@ export default function PengadaanTanah() {
 
   return (
     <main className="mx-auto w-full max-w-[1440px] space-y-5 pb-8">
-      {/* Header daftar proyek */}
       {!selectedProject && (
         <ProjectSelector
-          projects={projects}
+          projects={dataDumyProyek}
           loading={false}
           error=""
           onSelect={handleSelectProject}
@@ -245,7 +202,6 @@ export default function PengadaanTanah() {
         />
       )}
 
-      {/* Project Workspace */}
       {selectedProject && pengadaanData && (
         <section className="space-y-5">
           <ProjectOverview
@@ -253,13 +209,10 @@ export default function PengadaanTanah() {
             onChangeProject={handleChangeProject}
           />
 
-          {/* Ringkasan Progres */}
           <ProgressOverview data={pengadaanData} />
 
-          {/* Progres Tahapan */}
           <StageProgress tahapan={pengadaanData.tahapan} />
 
-          {/* Navigation */}
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             <PengadaanTabs
               activeTab={activeTab}
@@ -273,7 +226,6 @@ export default function PengadaanTanah() {
               }}
             />
 
-            {/* Tab Content */}
             <div className="min-h-[280px] p-5">
               <div className="mb-5">
                 <h2 className="text-base font-semibold text-slate-800">
