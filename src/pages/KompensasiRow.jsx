@@ -1,4 +1,5 @@
 import { useState } from "react";
+import KonfirmasiPerubahan from "../components/notifikasi/KonfirmasiPerubahan";
 
 // Navigasi Kompensasi ROW
 import ProjectSelector from "../components/kompensasi-row/navigasi/ProjectSelector";
@@ -50,6 +51,9 @@ const TAB_INFORMATION = {
 export default function KompensasiRow() {
   const [selectedProject, setSelectedProject] = useState(null);
   const [activeTab, setActiveTab] = useState("bidang");
+  const [timelineDirty, setTimelineDirty] = useState(false);
+  const [showKonfirmasi, setShowKonfirmasi] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState(null);
 
   // Setiap proyek memiliki penyimpanan data masing-masing.
   const [rowByProject, setRowByProject] = useState(() =>
@@ -92,12 +96,55 @@ export default function KompensasiRow() {
 
     setSelectedProject(project);
     setActiveTab("bidang");
+    setTimelineDirty(false);
   };
 
   // Kembali ke daftar proyek.
   const handleChangeProject = () => {
+    if (activeTab === "timeline" && timelineDirty) {
+      setPendingNavigation(() => () => {
+        setSelectedProject(null);
+        setActiveTab("bidang");
+      });
+
+      setShowKonfirmasi(true);
+      return;
+    }
+
     setSelectedProject(null);
     setActiveTab("bidang");
+  };
+
+  // Menangani perpindahan tab ketika Timeline memiliki perubahan draft.
+  const handleTabChange = (nextTab) => {
+    if (
+      activeTab === "timeline" &&
+      timelineDirty &&
+      nextTab !== "timeline"
+    ) {
+      setPendingNavigation(() => () => {
+        setActiveTab(nextTab);
+      });
+
+      setShowKonfirmasi(true);
+      return;
+    }
+
+    setActiveTab(nextTab);
+  };
+
+  // Aksi pada modal konfirmasi.
+  const handleCancelNavigation = () => {
+    setShowKonfirmasi(false);
+    setPendingNavigation(null);
+  };
+
+  const handleConfirmNavigation = () => {
+    pendingNavigation?.();
+
+    setShowKonfirmasi(false);
+    setPendingNavigation(null);
+    setTimelineDirty(false);
   };
 
   // Perubahan bidang.
@@ -216,7 +263,7 @@ export default function KompensasiRow() {
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             <KompensasiRowTabs
               activeTab={activeTab}
-              onChangeTab={setActiveTab}
+              onChangeTab={handleTabChange}
               counts={{
                 bidang: rowData.bidang?.length || 0,
                 eviden: (rowData.tahapan || []).reduce(
@@ -260,6 +307,7 @@ export default function KompensasiRow() {
                   tanggalMulai={rowData.pengaturan?.tanggalMulai || null}
                   onChange={handleChangeTimeline}
                   onChangeTanggalMulai={handleChangeTanggalMulai}
+                  onDirtyChange={setTimelineDirty}
                 />
               )}
 
@@ -284,6 +332,16 @@ export default function KompensasiRow() {
           </div>
         </section>
       )}
+
+      <KonfirmasiPerubahan
+        isOpen={showKonfirmasi}
+        title="Perubahan belum disimpan"
+        description="Anda memiliki perubahan Timeline yang belum disimpan. Jika tetap keluar, seluruh perubahan tersebut akan hilang."
+        cancelLabel="Kembali"
+        confirmLabel="Tetap keluar"
+        onCancel={handleCancelNavigation}
+        onConfirm={handleConfirmNavigation}
+      />
     </main>
   );
 }

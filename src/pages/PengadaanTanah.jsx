@@ -6,6 +6,7 @@ import ProjectOverview from "../components/pengadaan-tanah/navigasi/ProjectOverv
 import PengadaanTabs from "../components/pengadaan-tanah/navigasi/PengadaanTabs";
 import ProgressOverview from "../components/pengadaan-tanah/navigasi/ProgressOverview";
 import StageProgress from "../components/pengadaan-tanah/navigasi/StageProgress";
+import KonfirmasiPerubahan from "../components/notifikasi/KonfirmasiPerubahan";
 
 // Komponen Pekerjaan
 import DataBidang from "../components/pengadaan-tanah/DataBidang";
@@ -55,6 +56,11 @@ export default function PengadaanTanah() {
   const [selectedProject, setSelectedProject] = useState(null);
   const [activeTab, setActiveTab] = useState("bidang");
 
+  // Mengetahui apakah Timeline memiliki perubahan yang belum disimpan.
+  const [timelineDirty, setTimelineDirty] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState(null);
+
   // Setiap proyek memiliki penyimpanan data masing-masing.
   const [pengadaanByProject, setPengadaanByProject] = useState(() =>
     cloneData(dataDumyPengadaanTanah),
@@ -95,11 +101,60 @@ export default function PengadaanTanah() {
 
     setSelectedProject(project);
     setActiveTab("bidang");
+    setTimelineDirty(false);
   };
 
+  // Perpindahan tab dengan pemeriksaan perubahan Timeline.
+  const handleChangeTab = (nextTab) => {
+    if (activeTab === "timeline" && timelineDirty) {
+      setPendingNavigation({
+        type: "tab",
+        tab: nextTab,
+      });
+
+      setShowConfirm(true);
+      return;
+    }
+
+    setActiveTab(nextTab);
+  };
   const handleChangeProject = () => {
+    if (timelineDirty) {
+      setPendingNavigation({
+        type: "project",
+      });
+
+      setShowConfirm(true);
+      return;
+    }
+
     setSelectedProject(null);
     setActiveTab("bidang");
+  };
+
+  // Membatalkan perpindahan dan mempertahankan draft Timeline.
+  const handleCancelNavigation = () => {
+    setShowConfirm(false);
+    setPendingNavigation(null);
+  };
+
+  // Melanjutkan perpindahan dan membuang draft Timeline.
+  const handleConfirmNavigation = () => {
+    if (!pendingNavigation) return;
+
+    setTimelineDirty(false);
+    setShowConfirm(false);
+
+    if (pendingNavigation.type === "tab") {
+      setActiveTab(pendingNavigation.tab);
+    }
+
+    if (pendingNavigation.type === "project") {
+      setSelectedProject(null);
+      setActiveTab("bidang");
+    }
+
+    setPendingNavigation(null);
   };
 
   // Perubahan data bidang.
@@ -220,7 +275,7 @@ export default function PengadaanTanah() {
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             <PengadaanTabs
               activeTab={activeTab}
-              onChangeTab={setActiveTab}
+              onChangeTab={handleChangeTab}
               counts={{
                 bidang: pengadaanData.bidang.length,
                 eviden: pengadaanData.tahapan.reduce(
@@ -262,6 +317,7 @@ export default function PengadaanTanah() {
                   tanggalMulai={pengadaanData.pengaturan.tanggalMulai}
                   onChange={handleChangeTimeline}
                   onChangeTanggalMulai={handleChangeTanggalMulai}
+                  onDirtyChange={setTimelineDirty}
                 />
               )}
 
@@ -284,6 +340,16 @@ export default function PengadaanTanah() {
           </div>
         </section>
       )}
+
+      <KonfirmasiPerubahan
+        isOpen={showConfirm}
+        title="Perubahan Timeline belum disimpan"
+        description="Anda memiliki perubahan Timeline yang belum disimpan. Jika meninggalkan halaman ini, seluruh perubahan tersebut akan dibatalkan."
+        cancelLabel="Kembali ke Timeline"
+        confirmLabel="Tetap keluar"
+        onCancel={handleCancelNavigation}
+        onConfirm={handleConfirmNavigation}
+      />
     </main>
   );
 }

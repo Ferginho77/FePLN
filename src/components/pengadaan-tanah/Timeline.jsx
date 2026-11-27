@@ -5,7 +5,11 @@ import {
   CalendarCheck,
   Wallet,
   AlertCircle,
+  Save,
 } from "lucide-react";
+
+import { faseKompensasiROW } from "../../data-dumy/datadumykompensasirow";
+import { useNotifikasi } from "../notifikasi/NotifikasiProvider";
 
 // =====================================
 // HELPER TANGGAL
@@ -107,12 +111,39 @@ export default function Timeline({
   tanggalMulai,
   onChange,
   onChangeTanggalMulai,
+  onDirtyChange,
 }) {
-  // Menghitung tanggal setiap tahapan secara berurutan.
-  const timelineData = useMemo(() => {
-    let tanggalBerikutnya = parseTanggal(tanggalMulai);
+  const { tampilkanNotifikasi } = useNotifikasi();
 
-    return tahapan.map((item) => {
+  // Draft sementara sebelum disimpan.
+  const [draftTahapan, setDraftTahapan] = useState(() =>
+    tahapan.map((item) => ({ ...item })),
+  );
+
+  const [draftTanggalMulai, setDraftTanggalMulai] = useState(
+    tanggalMulai || null,
+  );
+
+  // Sinkronisasi ketika data utama berubah dari luar Timeline.
+  useEffect(() => {
+    setDraftTahapan(tahapan.map((item) => ({ ...item })));
+    setDraftTanggalMulai(tanggalMulai || null);
+  }, [tahapan, tanggalMulai]);
+
+  // Memeriksa apakah ada perubahan yang belum disimpan.
+  const adaPerubahan =
+    JSON.stringify(draftTahapan) !== JSON.stringify(tahapan) ||
+    (draftTanggalMulai || null) !== (tanggalMulai || null);
+
+  useEffect(() => {
+    onDirtyChange?.(adaPerubahan);
+  }, [adaPerubahan, onDirtyChange]);
+
+  // Menghitung tanggal setiap tahapan berdasarkan draft.
+  const timelineData = useMemo(() => {
+    let tanggalBerikutnya = parseTanggal(draftTanggalMulai);
+
+    return draftTahapan.map((item) => {
       const durasi = Math.max(0, Number(item.durasiHari) || 0);
 
       const tanggalAwal = tanggalBerikutnya
@@ -138,7 +169,7 @@ export default function Timeline({
         selisih: rencana - realisasi,
       };
     });
-  }, [tahapan, tanggalMulai]);
+  }, [draftTahapan, draftTanggalMulai]);
 
   // Ringkasan seluruh tahapan.
   const ringkasan = useMemo(() => {
@@ -168,15 +199,51 @@ export default function Timeline({
     };
   }, [timelineData]);
 
-  // Perubahan nilai tetap disimpan sebagai angka.
-  // Nilai kosong disimpan sebagai null agar tidak memunculkan nol otomatis.
+  // Perubahan disimpan sementara ke draft.
   const handleChange = (tahapanId, field, value) => {
     const numericValue =
       value === "" || value === null ? null : Math.max(0, Number(value) || 0);
 
-    onChange?.(tahapanId, {
-      [field]: numericValue,
+    setDraftTahapan((prev) =>
+      prev.map((item) =>
+        item.id === tahapanId ? { ...item, [field]: numericValue } : item,
+      ),
+    );
+  };
+
+  // Menerapkan seluruh perubahan draft ke data utama.
+  const handleSimpan = () => {
+    if (!adaPerubahan) return;
+
+    const fieldYangDapatDiubah = [
+      "durasiHari",
+      "anggaranRencana",
+      "anggaranRealisasi",
+    ];
+
+    draftTahapan.forEach((item) => {
+      const dataAwal = tahapan.find((data) => data.id === item.id);
+
+      if (!dataAwal) return;
+
+      const perubahan = {};
+
+      fieldYangDapatDiubah.forEach((field) => {
+        if (item[field] !== dataAwal[field]) {
+          perubahan[field] = item[field];
+        }
+      });
+
+      if (Object.keys(perubahan).length > 0) {
+        onChange?.(item.id, perubahan);
+      }
     });
+
+    if ((draftTanggalMulai || null) !== (tanggalMulai || null)) {
+      onChangeTanggalMulai?.(draftTanggalMulai);
+    }
+
+    tampilkanNotifikasi("simpan");
   };
 
   if (!tahapan.length) {
@@ -219,9 +286,9 @@ export default function Timeline({
           <input
             id="timeline-tanggal-mulai"
             type="date"
-            value={tanggalMulai || ""}
+            value={draftTanggalMulai || ""}
             onChange={(event) =>
-              onChangeTanggalMulai?.(event.target.value || null)
+              setDraftTanggalMulai(event.target.value || null)
             }
             className="w-full min-w-0 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-700 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
           />
@@ -521,6 +588,19 @@ export default function Timeline({
           </p>
         </div>
       </section>
+
+      {/* TOMBOL SIMPAN TIMELINE */}
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={handleSimpan}
+          disabled={!adaPerubahan}
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0875D1] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+        >
+          <Save size={14} />
+          Simpan Perubahan
+        </button>
+      </div>
     </div>
   );
 }
