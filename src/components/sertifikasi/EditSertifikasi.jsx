@@ -1,212 +1,154 @@
 
 import { useEffect, useState } from "react";
-import {
-  CalendarDays,
-  Users,
-  FileCheck2,
-  CheckCircle2,
-  LoaderCircle,
-  CircleDashed,
-  Info,
-} from "lucide-react";
 import { useNotifikasi } from "../notifikasi/NotifikasiProvider";
 
 export default function EditSertifikasi({
-  pengaturan = {},
+  pengaturan,
   persil = [],
   onChange,
 }) {
   const { tampilkanNotifikasi } = useNotifikasi();
 
   const [formData, setFormData] = useState({
-    pic: pengaturan.pic || "",
-    tanggalMulai: pengaturan.tanggalMulai || "",
+    pic: "",
   });
 
+  // Sinkronisasi data ketika proyek berubah.
   useEffect(() => {
     setFormData({
-      pic: pengaturan.pic || "",
-      tanggalMulai: pengaturan.tanggalMulai || "",
+      pic: pengaturan?.pic ?? "",
     });
   }, [pengaturan]);
 
-  const totalPersil = persil.length;
-  const selesai = persil.filter(
-    (item) => item.SertiStatus === "Selesai",
-  ).length;
-  const proses = persil.filter(
-    (item) => item.SertiStatus === "Proses",
-  ).length;
-  const belum = totalPersil - selesai - proses;
+  // Target otomatis mengikuti jumlah persil yang tersedia.
+  const targetPersil = persil.length;
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
+  const handleChange = (e) => {
+    const { name, value } = e.target;
 
-    onChange?.({
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    onChange({
       ...pengaturan,
       pic: formData.pic.trim(),
-      tanggalMulai: formData.tanggalMulai || null,
     });
 
     tampilkanNotifikasi("simpan");
   };
 
   return (
-    <div className="space-y-5">
-      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Summary
-          icon={FileCheck2}
-          label="Total Persil"
-          value={totalPersil}
-          color="blue"
-        />
-        <Summary
-          icon={CircleDashed}
-          label="Belum Tersertifikasi"
-          value={belum}
-          color="amber"
-        />
-        <Summary
-          icon={LoaderCircle}
-          label="Dalam Proses"
-          value={proses}
-          color="cyan"
-        />
-        <Summary
-          icon={CheckCircle2}
-          label="Sertifikat Selesai"
-          value={selesai}
-          color="emerald"
-        />
-      </section>
-
+    <div className="space-y-6">
+      {/* FORM */}
       <form
         onSubmit={handleSubmit}
         className="overflow-hidden rounded-xl border border-slate-200 bg-white"
       >
         <div className="border-b border-slate-100 px-5 py-4">
           <h3 className="text-sm font-semibold text-slate-800">
-            Pengaturan Sertifikasi
+            Informasi Target dan Penanggung Jawab
           </h3>
+
           <p className="mt-1 text-xs text-slate-500">
-            Atur penanggung jawab dan tanggal mulai pekerjaan Sertifikasi.
+            Pengaturan Sertifikasi untuk proyek yang sedang dipilih.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 p-5 md:grid-cols-2">
+        <div className="space-y-5 p-5">
+          {/* TARGET PERSIL OTOMATIS */}
           <div>
-            <label className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-700">
-              <Users size={14} className="text-slate-400" />
+            <label
+              htmlFor="targetPersil"
+              className="mb-2 block text-sm font-medium text-slate-700"
+            >
+              Target Sertifikasi
+            </label>
+
+            <div className="relative">
+              <input
+                id="targetPersil"
+                name="targetPersil"
+                type="text"
+                value={targetPersil.toLocaleString("id-ID")}
+                disabled
+                className="w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 pr-16 text-sm text-slate-500 outline-none"
+              />
+
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">
+                Persil
+              </span>
+            </div>
+
+            <p className="mt-2 text-xs text-slate-500">
+              Target dihitung otomatis berdasarkan jumlah bidang
+              Pengadaan Tanah yang berstatus Bebas.
+            </p>
+          </div>
+
+          {/* PIC */}
+          <div>
+            <label
+              htmlFor="pic"
+              className="mb-2 block text-sm font-medium text-slate-700"
+            >
               PIC / Tim Penanggung Jawab
             </label>
+
             <input
+              id="pic"
+              name="pic"
+              type="text"
               value={formData.pic}
-              onChange={(event) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  pic: event.target.value,
-                }))
-              }
+              onChange={handleChange}
               placeholder="Masukkan nama PIC atau tim"
-              className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-xs outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-50"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
-            <p className="mt-1.5 text-[10px] text-slate-400">
-              Nama individu atau tim yang bertanggung jawab.
-            </p>
-          </div>
 
-          <div>
-            <label className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-700">
-              <CalendarDays size={14} className="text-slate-400" />
-              Tanggal Mulai Sertifikasi
-            </label>
-            <input
-              type="date"
-              value={formData.tanggalMulai}
-              onChange={(event) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  tanggalMulai: event.target.value,
-                }))
-              }
-              className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-xs outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-50"
-            />
-            <p className="mt-1.5 text-[10px] text-slate-400">
-              Tanggal mulai aktual pekerjaan Sertifikasi.
+            <p className="mt-2 text-xs text-slate-500">
+              Nama individu atau tim yang bertanggung jawab terhadap
+              proses sertifikasi persil.
             </p>
           </div>
         </div>
 
-        <div className="border-t border-slate-100 px-5 py-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-xs font-semibold text-slate-700">
-                Jumlah Persil Sertifikasi
-              </p>
-              <p className="mt-1 text-[10px] text-slate-400">
-                Data mengikuti bidang berstatus Bebas di Pengadaan Tanah.
-              </p>
-            </div>
-
-            <div className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 sm:min-w-40">
-              <p className="text-[10px] font-medium text-blue-700">
-                Total Persil
-              </p>
-              <p className="mt-1 text-2xl font-bold text-[#0875D1]">
-                {totalPersil}
-              </p>
-              <p className="text-[10px] text-blue-600">Persil tersedia</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex justify-end border-t border-slate-100 bg-slate-50 px-5 py-4">
+        {/* FOOTER */}
+        <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <button
             type="submit"
-            className="rounded-lg bg-[#0875D1] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0665B8]"
+            className="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2"
           >
             Simpan Perubahan
           </button>
         </div>
       </form>
 
-      <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-4">
-        <div className="flex items-start gap-3">
-          <Info size={17} className="mt-0.5 shrink-0 text-blue-600" />
+      {/* INFORMASI */}
+      <div className="rounded-lg border border-blue-100 bg-blue-50/70 p-4">
+        <div className="flex gap-3">
+          <span className="mt-0.5 text-blue-600">ⓘ</span>
+
           <div>
-            <h4 className="text-xs font-semibold text-slate-800">
-              Informasi Pengaturan Sertifikasi
+            <h4 className="text-sm font-semibold text-slate-800">
+              Informasi Pengaturan
             </h4>
+
             <p className="mt-1 text-xs leading-relaxed text-slate-600">
-              Persil Sertifikasi berasal dari bidang Pengadaan Tanah yang
-              berstatus Bebas. Perubahan status Sertifikasi tidak mengubah
-              status pembebasan tanah. Jadwal dan anggaran setiap tahapan
-              dikelola melalui menu Timeline.
+              Target Sertifikasi mengikuti jumlah persil dari
+              Pengadaan Tanah yang berstatus Bebas. Perubahan status
+              sertifikasi setiap persil dilakukan melalui menu Persil.
+              Tanggal mulai, durasi pekerjaan, anggaran rencana, dan
+              anggaran realisasi dikelola secara terpisah melalui menu
+              Timeline.
             </p>
           </div>
         </div>
       </div>
     </div>
-  );
-}
-
-function Summary({ icon: Icon, label, value, color }) {
-  const styles = {
-    blue: "bg-blue-50 text-blue-700",
-    amber: "bg-amber-50 text-amber-700",
-    cyan: "bg-cyan-50 text-cyan-700",
-    emerald: "bg-emerald-50 text-emerald-700",
-  };
-
-  return (
-    <article className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
-      <div className="flex items-center gap-2">
-        <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${styles[color]}`}>
-          <Icon size={16} />
-        </span>
-        <p className="text-[10px] font-medium text-slate-500">{label}</p>
-      </div>
-      <p className="mt-3 text-xl font-bold text-slate-800">{value}</p>
-    </article>
   );
 }

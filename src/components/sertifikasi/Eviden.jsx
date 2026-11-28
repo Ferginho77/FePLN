@@ -4,27 +4,30 @@ import {
   Plus,
   Search,
   FileText,
+  ExternalLink,
   Pencil,
   Trash2,
   X,
   FolderOpen,
   CheckCircle2,
-  ExternalLink,
 } from "lucide-react";
+
 import { useNotifikasi } from "../notifikasi/NotifikasiProvider";
 
 const FORM_AWAL = {
-  nama: "",
-  nomor: "",
-  tanggal: "",
+  NamaDokumen: "",
+  Link: "",
+  Catatan: "",
+  Author: "",
 };
 
-export default function Eviden({ tahapan = [], onChange }) {
+const Eviden = ({ tahapan = [], onChange }) => {
+  const [selectedStageId, setSelectedStageId] = useState(
+    tahapan[0]?.id ?? null
+  );
+
   const { tampilkanNotifikasi } = useNotifikasi();
 
-  const [selectedStageId, setSelectedStageId] = useState(
-    tahapan[0]?.id ?? null,
-  );
   const [searchTerm, setSearchTerm] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
@@ -32,6 +35,7 @@ export default function Eviden({ tahapan = [], onChange }) {
   const [formData, setFormData] = useState(FORM_AWAL);
   const [formError, setFormError] = useState("");
 
+  // Memastikan tahapan terpilih tetap tersedia
   useEffect(() => {
     if (!tahapan.length) {
       setSelectedStageId(null);
@@ -39,7 +43,7 @@ export default function Eviden({ tahapan = [], onChange }) {
     }
 
     const selectedExists = tahapan.some(
-      (item) => String(item.id) === String(selectedStageId),
+      (item) => item.id === selectedStageId
     );
 
     if (!selectedExists) {
@@ -47,109 +51,172 @@ export default function Eviden({ tahapan = [], onChange }) {
     }
   }, [tahapan, selectedStageId]);
 
+  // Mengambil tahapan yang sedang dipilih
   const selectedTahapan = useMemo(
-    () =>
-      tahapan.find(
-        (item) => String(item.id) === String(selectedStageId),
-      ),
-    [tahapan, selectedStageId],
+    () => tahapan.find((item) => item.id === selectedStageId),
+    [tahapan, selectedStageId]
   );
 
-  const daftarEviden = selectedTahapan?.eviden || [];
+  const daftarEviden = selectedTahapan?.eviden ?? [];
 
+  // Menghitung seluruh eviden
   const totalEviden = tahapan.reduce(
-    (total, item) => total + (item.eviden?.length || 0),
-    0,
+    (total, item) => total + (item.eviden?.length ?? 0),
+    0
   );
 
-  const evidenDitampilkan = useMemo(() => {
-    const keyword = searchTerm.toLowerCase().trim();
+  // Pencarian dokumen
+  const evidenDitampilkan = daftarEviden.filter((item) => {
+    const keyword = searchTerm.toLowerCase();
 
-    return daftarEviden.filter((item) =>
-      [item.nama, item.nomor, item.tanggal].some((value) =>
-        String(value || "").toLowerCase().includes(keyword),
-      ),
+    return (
+      item.NamaDokumen?.toLowerCase().includes(keyword) ||
+      item.Catatan?.toLowerCase().includes(keyword) ||
+      item.Author?.toLowerCase().includes(keyword)
     );
-  }, [daftarEviden, searchTerm]);
+  });
 
-  const bukaTambah = () => {
+  // Membuka form tambah
+  const handleOpenAdd = () => {
     setEditingItem(null);
     setFormData(FORM_AWAL);
     setFormError("");
     setShowForm(true);
   };
 
-  const bukaEdit = (item) => {
+  // Membuka form edit
+  const handleOpenEdit = (item) => {
     setEditingItem(item);
+
     setFormData({
-      nama: item.nama || "",
-      nomor: item.nomor || "",
-      tanggal: item.tanggal || "",
+      NamaDokumen: item.NamaDokumen ?? "",
+      Link: item.Link ?? "",
+      Catatan: item.Catatan ?? "",
+      Author: item.Author ?? "",
     });
+
     setFormError("");
     setShowForm(true);
   };
 
-  const tutupForm = () => {
+  // Menutup form
+  const handleCloseForm = () => {
     setShowForm(false);
     setEditingItem(null);
     setFormData(FORM_AWAL);
     setFormError("");
   };
 
+  // Mengubah input form
+  const handleFormChange = (event) => {
+    const { name, value } = event.target;
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  // Menormalkan link
+  const normalizeLink = (value) => {
+    const trimmedValue = value.trim();
+
+    if (!trimmedValue) return "";
+
+    return /^https?:\/\//i.test(trimmedValue)
+      ? trimmedValue
+      : `https://${trimmedValue}`;
+  };
+
+  // Menyimpan eviden
   const handleSubmit = (event) => {
     event.preventDefault();
     setFormError("");
 
-    if (!selectedTahapan) {
-      setFormError("Tahapan Sertifikasi belum dipilih.");
+    if (!formData.NamaDokumen.trim()) {
+      setFormError("Nama dokumen harus diisi.");
       return;
     }
 
-    if (!formData.nama.trim()) {
-      setFormError("Nama dokumen wajib diisi.");
+    if (!formData.Link.trim()) {
+      setFormError("Link dokumen harus diisi.");
       return;
     }
 
-    const evidenBaru = editingItem
-      ? daftarEviden.map((item) =>
-          item.id === editingItem.id
-            ? {
-                ...item,
-                nama: formData.nama.trim(),
-                nomor: formData.nomor.trim(),
-                tanggal: formData.tanggal || null,
-              }
-            : item,
-        )
-      : [
-          ...daftarEviden,
-          {
-            id: `EVD-${Date.now()}`,
-            nama: formData.nama.trim(),
-            nomor: formData.nomor.trim(),
-            tanggal: formData.tanggal || null,
-          },
-        ];
+    if (!formData.Author.trim()) {
+      setFormError("Nama author harus diisi.");
+      return;
+    }
 
-    onChange?.(selectedTahapan.id, evidenBaru);
+    const normalizedLink = normalizeLink(formData.Link);
+
+    try {
+      const parsedLink = new URL(normalizedLink);
+
+      if (!["http:", "https:"].includes(parsedLink.protocol)) {
+        setFormError(
+          "Link harus menggunakan alamat HTTP atau HTTPS."
+        );
+        return;
+      }
+    } catch {
+      setFormError("Format link dokumen tidak valid.");
+      return;
+    }
+
+    if (!selectedTahapan) return;
+
+    let nextEviden;
+
+    if (editingItem) {
+      nextEviden = daftarEviden.map((item) =>
+        item.id === editingItem.id
+          ? {
+              ...item,
+              NamaDokumen: formData.NamaDokumen.trim(),
+              Link: normalizedLink,
+              Catatan: formData.Catatan.trim(),
+              Author: formData.Author.trim(),
+            }
+          : item
+      );
+    } else {
+      const newItem = {
+        id: `EVD-${Date.now()}`,
+        NamaDokumen: formData.NamaDokumen.trim(),
+        Link: normalizedLink,
+        Catatan: formData.Catatan.trim(),
+        Author: formData.Author.trim(),
+      };
+
+      nextEviden = [...daftarEviden, newItem];
+    }
+
+    onChange?.(selectedTahapan.id, nextEviden);
     tampilkanNotifikasi(editingItem ? "simpan" : "tambah");
-    tutupForm();
+    handleCloseForm();
   };
 
-  const konfirmasiHapus = () => {
+  // Konfirmasi hapus eviden
+  const handleConfirmDelete = () => {
     if (!selectedTahapan || !deletingItem) return;
 
-    const evidenBaru = daftarEviden.filter(
-      (item) => item.id !== deletingItem.id,
+    const nextEviden = daftarEviden.filter(
+      (item) => item.id !== deletingItem.id
     );
 
-    onChange?.(selectedTahapan.id, evidenBaru);
+    onChange?.(selectedTahapan.id, nextEviden);
     tampilkanNotifikasi("hapus");
     setDeletingItem(null);
   };
 
-  const statusTahapan = (status) => {
+  // Membatalkan penghapusan
+  const handleCancelDelete = () => {
+    setDeletingItem(null);
+  };
+
+  // Konfigurasi status tahapan
+  const getStatusTahapan = (status) => {
     if (status === "completed") {
       return {
         label: "Selesai",
@@ -160,7 +227,7 @@ export default function Eviden({ tahapan = [], onChange }) {
     if (status === "in-progress") {
       return {
         label: "Berjalan",
-        className: "bg-blue-50 text-blue-700",
+        className: "bg-sky-50 text-sky-700",
       };
     }
 
@@ -174,8 +241,13 @@ export default function Eviden({ tahapan = [], onChange }) {
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
         <FolderOpen className="mx-auto mb-3 h-9 w-9 text-slate-300" />
+
         <p className="font-medium text-slate-700">
           Data tahapan belum tersedia
+        </p>
+
+        <p className="mt-1 text-sm text-slate-500">
+          Silakan pilih proyek terlebih dahulu.
         </p>
       </div>
     );
@@ -183,23 +255,27 @@ export default function Eviden({ tahapan = [], onChange }) {
 
   return (
     <>
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[300px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[300px_minmax(0,1fr)]">
+
+        {/* PANEL DAFTAR TAHAPAN */}
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+
           <div className="border-b border-slate-100 px-5 py-4">
-            <h3 className="text-sm font-semibold text-slate-800">
+            <h3 className="font-semibold text-slate-800">
               Tahapan Sertifikasi
             </h3>
-            <p className="mt-1 text-xs text-slate-500">
+
+            <p className="mt-1 text-sm text-slate-500">
               Pilih tahapan untuk melihat eviden.
             </p>
           </div>
 
-          <div className="max-h-[650px] space-y-1 overflow-y-auto p-3">
+          <div className="space-y-1 p-3">
             {tahapan.map((item, index) => {
-              const aktif =
-                String(item.id) === String(selectedStageId);
-              const jumlah = item.eviden?.length || 0;
-              const status = statusTahapan(item.status);
+              const isActive = item.id === selectedStageId;
+              const jumlahEviden = item.eviden?.length ?? 0;
+              const sudahAdaEviden = jumlahEviden > 0;
+              const status = getStatusTahapan(item.status);
 
               return (
                 <button
@@ -210,38 +286,45 @@ export default function Eviden({ tahapan = [], onChange }) {
                     setSearchTerm("");
                   }}
                   className={`flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition ${
-                    aktif
-                      ? "bg-blue-50 ring-1 ring-blue-100"
+                    isActive
+                      ? "bg-sky-50 ring-1 ring-sky-100"
                       : "hover:bg-slate-50"
                   }`}
                 >
                   <span
                     className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-                      jumlah > 0
+                      sudahAdaEviden
                         ? "bg-emerald-100 text-emerald-700"
-                        : aktif
-                          ? "bg-[#0875D1] text-white"
+                        : isActive
+                          ? "bg-sky-600 text-white"
                           : "bg-slate-100 text-slate-500"
                     }`}
                   >
-                    {jumlah > 0 ? <CheckCircle2 size={17} /> : index + 1}
+                    {sudahAdaEviden ? (
+                      <CheckCircle2 size={18} />
+                    ) : (
+                      index + 1
+                    )}
                   </span>
 
                   <span className="min-w-0 flex-1">
                     <span
-                      className={`block text-xs font-semibold ${
-                        aktif ? "text-blue-800" : "text-slate-700"
+                      className={`block text-sm font-medium ${
+                        isActive
+                          ? "text-sky-800"
+                          : "text-slate-700"
                       }`}
                     >
                       {item.nama}
                     </span>
-                    <span className="mt-1 block text-[10px] text-slate-400">
-                      {jumlah} dokumen · {status.label}
+
+                    <span className="mt-1 block text-xs text-slate-400">
+                      {jumlahEviden} dokumen
                     </span>
                   </span>
 
-                  {aktif && (
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-[#0875D1]" />
+                  {isActive && (
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-sky-600" />
                   )}
                 </button>
               );
@@ -249,8 +332,11 @@ export default function Eviden({ tahapan = [], onChange }) {
           </div>
 
           <div className="border-t border-slate-100 bg-slate-50 px-5 py-4">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-500">Total seluruh eviden</span>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-slate-500">
+                Total seluruh eviden
+              </span>
+
               <span className="font-semibold text-slate-800">
                 {totalEviden} dokumen
               </span>
@@ -258,87 +344,109 @@ export default function Eviden({ tahapan = [], onChange }) {
           </div>
         </section>
 
+        {/* PANEL DETAIL EVIDEN */}
         <section className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
+
           <div className="flex flex-col gap-4 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
+            <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-base font-semibold text-slate-800">
-                  {selectedTahapan?.nama || "Pilih Tahapan"}
+                <h3 className="text-lg font-semibold text-slate-800">
+                  {selectedTahapan?.nama}
                 </h3>
 
                 {selectedTahapan && (
                   <span
-                    className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-                      statusTahapan(selectedTahapan.status).className
+                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                      getStatusTahapan(selectedTahapan.status).className
                     }`}
                   >
-                    {statusTahapan(selectedTahapan.status).label}
+                    {getStatusTahapan(selectedTahapan.status).label}
                   </span>
                 )}
               </div>
-              <p className="mt-1 text-xs text-slate-500">
-                Kelola dokumen pendukung untuk tahapan ini.
+
+              <p className="mt-1 text-sm text-slate-500">
+                Kelola dokumen pendukung untuk tahapan sertifikasi ini.
               </p>
             </div>
 
             <button
               type="button"
-              onClick={bukaTambah}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0875D1] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0665B8]"
+              onClick={handleOpenAdd}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0088B8] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#006F98]"
             >
-              <Plus size={15} />
+              <Plus size={17} />
               Tambah Eviden
             </button>
           </div>
 
-          <div className="border-b border-slate-100 p-4 sm:p-5">
+          {/* PENCARIAN */}
+          <div className="border-b border-slate-100 p-5">
             <div className="relative max-w-md">
               <Search
-                size={16}
+                size={17}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
               />
+
               <input
+                type="text"
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Cari nama atau nomor dokumen..."
-                className="w-full rounded-lg border border-slate-200 py-2.5 pl-10 pr-3 text-xs outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-50"
+                placeholder="Cari nama dokumen, catatan, atau author..."
+                className="w-full rounded-lg border border-slate-200 py-2.5 pl-10 pr-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
               />
             </div>
           </div>
 
-          <div className="p-4 sm:p-5">
+          {/* DAFTAR DOKUMEN */}
+          <div className="p-5">
             {evidenDitampilkan.length > 0 ? (
               <div className="space-y-3">
                 {evidenDitampilkan.map((item) => (
                   <article
                     key={item.id}
-                    className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 transition hover:border-slate-300 sm:flex-row sm:items-start sm:justify-between"
+                    className="flex flex-col gap-4 rounded-xl border border-slate-200 p-4 transition hover:border-slate-300 sm:flex-row sm:items-start sm:justify-between"
                   >
                     <div className="flex min-w-0 gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#0875D1]">
-                        <FileText size={19} />
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-700">
+                        <FileText size={21} />
                       </div>
 
                       <div className="min-w-0">
-                        <h4 className="break-words text-sm font-semibold text-slate-800">
-                          {item.nama}
+                        <h4 className="break-words font-semibold text-slate-800">
+                          {item.NamaDokumen}
                         </h4>
-                        <p className="mt-1 text-xs text-slate-500">
-                          Nomor: {item.nomor || "Tidak dicantumkan"}
+
+                        {item.Catatan && (
+                          <p className="mt-1 break-words text-sm leading-relaxed text-slate-500">
+                            {item.Catatan}
+                          </p>
+                        )}
+
+                        <p className="mt-2 text-xs text-slate-400">
+                          Diunggah oleh: {item.Author}
                         </p>
-                        <p className="mt-1 text-xs text-slate-500">
-                          Tanggal: {item.tanggal || "Tidak dicantumkan"}
-                        </p>
+
+                        <a
+                          href={item.Link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-3 inline-flex max-w-full items-center gap-1.5 break-all text-sm font-medium text-sky-700 hover:text-sky-900"
+                        >
+                          Buka dokumen
+                          <ExternalLink size={14} className="shrink-0" />
+                        </a>
                       </div>
                     </div>
 
+                    {/* TOMBOL AKSI */}
                     <div className="flex shrink-0 items-center gap-2 sm:justify-end">
                       <button
                         type="button"
-                        onClick={() => bukaEdit(item)}
+                        onClick={() => handleOpenEdit(item)}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
                       >
-                        <Pencil size={13} />
+                        <Pencil size={14} />
                         Edit
                       </button>
 
@@ -347,7 +455,7 @@ export default function Eviden({ tahapan = [], onChange }) {
                         onClick={() => setDeletingItem(item)}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-red-100 px-3 py-2 text-xs font-medium text-red-600 transition hover:bg-red-50"
                       >
-                        <Trash2 size={13} />
+                        <Trash2 size={14} />
                         Hapus
                       </button>
                     </div>
@@ -356,22 +464,29 @@ export default function Eviden({ tahapan = [], onChange }) {
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 px-5 py-12 text-center">
-                <FolderOpen size={28} className="mb-3 text-slate-300" />
-                <p className="text-sm font-semibold text-slate-700">
-                  {searchTerm ? "Eviden tidak ditemukan" : "Belum ada eviden"}
-                </p>
-                <p className="mt-1 text-xs text-slate-400">
+                <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                  <FolderOpen size={25} />
+                </div>
+
+                <h4 className="font-medium text-slate-700">
                   {searchTerm
-                    ? "Coba gunakan kata kunci pencarian lain."
-                    : "Tambahkan dokumen untuk tahapan yang dipilih."}
+                    ? "Eviden tidak ditemukan"
+                    : "Belum ada eviden"}
+                </h4>
+
+                <p className="mt-1 max-w-sm text-sm text-slate-500">
+                  {searchTerm
+                    ? "Coba gunakan kata kunci pencarian yang berbeda."
+                    : "Belum ada dokumen yang ditambahkan pada tahapan ini."}
                 </p>
+
                 {!searchTerm && (
                   <button
                     type="button"
-                    onClick={bukaTambah}
-                    className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-[#0875D1]"
+                    onClick={handleOpenAdd}
+                    className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-sky-700 hover:text-sky-900"
                   >
-                    <Plus size={14} />
+                    <Plus size={16} />
                     Tambahkan eviden pertama
                   </button>
                 )}
@@ -381,104 +496,125 @@ export default function Eviden({ tahapan = [], onChange }) {
         </section>
       </div>
 
+      {/* MODAL TAMBAH / EDIT EVIDEN */}
       {showForm && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-[2px]"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) tutupForm();
+            if (event.target === event.currentTarget) {
+              handleCloseForm();
+            }
           }}
         >
-          <div className="my-auto w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+          <div className="my-auto w-full max-w-lg rounded-2xl bg-white shadow-xl">
+
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
               <div>
-                <h3 className="text-sm font-semibold text-slate-800">
+                <h3 className="font-semibold text-slate-800">
                   {editingItem ? "Edit Eviden" : "Tambah Eviden"}
                 </h3>
+
                 <p className="mt-1 text-xs text-slate-500">
-                  {selectedTahapan?.nama}
+                  Tahapan: {selectedTahapan?.nama}
                 </p>
               </div>
+
               <button
                 type="button"
-                onClick={tutupForm}
+                onClick={handleCloseForm}
                 className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
                 aria-label="Tutup formulir"
               >
-                <X size={18} />
+                <X size={19} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4 p-5">
+            <form onSubmit={handleSubmit} className="space-y-4 p-6">
+
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-700">
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">
                   Nama Dokumen <span className="text-red-500">*</span>
                 </label>
+
                 <input
-                  value={formData.nama}
-                  onChange={(event) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      nama: event.target.value,
-                    }))
-                  }
-                  placeholder="Masukkan nama dokumen"
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-xs outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50"
+                  type="text"
+                  name="NamaDokumen"
+                  value={formData.NamaDokumen}
+                  onChange={handleFormChange}
+                  placeholder="Contoh: Berkas Permohonan Sertifikasi"
+                  className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-700">
-                  Nomor Dokumen
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  Link Dokumen <span className="text-red-500">*</span>
                 </label>
+
                 <input
-                  value={formData.nomor}
-                  onChange={(event) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      nomor: event.target.value,
-                    }))
-                  }
-                  placeholder="Masukkan nomor dokumen"
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-xs outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50"
+                  type="text"
+                  name="Link"
+                  value={formData.Link}
+                  onChange={handleFormChange}
+                  placeholder="https://drive.google.com/..."
+                  className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                />
+
+                <p className="mt-1.5 text-xs text-slate-400">
+                  Masukkan tautan dokumen yang dapat diakses.
+                </p>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  Catatan
+                </label>
+
+                <textarea
+                  name="Catatan"
+                  value={formData.Catatan}
+                  onChange={handleFormChange}
+                  rows={3}
+                  placeholder="Tambahkan keterangan dokumen jika diperlukan..."
+                  className="w-full resize-y rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-700">
-                  Tanggal Dokumen
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  Author <span className="text-red-500">*</span>
                 </label>
+
                 <input
-                  type="date"
-                  value={formData.tanggal}
-                  onChange={(event) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      tanggal: event.target.value,
-                    }))
-                  }
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-xs outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-50"
+                  type="text"
+                  name="Author"
+                  value={formData.Author}
+                  onChange={handleFormChange}
+                  placeholder="Nama pengunggah dokumen"
+                  className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
                 />
               </div>
 
               {formError && (
-                <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-600">
+                <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
                   {formError}
                 </p>
               )}
 
-              <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+              <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
                 <button
                   type="button"
-                  onClick={tutupForm}
-                  className="rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  onClick={handleCloseForm}
+                  className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
                 >
                   Batal
                 </button>
+
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#0875D1] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#0665B8]"
+                  className="rounded-lg bg-[#0088B8] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#006F98]"
                 >
-                  {editingItem ? "Simpan Perubahan" : "Tambah Eviden"}
+                  {editingItem ? "Simpan Perubahan" : "Simpan Eviden"}
                 </button>
               </div>
             </form>
@@ -486,41 +622,49 @@ export default function Eviden({ tahapan = [], onChange }) {
         </div>
       )}
 
+      {/* POPUP KONFIRMASI HAPUS */}
       {deletingItem && (
-        <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setDeletingItem(null);
-          }}
-        >
-          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-red-50 text-red-600">
-              <Trash2 size={20} />
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="hapus-eviden-title"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+          >
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
+              <Trash2 size={22} />
             </div>
-            <h3 className="mt-4 text-sm font-semibold text-slate-800">
-              Hapus Eviden?
+
+            <h3
+              id="hapus-eviden-title"
+              className="text-center text-lg font-semibold text-slate-800"
+            >
+              Apakah Anda yakin?
             </h3>
-            <p className="mt-2 text-xs leading-relaxed text-slate-500">
-              Apakah Anda yakin akan menghapus dokumen{" "}
-              <strong className="text-slate-700">
-                {deletingItem.nama}
-              </strong>
-              ? Data yang dihapus tidak dapat dikembalikan.
+
+            <p className="mt-2 text-center text-sm leading-relaxed text-slate-500">
+              Anda akan menghapus eviden{" "}
+              <span className="font-semibold text-slate-700">
+                {deletingItem.NamaDokumen}
+              </span>
+              . Data yang dihapus tidak dapat dikembalikan.
             </p>
-            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+
+            <div className="mt-6 flex justify-center gap-3">
               <button
                 type="button"
-                onClick={() => setDeletingItem(null)}
-                className="rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                onClick={handleCancelDelete}
+                className="rounded-lg border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
               >
                 Batal
               </button>
+
               <button
                 type="button"
-                onClick={konfirmasiHapus}
-                className="rounded-lg bg-red-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-red-700"
+                onClick={handleConfirmDelete}
+                className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-red-700"
               >
-                Ya, Hapus
+                Ya, Hapus Eviden
               </button>
             </div>
           </div>
@@ -528,4 +672,6 @@ export default function Eviden({ tahapan = [], onChange }) {
       )}
     </>
   );
-}
+};
+
+export default Eviden;
