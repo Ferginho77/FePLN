@@ -66,6 +66,51 @@ export default function UpdateMingguan({
     });
   }, [riwayat]);
 
+  // Memeriksa eviden pada tahapan yang akan diselesaikan.
+  const validasiEvidenTahapan = (tahapTerpilih) => {
+    const indexTahapTerpilih = tahapan.findIndex(
+      (item) => String(item.id) === String(tahapTerpilih.id),
+    );
+
+    const indexTahapAktif = tahapan.findIndex(
+      (item) => item.status === "in-progress",
+    );
+
+    // Jika tahapan aktif tidak ditemukan, jangan memaksakan validasi.
+    if (indexTahapAktif === -1 || indexTahapTerpilih === -1) {
+      return {
+        valid: true,
+        tahapanKosong: [],
+      };
+    }
+
+    // Tahapan sama atau mundur tidak memerlukan validasi eviden.
+    if (indexTahapTerpilih <= indexTahapAktif) {
+      return {
+        valid: true,
+        tahapanKosong: [],
+      };
+    }
+
+    // Hanya memeriksa tahapan yang akan berubah menjadi completed.
+    // Tahapan yang sudah completed sebelumnya tidak diperiksa ulang.
+    const tahapanYangAkanDiselesaikan = tahapan.slice(
+      indexTahapAktif,
+      indexTahapTerpilih,
+    );
+
+    const tahapanKosong = tahapanYangAkanDiselesaikan.filter(
+      (item) =>
+        item.status !== "completed" &&
+        (!Array.isArray(item.eviden) || item.eviden.length === 0),
+    );
+
+    return {
+      valid: tahapanKosong.length === 0,
+      tahapanKosong,
+    };
+  };
+
   const handleSubmit = (event) => {
     event.preventDefault();
     setPesanError("");
@@ -81,6 +126,21 @@ export default function UpdateMingguan({
 
     if (!tahapTerpilih) {
       setPesanError("Tahapan yang dipilih tidak ditemukan.");
+      return;
+    }
+
+    // VALIDASI EVIDEN SEBELUM MEMAJUKAN TAHAPAN.
+    const hasilValidasi = validasiEvidenTahapan(tahapTerpilih);
+
+    if (!hasilValidasi.valid) {
+      const daftarTahapan = hasilValidasi.tahapanKosong
+        .map((item) => item.nama)
+        .join(", ");
+
+      setPesanError(
+        `Update belum dapat disimpan. Lengkapi eviden terlebih dahulu pada tahapan: ${daftarTahapan}.`,
+      );
+
       return;
     }
 
@@ -176,11 +236,17 @@ export default function UpdateMingguan({
               <select
                 id="update-tahapan-sertifikasi"
                 value={tahapId}
-                onChange={(event) => setTahapId(event.target.value)}
+                onChange={(event) => {
+                  setTahapId(event.target.value);
+                  setPesanError("");
+                }}
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 required
               >
-                <label value="">Pilih tahapan pekerjaan</label>
+                <option value="">
+                  Pilih tahapan pekerjaan
+                </option>
+
                 {tahapan.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.nama}
@@ -228,7 +294,10 @@ export default function UpdateMingguan({
             </div>
 
             {pesanError && (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-600">
+              <div
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm leading-relaxed text-red-600"
+              >
                 {pesanError}
               </div>
             )}
