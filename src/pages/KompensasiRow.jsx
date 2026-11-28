@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import KonfirmasiPerubahan from "../components/notifikasi/KonfirmasiPerubahan";
 
@@ -18,9 +17,7 @@ import EditKompensasiROW from "../components/kompensasi-row/EditKompensasiROW";
 
 // Data
 import { dataDumyProyek } from "../data-dumy/datadumyproyek";
-import { dataDumyKompensasiROW } from "../data-dumy/datadumykompensasirow";
-
-const cloneData = (data) => JSON.parse(JSON.stringify(data));
+import { useProjectData } from "../context/ProjectDataContext";
 
 const TAB_INFORMATION = {
   bidang: {
@@ -57,9 +54,7 @@ export default function KompensasiRow() {
   const [pendingNavigation, setPendingNavigation] = useState(null);
 
   // Setiap proyek memiliki penyimpanan data masing-masing.
-  const [rowByProject, setRowByProject] = useState(() =>
-    cloneData(dataDumyKompensasiROW),
-  );
+  const { rowByProject, updateRowProject } = useProjectData();
 
   // Data proyek ROW yang sedang aktif.
   const rowData = selectedProject
@@ -72,16 +67,7 @@ export default function KompensasiRow() {
 
     if (!projectId) return;
 
-    setRowByProject((prev) => {
-      const currentData = prev[projectId];
-
-      if (!currentData) return prev;
-
-      return {
-        ...prev,
-        [projectId]: updater(currentData),
-      };
-    });
+    updateRowProject(projectId, updater);
   };
 
   // Memilih proyek.
@@ -118,11 +104,7 @@ export default function KompensasiRow() {
 
   // Menangani perpindahan tab ketika Timeline memiliki perubahan draft.
   const handleTabChange = (nextTab) => {
-    if (
-      activeTab === "timeline" &&
-      timelineDirty &&
-      nextTab !== "timeline"
-    ) {
+    if (activeTab === "timeline" && timelineDirty && nextTab !== "timeline") {
       setPendingNavigation(() => () => {
         setActiveTab(nextTab);
       });

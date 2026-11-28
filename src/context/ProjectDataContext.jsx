@@ -3,13 +3,18 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from "react";
 
 import { dataDumyPengadaanTanah } from "../data-dumy/datadumypengadaantanah";
+import { dataDumyKompensasiROW } from "../data-dumy/datadumykompensasirow";
 
 const ProjectDataContext = createContext(null);
+
+const STORAGE_KEY = "garis-monitoring-data-v1";
+const STORAGE_VERSION = 1;
 
 export const TAHAPAN_SERTIFIKASI = [
   "Penyusunan Berkas Permohonan",
@@ -60,90 +65,212 @@ const buatDataSertifikasiAwal = (dataPengadaan) =>
   }, {});
 
 const normalisasiStatusSertifikasi = (status) => {
-  if (
-    status === "Selesai" ||
-    status === "selesai"
-  ) {
+  if (status === "Selesai" || status === "selesai") {
     return "Selesai";
   }
 
-  if (
-    status === "Proses" ||
-    status === "proses"
-  ) {
+  if (status === "Proses" || status === "proses") {
     return "Proses";
   }
 
   return "Belum tersertifikasi";
 };
 
+// Data awal apabila LocalStorage belum tersedia.
+const buatDataAwal = () => {
+  const pengadaanByProject = cloneData(dataDumyPengadaanTanah);
+
+  return {
+    version: STORAGE_VERSION,
+    pengadaanByProject,
+    rowByProject: cloneData(dataDumyKompensasiROW),
+    sertifikasiByProject: buatDataSertifikasiAwal(
+      pengadaanByProject,
+    ),
+    perizinanByProject: {},
+    arsipByProject: {},
+  };
+};
+
+// Membaca penyimpanan ketika aplikasi pertama kali dijalankan.
+const bacaDataTersimpan = () => {
+  const dataAwal = buatDataAwal();
+
+  if (typeof window === "undefined") {
+    return dataAwal;
+  }
+
+  try {
+    const dataTersimpan = localStorage.getItem(STORAGE_KEY);
+
+    if (!dataTersimpan) {
+      return dataAwal;
+    }
+
+    const parsedData = JSON.parse(dataTersimpan);
+
+    if (
+      !parsedData ||
+      parsedData.version !== STORAGE_VERSION
+    ) {
+      console.warn(
+        "Versi LocalStorage GARIS tidak sesuai. Menggunakan data awal.",
+      );
+
+      return dataAwal;
+    }
+
+    return {
+      ...dataAwal,
+      ...parsedData,
+      version: STORAGE_VERSION,
+    };
+  } catch (error) {
+    console.error(
+      "Gagal membaca LocalStorage GARIS:",
+      error,
+    );
+
+    return dataAwal;
+  }
+};
+
 export function ProjectDataProvider({ children }) {
-  const [pengadaanByProject, setPengadaanByProject] = useState(() =>
-    cloneData(dataDumyPengadaanTanah),
+  const [data, setData] = useState(bacaDataTersimpan);
+
+  const {
+    pengadaanByProject,
+    rowByProject,
+    sertifikasiByProject,
+    perizinanByProject,
+    arsipByProject,
+  } = data;
+
+  // Menyimpan seluruh data ketika terjadi perubahan.
+  useEffect(() => {
+    try {
+      const dataUntukDisimpan = {
+        ...data,
+        version: STORAGE_VERSION,
+        updatedAt: new Date().toISOString(),
+      };
+
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(dataUntukDisimpan),
+      );
+    } catch (error) {
+      console.error(
+        "Gagal menyimpan data GARIS ke LocalStorage:",
+        error,
+      );
+    }
+  }, [data]);
+
+  // Fungsi umum untuk memperbarui data satu proyek.
+  const updateProjectData = useCallback(
+    (dataKey, projectId, updater) => {
+      setData((prev) => {
+        const daftarProject = prev[dataKey];
+        const current = daftarProject?.[projectId];
+
+        if (!current) return prev;
+
+        const nextData =
+          typeof updater === "function"
+            ? updater(current)
+            : updater;
+
+        return {
+          ...prev,
+          [dataKey]: {
+            ...daftarProject,
+            [projectId]: nextData,
+          },
+        };
+      });
+    },
+    [],
   );
 
-  const [sertifikasiByProject, setSertifikasiByProject] = useState(() =>
-    buatDataSertifikasiAwal(dataDumyPengadaanTanah),
+  // Pengadaan Tanah.
+  const updatePengadaanProject = useCallback(
+    (projectId, updater) => {
+      updateProjectData(
+        "pengadaanByProject",
+        projectId,
+        updater,
+      );
+    },
+    [updateProjectData],
   );
 
-  const updatePengadaanProject = useCallback((projectId, updater) => {
-    setPengadaanByProject((prev) => {
-      const current = prev[projectId];
-      if (!current) return prev;
+  // Kompensasi ROW.
+  const updateRowProject = useCallback(
+    (projectId, updater) => {
+      updateProjectData(
+        "rowByProject",
+        projectId,
+        updater,
+      );
+    },
+    [updateProjectData],
+  );
 
-      return {
-        ...prev,
-        [projectId]:
-          typeof updater === "function" ? updater(current) : updater,
-      };
-    });
-  }, []);
+  // Sertifikasi.
+  const updateSertifikasiProject = useCallback(
+    (projectId, updater) => {
+      updateProjectData(
+        "sertifikasiByProject",
+        projectId,
+        updater,
+      );
+    },
+    [updateProjectData],
+  );
 
-  const updateSertifikasiProject = useCallback((projectId, updater) => {
-    setSertifikasiByProject((prev) => {
-      const current = prev[projectId];
-      if (!current) return prev;
-
-      return {
-        ...prev,
-        [projectId]:
-          typeof updater === "function" ? updater(current) : updater,
-      };
-    });
-  }, []);
-
-  // Persil berasal langsung dari bidang Pengadaan Tanah yang berstatus Bebas.
+  // Mengambil persil dari bidang Pengadaan Tanah yang berstatus Bebas.
   const getPersilProject = useCallback(
     (projectId) => {
-      const bidang = pengadaanByProject[projectId]?.bidang || [];
+      const bidang =
+        pengadaanByProject[projectId]?.bidang || [];
 
       return bidang
         .filter((item) => item.Status === "Bebas")
         .map((item) => ({
           ...item,
-          SertiStatus: normalisasiStatusSertifikasi(item.SertiStatus),
+          SertiStatus: normalisasiStatusSertifikasi(
+            item.SertiStatus,
+          ),
         }));
     },
     [pengadaanByProject],
   );
 
-  // Perubahan status Sertifikasi disimpan pada bidang sumber yang sama.
-  // Status pembebasan tanah (Status) tidak pernah diubah oleh fungsi ini.
+  // Memperbarui status Sertifikasi pada bidang sumber.
   const updateStatusPersil = useCallback(
     (projectId, bidangId, nextStatus) => {
-      setPengadaanByProject((prev) => {
-        const projectData = prev[projectId];
+      setData((prev) => {
+        const projectData =
+          prev.pengadaanByProject[projectId];
+
         if (!projectData) return prev;
 
         return {
           ...prev,
-          [projectId]: {
-            ...projectData,
-            bidang: projectData.bidang.map((item) =>
-              String(item.id) === String(bidangId)
-                ? { ...item, SertiStatus: nextStatus }
-                : item,
-            ),
+          pengadaanByProject: {
+            ...prev.pengadaanByProject,
+            [projectId]: {
+              ...projectData,
+              bidang: projectData.bidang.map((item) =>
+                String(item.id) === String(bidangId)
+                  ? {
+                      ...item,
+                      SertiStatus: nextStatus,
+                    }
+                  : item,
+              ),
+            },
           },
         };
       });
@@ -154,16 +281,26 @@ export function ProjectDataProvider({ children }) {
   const value = useMemo(
     () => ({
       pengadaanByProject,
+      rowByProject,
       sertifikasiByProject,
+      perizinanByProject,
+      arsipByProject,
+
       updatePengadaanProject,
+      updateRowProject,
       updateSertifikasiProject,
+
       getPersilProject,
       updateStatusPersil,
     }),
     [
       pengadaanByProject,
+      rowByProject,
       sertifikasiByProject,
+      perizinanByProject,
+      arsipByProject,
       updatePengadaanProject,
+      updateRowProject,
       updateSertifikasiProject,
       getPersilProject,
       updateStatusPersil,
