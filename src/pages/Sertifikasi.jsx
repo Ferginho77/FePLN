@@ -41,7 +41,7 @@ const TAB_INFORMATION = {
   edit: {
     title: "Pengaturan Sertifikasi",
     description:
-      "Kelola informasi penanggung jawab dan tanggal mulai Sertifikasi.",
+      "Kelola informasi penanggung jawab, tanggal mulai, dan jumlah persil Sertifikasi.",
   },
 };
 
@@ -66,7 +66,6 @@ export default function Sertifikasi() {
     ? sertifikasiByProject[projectId]
     : null;
 
-  // Persil berasal langsung dari data Pengadaan Tanah.
   const persil = projectId ? getPersilProject(projectId) : [];
 
   const updateSelectedProject = (updater) => {
@@ -246,7 +245,6 @@ export default function Sertifikasi() {
               <h2 className="text-base font-semibold text-slate-800">
                 {currentTab.title}
               </h2>
-
               <p className="mt-1 text-xs leading-relaxed text-slate-500">
                 {currentTab.description}
               </p>
@@ -272,11 +270,13 @@ export default function Sertifikasi() {
                 tanggalMulai={sertifikasiData.pengaturan.tanggalMulai}
                 onChange={handleChangeTimeline}
                 onChangeTanggalMulai={handleChangeTanggalMulai}
+                onDirtyChange={setTimelineDirty}
               />
             )}
 
             {activeTab === "update" && (
               <UpdateMingguan
+                persil={persil}
                 tahapan={sertifikasiData.tahapan}
                 riwayat={sertifikasiData.riwayat}
                 onChangeRiwayat={handleChangeRiwayat}
@@ -286,6 +286,7 @@ export default function Sertifikasi() {
             {activeTab === "edit" && (
               <EditSertifikasi
                 pengaturan={sertifikasiData.pengaturan}
+                persil={persil}
                 onChange={handleChangePengaturan}
               />
             )}

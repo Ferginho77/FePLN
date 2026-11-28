@@ -1,6 +1,14 @@
 
 import { useMemo, useState } from "react";
-import { Search, Building2, UtilityPole, Factory, ArrowRight, FolderOpen, Map } from "lucide-react";
+import {
+  Search,
+  Building2,
+  UtilityPole,
+  Factory,
+  ArrowRight,
+  FolderOpen,
+  Award,
+} from "lucide-react";
 import { motion } from "framer-motion";
 
 const kategori = (jenis = "") => {
@@ -16,17 +24,18 @@ const kategori = (jenis = "") => {
 const IconProyek = ({ jenis }) => {
   const value = kategori(jenis);
   const Icon =
-    value === "SUTT" ? UtilityPole :
-    value === "GI" ? Building2 :
-    value === "Pembangkit" ? Factory : FolderOpen;
+    value === "SUTT"
+      ? UtilityPole
+      : value === "GI"
+        ? Building2
+        : value === "Pembangkit"
+          ? Factory
+          : FolderOpen;
 
   return <Icon size={20} />;
 };
 
-export default function ProjectSelector({
-  projects = [],
-  onSelect,
-}) {
+export default function ProjectSelector({ projects = [], onSelect }) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("Semua");
 
@@ -34,12 +43,16 @@ export default function ProjectSelector({
     const keyword = search.toLowerCase().trim();
 
     return projects.filter((project) => {
-      const cocokFilter = filter === "Semua" || kategori(project.Jenis) === filter;
+      const cocokFilter =
+        filter === "Semua" || kategori(project.Jenis) === filter;
+
       const cocokSearch = [
         project.NamaProyek,
         project.ProyekId,
         project.Jenis,
-      ].some((value) => String(value || "").toLowerCase().includes(keyword));
+      ].some((value) =>
+        String(value || "").toLowerCase().includes(keyword),
+      );
 
       return cocokFilter && cocokSearch;
     });
@@ -53,13 +66,16 @@ export default function ProjectSelector({
         transition={{ duration: 0.35 }}
         className="relative isolate overflow-hidden rounded-2xl bg-gradient-to-br from-[#0875D1] via-[#0868BC] to-[#064F91] px-5 py-6 text-white sm:px-7"
       >
-        <Map className="pointer-events-none absolute -right-5 -top-8 -z-10 h-52 w-52 rotate-[-12deg] text-white opacity-[0.10]" />
+        <Award className="pointer-events-none absolute -right-5 -top-8 -z-10 h-52 w-52 rotate-[-12deg] text-white opacity-[0.10]" />
+
         <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-blue-100">
           Bidang Pekerjaan
         </p>
+
         <h1 className="mt-1 text-xl font-bold tracking-tight text-white sm:text-2xl">
           Sertifikasi
         </h1>
+
         <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-blue-100 sm:text-sm">
           Pilih proyek untuk memantau proses sertifikasi bidang tanah yang telah bebas.
         </p>
@@ -95,7 +111,9 @@ export default function ProjectSelector({
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold text-slate-800">Daftar Proyek</h2>
+            <h2 className="text-sm font-semibold text-slate-800">
+              Daftar Proyek
+            </h2>
             <p className="mt-0.5 text-[11px] text-slate-500">
               {hasil.length} proyek tersedia
             </p>
@@ -105,8 +123,12 @@ export default function ProjectSelector({
         {hasil.length === 0 ? (
           <div className="px-5 py-12 text-center">
             <FolderOpen className="mx-auto mb-2 text-slate-300" size={28} />
-            <p className="text-sm font-medium text-slate-700">Proyek tidak ditemukan</p>
-            <p className="mt-1 text-xs text-slate-400">Coba kata kunci atau filter lain.</p>
+            <p className="text-sm font-medium text-slate-700">
+              Proyek tidak ditemukan
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              Coba kata kunci atau filter lain.
+            </p>
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
