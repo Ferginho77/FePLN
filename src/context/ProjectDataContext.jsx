@@ -36,6 +36,108 @@ export const TAHAPAN_SERTIFIKASI = [
 
 const cloneData = (data) => JSON.parse(JSON.stringify(data));
 
+// ======================================================
+// LOGIKA PEMERIKSAAN PENYELESAIAN BIDANG
+// ======================================================
+
+// Bidang dianggap selesai hanya jika seluruh tahapan
+// tersedia dan setiap tahapan berstatus completed.
+export const isBidangComplete = (projectData) => {
+  const tahapan = projectData?.tahapan;
+
+  return (
+    Array.isArray(tahapan) &&
+    tahapan.length > 0 &&
+    tahapan.every(
+      (stage) => stage?.status === "completed",
+    )
+  );
+};
+
+// Memeriksa seluruh bidang yang proses datanya sudah tersedia.
+// Perizinan sengaja tidak dimasukkan karena akan dibangun ulang.
+const hitungStatusArsipProject = (data) => {
+  const hasil = {};
+
+  const sumberBidang = [
+    {
+      key: "pengadaan",
+      dataKey: "pengadaanByProject",
+    },
+    {
+      key: "row",
+      dataKey: "rowByProject",
+    },
+    {
+      key: "sertifikasi",
+      dataKey: "sertifikasiByProject",
+    },
+  ];
+
+  sumberBidang.forEach(({ key, dataKey }) => {
+    const daftarProject = data[dataKey] || {};
+
+    Object.entries(daftarProject).forEach(
+      ([projectId, projectData]) => {
+        if (!hasil[projectId]) {
+          hasil[projectId] = {};
+        }
+
+        hasil[projectId][key] =
+          isBidangComplete(projectData);
+      },
+    );
+  });
+
+  return hasil;
+};
+
+// Membuat metadata arsip berdasarkan status tahapan.
+// Metadata lama dipertahankan agar tanggal arsip
+// tidak berubah setiap kali aplikasi diperbarui.
+const sinkronkanDataArsip = (data) => {
+  const statusProject = hitungStatusArsipProject(data);
+  const arsipLama = data.arsipByProject || {};
+  const arsipBaru = {};
+
+  Object.entries(statusProject).forEach(
+    ([projectId, statusBidang]) => {
+      const arsipProjectLama =
+        arsipLama[projectId] || {};
+
+      const arsipProjectBaru = {
+        ...arsipProjectLama,
+      };
+
+      Object.entries(statusBidang).forEach(
+        ([bidangKey, selesai]) => {
+          if (selesai) {
+            // Jika sudah pernah diarsipkan,
+            // pertahankan metadata sebelumnya.
+            if (!arsipProjectLama[bidangKey]) {
+              arsipProjectBaru[bidangKey] = {
+                status: "arsip",
+                tanggalArsip: new Date().toISOString(),
+                sumber: "otomatis",
+              };
+            }
+          } else {
+            // Bidang yang belum memenuhi syarat
+            // tidak boleh memiliki status arsip.
+            delete arsipProjectBaru[bidangKey];
+          }
+        },
+      );
+
+      if (Object.keys(arsipProjectBaru).length > 0) {
+        arsipBaru[projectId] = arsipProjectBaru;
+      }
+    },
+  );
+
+  return arsipBaru;
+};
+
 const buatTahapanSertifikasi = () =>
   TAHAPAN_SERTIFIKASI.map((nama, index) => ({
     id: index + 1,
@@ -76,9 +178,14 @@ const normalisasiStatusSertifikasi = (status) => {
   return "Belum tersertifikasi";
 };
 
-// Data awal apabila LocalStorage belum tersedia.
+// ======================================================
+// DATA AWAL DAN LOCALSTORAGE
+// ======================================================
+
 const buatDataAwal = () => {
-  const pengadaanByProject = cloneData(dataDumyPengadaanTanah);
+  const pengadaanByProject = cloneData(
+    dataDumyPengadaanTanah,
+  );
 
   return {
     version: STORAGE_VERSION,
@@ -92,7 +199,6 @@ const buatDataAwal = () => {
   };
 };
 
-// Membaca penyimpanan ketika aplikasi pertama kali dijalankan.
 const bacaDataTersimpan = () => {
   const dataAwal = buatDataAwal();
 
@@ -101,7 +207,9 @@ const bacaDataTersimpan = () => {
   }
 
   try {
-    const dataTersimpan = localStorage.getItem(STORAGE_KEY);
+    const dataTersimpan = localStorage.getItem(
+      STORAGE_KEY,
+    );
 
     if (!dataTersimpan) {
       return dataAwal;
@@ -124,6 +232,8 @@ const bacaDataTersimpan = () => {
       ...dataAwal,
       ...parsedData,
       version: STORAGE_VERSION,
+      arsipByProject:
+        parsedData.arsipByProject || {},
     };
   } catch (error) {
     console.error(
@@ -134,6 +244,10 @@ const bacaDataTersimpan = () => {
     return dataAwal;
   }
 };
+
+// ======================================================
+// PROJECT DATA PROVIDER
+// ======================================================
 
 export function ProjectDataProvider({ children }) {
   const [data, setData] = useState(bacaDataTersimpan);
@@ -146,7 +260,30 @@ export function ProjectDataProvider({ children }) {
     arsipByProject,
   } = data;
 
-  // Menyimpan seluruh data ketika terjadi perubahan.
+  // Sinkronisasi arsip otomatis setiap kali data bidang berubah.
+  useEffect(() => {
+    setData((prev) => {
+      const arsipBaru = sinkronkanDataArsip(prev);
+
+      if (
+        JSON.stringify(arsipBaru) ===
+        JSON.stringify(prev.arsipByProject || {})
+      ) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        arsipByProject: arsipBaru,
+      };
+    });
+  }, [
+    pengadaanByProject,
+    rowByProject,
+    sertifikasiByProject,
+  ]);
+
+  // Menyimpan seluruh data ke LocalStorage.
   useEffect(() => {
     try {
       const dataUntukDisimpan = {
@@ -278,6 +415,57 @@ export function ProjectDataProvider({ children }) {
     [],
   );
 
+  // Mengambil status arsip satu bidang.
+  const getStatusArsipBidang = useCallback(
+    (projectId, bidangKey) => {
+      if (bidangKey === "perizinan") {
+        return "belum-dibangun";
+      }
+
+      const arsip =
+        arsipByProject?.[projectId]?.[bidangKey];
+
+      return arsip?.status === "arsip"
+        ? "arsip"
+        : "aktif";
+    },
+    [arsipByProject],
+  );
+
+  // Ringkasan status arsip seluruh bidang dalam satu proyek.
+  const getRingkasanArsipProject = useCallback(
+    (projectId) => {
+      const daftarStatus = {
+        pengadaan: getStatusArsipBidang(
+          projectId,
+          "pengadaan",
+        ),
+        row: getStatusArsipBidang(projectId, "row"),
+        sertifikasi: getStatusArsipBidang(
+          projectId,
+          "sertifikasi",
+        ),
+        perizinan: "belum-dibangun",
+      };
+
+      const semuaBidangSelesai =
+        Object.values(daftarStatus).every(
+          (status) => status === "arsip",
+        );
+
+      return {
+        bidang: daftarStatus,
+        jumlahSelesai: Object.values(
+          daftarStatus,
+        ).filter((status) => status === "arsip")
+          .length,
+        jumlahBidang: 4,
+        proyekSelesai: semuaBidangSelesai,
+      };
+    },
+    [getStatusArsipBidang],
+  );
+
   const value = useMemo(
     () => ({
       pengadaanByProject,
@@ -292,6 +480,10 @@ export function ProjectDataProvider({ children }) {
 
       getPersilProject,
       updateStatusPersil,
+
+      // Fungsi baru untuk kebutuhan Arsip.
+      getStatusArsipBidang,
+      getRingkasanArsipProject,
     }),
     [
       pengadaanByProject,
@@ -304,6 +496,8 @@ export function ProjectDataProvider({ children }) {
       updateSertifikasiProject,
       getPersilProject,
       updateStatusPersil,
+      getStatusArsipBidang,
+      getRingkasanArsipProject,
     ],
   );
 

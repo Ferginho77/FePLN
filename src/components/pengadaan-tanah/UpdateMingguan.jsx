@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+
+import { useEffect, useMemo, useState } from "react";
 import { useNotifikasi } from "../notifikasi/NotifikasiProvider";
 
 const formatHa = (angka) =>
@@ -26,6 +27,11 @@ const getTanggalHariIni = () => {
   return `${tahun}-${bulan}-${tanggal}`;
 };
 
+// Verifikasi UIP merupakan tahapan dengan eviden opsional.
+const isTahapEvidenOpsional = (tahap) =>
+  String(tahap?.nama || "").trim().toLocaleLowerCase("id-ID") ===
+  "verifikasi uip";
+
 export default function UpdateMingguan({
   bidang = [],
   tahapan = [],
@@ -33,14 +39,30 @@ export default function UpdateMingguan({
   onChangeRiwayat,
 }) {
   const { tampilkanNotifikasi } = useNotifikasi();
+
   const [tahapId, setTahapId] = useState(
     tahapan.find((item) => item.status === "in-progress")?.id ||
       tahapan[0]?.id ||
-      "",
+      ""
   );
+
   const [catatan, setCatatan] = useState("");
   const [author, setAuthor] = useState("");
   const [pesanError, setPesanError] = useState("");
+
+  // Sinkronkan pilihan tahapan dengan tahapan yang sedang berjalan.
+  useEffect(() => {
+    const tahapAktif = tahapan.find(
+      (item) => item.status === "in-progress"
+    );
+
+    if (tahapAktif) {
+      setTahapId(tahapAktif.id);
+      return;
+    }
+
+    setTahapId(tahapan[0]?.id || "");
+  }, [tahapan]);
 
   // Capaian otomatis mengikuti total luas bidang berstatus Bebas.
   const capaianHa = useMemo(() => {
@@ -75,13 +97,61 @@ export default function UpdateMingguan({
       return;
     }
 
-    const tahapTerpilih = tahapan.find(
-      (item) => String(item.id) === String(tahapId),
+    const tahapTerpilihIndex = tahapan.findIndex(
+      (item) => String(item.id) === String(tahapId)
     );
 
-    if (!tahapTerpilih) {
+    if (tahapTerpilihIndex === -1) {
       setPesanError("Tahapan yang dipilih tidak ditemukan.");
       return;
+    }
+
+    const tahapTerpilih = tahapan[tahapTerpilihIndex];
+
+    // Cari tahapan yang saat ini sedang berjalan.
+    const tahapAktifIndex = tahapan.findIndex(
+      (item) => item.status === "in-progress"
+    );
+
+    /*
+     * Validasi hanya dilakukan untuk tahapan yang akan ditinggalkan
+     * ketika pengguna bergerak maju.
+     *
+     * Tahapan yang sudah selesai sebelum perubahan ini tidak diperiksa
+     * ulang agar data lama tetap dapat digunakan.
+     */
+    const bergerakMaju =
+      tahapAktifIndex === -1 || tahapTerpilihIndex > tahapAktifIndex;
+
+    if (bergerakMaju) {
+      const indexMulaiValidasi =
+        tahapAktifIndex === -1 ? 0 : tahapAktifIndex;
+
+      const tahapanYangAkanDiselesaikan = tahapan.slice(
+        indexMulaiValidasi,
+        tahapTerpilihIndex
+      );
+
+      const tahapanBelumMemilikiEviden =
+        tahapanYangAkanDiselesaikan.filter((tahap) => {
+          // Verifikasi UIP tidak diwajibkan memiliki eviden.
+          if (isTahapEvidenOpsional(tahap)) {
+            return false;
+          }
+
+          return !Array.isArray(tahap.eviden) || tahap.eviden.length === 0;
+        });
+
+      if (tahapanBelumMemilikiEviden.length > 0) {
+        const daftarNamaTahapan = tahapanBelumMemilikiEviden
+          .map((item) => item.nama)
+          .join(", ");
+
+        setPesanError(
+          `Belum dapat melanjutkan. Eviden untuk tahapan ${daftarNamaTahapan} belum tersedia. Silakan lengkapi eviden terlebih dahulu.`
+        );
+        return;
+      }
     }
 
     const updateBaru = {
@@ -95,9 +165,11 @@ export default function UpdateMingguan({
       author: author.trim() || "Tanpa nama",
     };
 
-    // Update terbaru diletakkan di urutan pertama.
-    // Halaman induk akan menyimpan riwayat sekaligus memperbarui tahapan.
-    onChangeRiwayat?.([updateBaru, ...riwayat], tahapTerpilih.id);
+    // Halaman induk menyimpan riwayat sekaligus memperbarui status tahapan.
+    onChangeRiwayat?.(
+      [updateBaru, ...riwayat],
+      tahapTerpilih.id
+    );
 
     tampilkanNotifikasi("simpan");
 
@@ -114,7 +186,9 @@ export default function UpdateMingguan({
 
     if (!dataSebelumnya) return capaianSekarang;
 
-    return capaianSekarang - (Number(dataSebelumnya.capaianHa) || 0);
+    return (
+      capaianSekarang - (Number(dataSebelumnya.capaianHa) || 0)
+    );
   };
 
   return (
@@ -126,6 +200,7 @@ export default function UpdateMingguan({
             <h3 className="text-base font-semibold text-slate-800">
               Input Update
             </h3>
+
             <p className="mt-1 text-xs text-slate-500">
               Capaian luas tanah akan dihitung otomatis dari data bidang.
             </p>
@@ -143,6 +218,7 @@ export default function UpdateMingguan({
                   <p className="text-xs text-slate-500">
                     Total tanah berstatus Bebas
                   </p>
+
                   <p className="mt-1 text-xl font-semibold text-blue-700">
                     {formatHa(capaianHa)}
                   </p>
@@ -170,11 +246,15 @@ export default function UpdateMingguan({
               <select
                 id="update-tahapan"
                 value={tahapId}
-                onChange={(event) => setTahapId(event.target.value)}
+                onChange={(event) => {
+                  setTahapId(event.target.value);
+                  setPesanError("");
+                }}
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 required
               >
                 <option value="">Pilih tahapan pekerjaan</option>
+
                 {tahapan.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.nama}
@@ -227,8 +307,6 @@ export default function UpdateMingguan({
               </div>
             )}
 
-           
-
             <button
               type="submit"
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-800"
@@ -246,6 +324,7 @@ export default function UpdateMingguan({
               <h3 className="text-base font-semibold text-slate-800">
                 Riwayat Update
               </h3>
+
               <p className="mt-1 text-xs text-slate-500">
                 Catatan perkembangan yang telah disimpan.
               </p>
@@ -274,6 +353,7 @@ export default function UpdateMingguan({
               <p className="text-sm font-medium text-slate-700">
                 Belum ada riwayat update
               </p>
+
               <p className="mt-1 text-xs text-slate-400">
                 Update yang disimpan akan muncul di bagian ini.
               </p>
