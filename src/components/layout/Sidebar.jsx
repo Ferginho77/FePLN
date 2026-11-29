@@ -1,4 +1,3 @@
-
 import { NavLink, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -9,6 +8,7 @@ import {
   Map,
   Banknote,
   Locate,
+  Archive,
 } from "lucide-react";
 
 const mainItems = [
@@ -16,9 +16,7 @@ const mainItems = [
   { path: "/proyek", name: "Proyek", icon: Locate },
 ];
 
-const financeItems = [
-  { path: "/anggaran", name: "Anggaran", icon: Banknote },
-];
+const financeItems = [{ path: "/anggaran", name: "Anggaran", icon: Banknote }];
 
 const workItems = [
   { path: "/perizinan", name: "Perizinan", icon: FileText },
@@ -26,6 +24,8 @@ const workItems = [
   { path: "/row", name: "Kompensasi ROW", icon: Coins },
   { path: "/sertifikasi", name: "Sertifikasi", icon: Award },
 ];
+
+const archiveItems = [{ path: "/arsip", name: "Arsip", icon: Archive }];
 
 function NavigationGroup({ title, items, collapsed, onNavigate }) {
   return (
@@ -42,9 +42,7 @@ function NavigationGroup({ title, items, collapsed, onNavigate }) {
           to={path}
           title={collapsed ? name : undefined}
           aria-label={collapsed ? name : undefined}
-          className={({ isActive }) =>
-            `nav-link ${isActive ? "active" : ""}`
-          }
+          className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
           onClick={onNavigate}
         >
           <Icon className="nav-icon" aria-hidden="true" />
@@ -65,11 +63,7 @@ function SidebarContent({ collapsed = false, onNavigate }) {
           aria-label="GARIS - Dashboard"
           onClick={onNavigate}
         >
-          <img
-            src="/icon.png"
-            alt="PLN"
-            className="logo-image"
-          />
+          <img src="/icon.png" alt="PLN" className="logo-image" />
 
           <span className="sidebar-brand-text">
             <strong>GARIS</strong>
@@ -95,6 +89,13 @@ function SidebarContent({ collapsed = false, onNavigate }) {
         <NavigationGroup
           title="Bidang Pekerjaan"
           items={workItems}
+          collapsed={collapsed}
+          onNavigate={onNavigate}
+        />
+
+        <NavigationGroup
+          title="Dokumentasi"
+          items={archiveItems}
           collapsed={collapsed}
           onNavigate={onNavigate}
         />
@@ -140,9 +141,7 @@ export default function Sidebar({
                 duration: 0.3,
               }}
             >
-              <SidebarContent
-                onNavigate={() => setMobileMenuOpen(false)}
-              />
+              <SidebarContent onNavigate={() => setMobileMenuOpen(false)} />
             </motion.aside>
           </>
         )}
@@ -150,9 +149,7 @@ export default function Sidebar({
 
       <aside
         id="desktop-navigation"
-        className={`sidebar desktop ${
-          desktopSidebarOpen ? "" : "collapsed"
-        }`}
+        className={`sidebar desktop ${desktopSidebarOpen ? "" : "collapsed"}`}
         aria-label="Navigasi desktop"
       >
         <SidebarContent collapsed={!desktopSidebarOpen} />

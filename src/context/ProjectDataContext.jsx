@@ -164,56 +164,57 @@ const hitungStatusArsipProject = (data) => {
 
 const sinkronkanDataArsip = (data) => {
   const statusProject = hitungStatusArsipProject(data);
-
   const arsipLama = data.arsipByProject || {};
-
   const arsipBaru = {};
 
-  Object.entries(statusProject).forEach(
-    ([projectId, statusBidang]) => {
-      const arsipProjectLama =
-        arsipLama[projectId] || {};
+  // Gabungkan ID dari data pekerjaan dan metadata arsip lama.
+  // Ini menjaga metadata arsip proyek tetap ada meskipun data
+  // kategori tertentu belum tersedia.
+  const seluruhProjectId = new Set([
+    ...Object.keys(statusProject),
+    ...Object.keys(arsipLama),
+  ]);
 
-      const arsipProjectBaru = {};
+  seluruhProjectId.forEach((projectId) => {
+    const arsipProjectLama = arsipLama[projectId] || {};
+    const arsipProjectBaru = {};
+    const statusBidang = statusProject[projectId] || {};
 
-      Object.entries(statusBidang).forEach(
-        ([bidangKey, selesai]) => {
-          if (!selesai) {
-            return;
-          }
+    // Metadata arsip/buka kembali tingkat proyek adalah keputusan
+    // manual admin. Sinkronisasi otomatis tidak boleh mengubahnya.
+    if (arsipProjectLama.proyek) {
+      arsipProjectBaru.proyek = arsipProjectLama.proyek;
+    }
 
-          const kriteriaSekarang =
-            KRITERIA_ARSIP[bidangKey];
+    // Arsip otomatis tetap dihitung per kategori berdasarkan
+    // kriteria bisnis yang sudah berlaku.
+    Object.entries(statusBidang).forEach(([bidangKey, selesai]) => {
+      if (!selesai) return;
 
-          const metadataLama =
-            arsipProjectLama[bidangKey];
+      const kriteriaSekarang = KRITERIA_ARSIP[bidangKey];
+      const metadataLama = arsipProjectLama[bidangKey];
 
-          // Metadata hanya dipertahankan jika dibuat
-          // menggunakan kriteria bisnis yang sekarang.
-          if (
-            metadataLama?.status === "arsip" &&
-            metadataLama?.kriteria === kriteriaSekarang
-          ) {
-            arsipProjectBaru[bidangKey] = metadataLama;
-            return;
-          }
-
-          // Jika belum ada metadata atau metadata lama
-          // menggunakan aturan yang berbeda, buat ulang.
-          arsipProjectBaru[bidangKey] = {
-            status: "arsip",
-            tanggalArsip: new Date().toISOString(),
-            sumber: "otomatis",
-            kriteria: kriteriaSekarang,
-          };
-        },
-      );
-
-      if (Object.keys(arsipProjectBaru).length > 0) {
-        arsipBaru[projectId] = arsipProjectBaru;
+      if (
+        metadataLama?.status === "arsip" &&
+        metadataLama?.sumber === "otomatis" &&
+        metadataLama?.kriteria === kriteriaSekarang
+      ) {
+        arsipProjectBaru[bidangKey] = metadataLama;
+        return;
       }
-    },
-  );
+
+      arsipProjectBaru[bidangKey] = {
+        status: "arsip",
+        tanggalArsip: new Date().toISOString(),
+        sumber: "otomatis",
+        kriteria: kriteriaSekarang,
+      };
+    });
+
+    if (Object.keys(arsipProjectBaru).length > 0) {
+      arsipBaru[projectId] = arsipProjectBaru;
+    }
+  });
 
   return arsipBaru;
 };
@@ -513,6 +514,128 @@ export function ProjectDataProvider({ children }) {
   );
 
   // ====================================================
+  // ARSIP MANUAL TINGKAT PROYEK
+  // ====================================================
+
+  const arsipkanProject = useCallback(
+    (projectId) => {
+      if (!projectId) return false;
+
+      const id = String(projectId);
+      const proyekTersedia = [
+        pengadaanByProject,
+        rowByProject,
+        sertifikasiByProject,
+        perizinanByProject,
+      ].some((daftar) =>
+        Object.prototype.hasOwnProperty.call(daftar || {}, id),
+      );
+
+      if (!proyekTersedia) return false;
+
+      const sekarang = new Date().toISOString();
+
+      setData((prev) => {
+        const arsipLama = prev.arsipByProject?.[id] || {};
+        const metadataLama = arsipLama.proyek || {};
+        const riwayatLama = Array.isArray(metadataLama.riwayat)
+          ? metadataLama.riwayat
+          : [];
+
+        // Hindari menambahkan riwayat arsip berulang jika proyek
+        // memang sudah berada dalam status arsip manual.
+        if (
+          metadataLama.status === "arsip" &&
+          metadataLama.sumber === "manual"
+        ) {
+          return prev;
+        }
+
+        return {
+          ...prev,
+          arsipByProject: {
+            ...prev.arsipByProject,
+            [id]: {
+              ...arsipLama,
+              proyek: {
+                ...metadataLama,
+                status: "arsip",
+                sumber: "manual",
+                tanggalArsip: sekarang,
+                tanggalBukaKembali: null,
+                riwayat: [
+                  ...riwayatLama,
+                  { aksi: "arsipkan", tanggal: sekarang },
+                ],
+              },
+            },
+          },
+        };
+      });
+
+      return true;
+    },
+    [
+      pengadaanByProject,
+      rowByProject,
+      sertifikasiByProject,
+      perizinanByProject,
+    ],
+  );
+
+  const bukaKembaliProject = useCallback(
+    (projectId) => {
+      if (!projectId) return false;
+
+      const id = String(projectId);
+      const metadataLama = arsipByProject?.[id]?.proyek;
+
+      if (!metadataLama || metadataLama.status !== "arsip") {
+        return false;
+      }
+
+      const sekarang = new Date().toISOString();
+
+      setData((prev) => {
+        const arsipLama = prev.arsipByProject?.[id] || {};
+        const metadataSaatIni = arsipLama.proyek;
+
+        // Validasi ulang di dalam updater agar tidak menimpa
+        // perubahan status yang lebih baru.
+        if (!metadataSaatIni || metadataSaatIni.status !== "arsip") {
+          return prev;
+        }
+
+        const riwayatLama = Array.isArray(metadataSaatIni.riwayat)
+          ? metadataSaatIni.riwayat
+          : [];
+
+        return {
+          ...prev,
+          arsipByProject: {
+            ...prev.arsipByProject,
+            [id]: {
+              ...arsipLama,
+              proyek: {
+                ...metadataSaatIni,
+                status: "aktif",
+                tanggalBukaKembali: sekarang,
+                riwayat: [
+                  ...riwayatLama,
+                  { aksi: "buka-kembali", tanggal: sekarang },
+                ],
+              },
+            },
+          },
+        };
+      });
+
+      return true;
+    },
+    [arsipByProject],
+  );
+
+  // ====================================================
   // MENGAMBIL STATUS ARSIP SATU BIDANG
   // ====================================================
 
@@ -534,6 +657,28 @@ export function ProjectDataProvider({ children }) {
     [arsipByProject],
   );
 
+  const getStatusArsipProject = useCallback(
+    (projectId) => {
+      const statusManual = arsipByProject?.[projectId]?.proyek?.status;
+
+      if (statusManual === "arsip") return "arsip";
+
+      // Cadangan untuk kondisi ketika seluruh kategori telah
+      // memenuhi kriteria otomatis (termasuk Perizinan kelak).
+      const semuaKategoriSelesai = [
+        "pengadaan",
+        "row",
+        "sertifikasi",
+        "perizinan",
+      ].every((bidangKey) =>
+        getStatusArsipBidang(projectId, bidangKey) === "arsip",
+      );
+
+      return semuaKategoriSelesai ? "arsip" : "aktif";
+    },
+    [arsipByProject, getStatusArsipBidang],
+  );
+
   // ====================================================
   // RINGKASAN STATUS ARSIP SATU PROYEK
   // ====================================================
@@ -541,44 +686,37 @@ export function ProjectDataProvider({ children }) {
   const getRingkasanArsipProject = useCallback(
     (projectId) => {
       const daftarStatus = {
-        pengadaan: getStatusArsipBidang(
-          projectId,
-          "pengadaan",
-        ),
-
-        row: getStatusArsipBidang(
-          projectId,
-          "row",
-        ),
-
-        sertifikasi: getStatusArsipBidang(
-          projectId,
-          "sertifikasi",
-        ),
-
+        pengadaan: getStatusArsipBidang(projectId, "pengadaan"),
+        row: getStatusArsipBidang(projectId, "row"),
+        sertifikasi: getStatusArsipBidang(projectId, "sertifikasi"),
         perizinan: "belum-dibangun",
       };
 
-      // Proyek baru dianggap selesai jika keempat bidang
-      // telah memenuhi kriteria arsip.
-      const semuaBidangSelesai =
-        Object.values(daftarStatus).every(
-          (status) => status === "arsip",
-        );
+      const semuaBidangSelesai = Object.values(daftarStatus).every(
+        (status) => status === "arsip",
+      );
+
+      const metadataProject = arsipByProject?.[projectId]?.proyek || null;
+      const proyekDiarsipkanManual = metadataProject?.status === "arsip";
+      const proyekSelesai = proyekDiarsipkanManual || semuaBidangSelesai;
 
       return {
         bidang: daftarStatus,
-
-        jumlahSelesai: Object.values(
-          daftarStatus,
-        ).filter((status) => status === "arsip").length,
-
+        jumlahSelesai: Object.values(daftarStatus).filter(
+          (status) => status === "arsip",
+        ).length,
         jumlahBidang: 4,
-
-        proyekSelesai: semuaBidangSelesai,
+        proyekSelesai,
+        statusProject: proyekSelesai ? "arsip" : "aktif",
+        sumberPenyelesaian: proyekDiarsipkanManual
+          ? "manual"
+          : semuaBidangSelesai
+            ? "otomatis"
+            : null,
+        metadataProject,
       };
     },
-    [getStatusArsipBidang],
+    [getStatusArsipBidang, arsipByProject],
   );
 
   // ====================================================
@@ -601,6 +739,9 @@ export function ProjectDataProvider({ children }) {
       updateStatusPersil,
 
       // Fungsi untuk kebutuhan halaman Arsip.
+      arsipkanProject,
+      bukaKembaliProject,
+      getStatusArsipProject,
       getStatusArsipBidang,
       getRingkasanArsipProject,
     }),
@@ -615,6 +756,9 @@ export function ProjectDataProvider({ children }) {
       updateSertifikasiProject,
       getPersilProject,
       updateStatusPersil,
+      arsipkanProject,
+      bukaKembaliProject,
+      getStatusArsipProject,
       getStatusArsipBidang,
       getRingkasanArsipProject,
     ],
