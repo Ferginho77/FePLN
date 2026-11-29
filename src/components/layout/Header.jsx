@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -17,6 +16,7 @@ const pageTitles = {
   "/pengadaan": "Pengadaan Tanah",
   "/row": "Kompensasi ROW",
   "/sertifikasi": "Sertifikasi",
+  "/arsip": "Arsip",
 };
 
 export default function Header({

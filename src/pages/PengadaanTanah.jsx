@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 
 import ProjectSelector from "../components/pengadaan-tanah/navigasi/ProjectSelector";
@@ -53,7 +52,13 @@ export default function PengadaanTanah() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState(null);
 
-  const { pengadaanByProject, updatePengadaanProject } = useProjectData();
+  const { pengadaanByProject, updatePengadaanProject, getStatusArsipProject } =
+    useProjectData();
+
+  // Hanya menampilkan proyek yang belum diarsipkan.
+  const activeProjects = dataDumyProyek.filter(
+    (project) => getStatusArsipProject(project.ProyekId) !== "arsip",
+  );
 
   const pengadaanData = selectedProject
     ? pengadaanByProject[selectedProject.ProyekId]
@@ -193,7 +198,7 @@ export default function PengadaanTanah() {
     <main className="mx-auto w-full max-w-[1440px] space-y-5 pb-8">
       {!selectedProject && (
         <ProjectSelector
-          projects={dataDumyProyek}
+          projects={activeProjects}
           loading={false}
           error=""
           onSelect={handleSelectProject}

@@ -1,13 +1,13 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Archive,
   Search,
-  FolderKanban,
-  CheckCircle2,
-  Clock3,
   SlidersHorizontal,
   X,
+  CheckCircle2,
+  AlertCircle,
 } from "lucide-react";
 
 import { dataDumyProyek } from "../data-dumy/datadumyproyek";
@@ -16,9 +16,51 @@ import { useProjectData } from "../context/ProjectDataContext";
 import ArsipProjectSelector from "../components/arsip/ArsipProjectSelector";
 import ArsipProjectDetail from "../components/arsip/ArsipProjectDetail";
 import ArsipConfirmModal from "../components/arsip/ArsipConfirmModal";
+import ArsipProgressOverview from "../components/arsip/ArsipProgressOverview";
 
 // ======================================================
-// HITUNG STATUS BIDANG PEKERJAAN
+// KLASIFIKASI JENIS PROYEK
+// Menyesuaikan nilai asli pada datadumyproyek.js
+// ======================================================
+
+const klasifikasiJenisProyek = (jenis = "") => {
+  const value = String(jenis).trim().toLowerCase();
+
+  if (
+    value.includes("gardu induk") ||
+    value === "gi"
+  ) {
+    return {
+      key: "gi",
+      label: "GI",
+    };
+  }
+
+  if (
+    value.includes("saluran udara") ||
+    value.includes("sutt")
+  ) {
+    return {
+      key: "sutt",
+      label: "SUTT",
+    };
+  }
+
+  if (value.includes("pembangkit")) {
+    return {
+      key: "pembangkit",
+      label: "Pembangkit",
+    };
+  }
+
+  return {
+    key: "lainnya",
+    label: jenis || "Lainnya",
+  };
+};
+
+// ======================================================
+// HITUNG KATEGORI PEKERJAAN
 // ======================================================
 
 const hitungKategori = (
@@ -30,7 +72,6 @@ const hitungKategori = (
   const pengadaan = data.pengadaanByProject?.[projectId];
   const row = data.rowByProject?.[projectId];
 
-  // PENGADAAN TANAH
   if (kategori === "pengadaan") {
     const records = Array.isArray(pengadaan?.bidang)
       ? pengadaan.bidang
@@ -40,26 +81,21 @@ const hitungKategori = (
       (item) => item?.Status === "Bebas"
     ).length;
 
-    const statusArsip = getStatusArsipBidang(
-      projectId,
-      kategori
-    );
+    const arsipOtomatis =
+      getStatusArsipBidang(projectId, kategori) === "arsip";
+
+    const complete =
+      records.length > 0 && selesai === records.length;
 
     return {
       id: kategori,
       label: "Pengadaan Tanah",
       total: records.length,
       selesai,
-      records,
-      status:
-        statusArsip === "arsip" ||
-        (records.length > 0 && selesai === records.length)
-          ? "selesai"
-          : "aktif",
+      status: arsipOtomatis || complete ? "selesai" : "aktif",
     };
   }
 
-  // KOMPENSASI ROW
   if (kategori === "row") {
     const records = Array.isArray(row?.bidang)
       ? row.bidang
@@ -69,26 +105,21 @@ const hitungKategori = (
       (item) => item?.Status === "Bebas"
     ).length;
 
-    const statusArsip = getStatusArsipBidang(
-      projectId,
-      kategori
-    );
+    const arsipOtomatis =
+      getStatusArsipBidang(projectId, kategori) === "arsip";
+
+    const complete =
+      records.length > 0 && selesai === records.length;
 
     return {
       id: kategori,
       label: "Kompensasi ROW",
       total: records.length,
       selesai,
-      records,
-      status:
-        statusArsip === "arsip" ||
-        (records.length > 0 && selesai === records.length)
-          ? "selesai"
-          : "aktif",
+      status: arsipOtomatis || complete ? "selesai" : "aktif",
     };
   }
 
-  // SERTIFIKASI
   if (kategori === "sertifikasi") {
     const bidang = Array.isArray(pengadaan?.bidang)
       ? pengadaan.bidang
@@ -104,32 +135,26 @@ const hitungKategori = (
         item?.SertiStatus === "selesai"
     ).length;
 
-    const statusArsip = getStatusArsipBidang(
-      projectId,
-      kategori
-    );
+    const arsipOtomatis =
+      getStatusArsipBidang(projectId, kategori) === "arsip";
+
+    const complete =
+      records.length > 0 && selesai === records.length;
 
     return {
       id: kategori,
       label: "Sertifikasi",
       total: records.length,
       selesai,
-      records,
-      status:
-        statusArsip === "arsip" ||
-        (records.length > 0 && selesai === records.length)
-          ? "selesai"
-          : "aktif",
+      status: arsipOtomatis || complete ? "selesai" : "aktif",
     };
   }
 
-  // PERIZINAN BELUM DIBANGUN ULANG
   return {
     id: "perizinan",
     label: "Perizinan",
     total: 0,
     selesai: 0,
-    records: [],
     status: "belum-dibangun",
   };
 };
@@ -153,12 +178,10 @@ export default function Arsip() {
     getStatusArsipBidang,
   } = useProjectData();
 
-  const [tab, setTab] = useState("aktif");
+  const [filterStatus, setFilterStatus] = useState("aktif");
   const [search, setSearch] = useState("");
   const [jenis, setJenis] = useState("semua");
-
-  const [selectedProjectId, setSelectedProjectId] =
-    useState(null);
+  const [selectedProjectId, setSelectedProjectId] = useState(null);
 
   const [modal, setModal] = useState({
     open: false,
@@ -166,7 +189,21 @@ export default function Arsip() {
     project: null,
   });
 
-  const [toast, setToast] = useState("");
+  const [toast, setToast] = useState(null);
+
+  // ====================================================
+  // NOTIFIKASI OTOMATIS HILANG
+  // ====================================================
+
+  useEffect(() => {
+    if (!toast) return undefined;
+
+    const timer = window.setTimeout(() => {
+      setToast(null);
+    }, 3500);
+
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   // ====================================================
   // DATA CONTEXT
@@ -190,32 +227,35 @@ export default function Arsip() {
   );
 
   // ====================================================
-  // DAFTAR SELURUH PROYEK
+  // SUSUN DATA PROYEK
   // ====================================================
 
   const projects = useMemo(() => {
     return dataDumyProyek.map((project) => {
+      const projectId = String(project.ProyekId);
+      const jenisData = klasifikasiJenisProyek(project.Jenis);
+
       const kategori = [
         hitungKategori(
-          project.ProyekId,
+          projectId,
           "pengadaan",
           data,
           getStatusArsipBidang
         ),
         hitungKategori(
-          project.ProyekId,
+          projectId,
           "row",
           data,
           getStatusArsipBidang
         ),
         hitungKategori(
-          project.ProyekId,
+          projectId,
           "sertifikasi",
           data,
           getStatusArsipBidang
         ),
         hitungKategori(
-          project.ProyekId,
+          projectId,
           "perizinan",
           data,
           getStatusArsipBidang
@@ -226,20 +266,22 @@ export default function Arsip() {
         (item) => item.status === "selesai"
       ).length;
 
-      const statusArsip = getStatusArsipProject(
-        project.ProyekId
-      );
+      const jumlahKategoriAktif = kategori.filter(
+        (item) => item.status === "aktif"
+      ).length;
 
       const metadataArsip =
-        arsipByProject?.[project.ProyekId]?.proyek || null;
+        data.arsipByProject?.[projectId]?.proyek || null;
+
+      const statusArsip = getStatusArsipProject(projectId);
 
       return {
         ...project,
+        jenisKey: jenisData.key,
+        jenisLabel: jenisData.label,
         kategori,
         jumlahKategoriSelesai,
-        jumlahKategoriAktif: kategori.filter(
-          (item) => item.status === "aktif"
-        ).length,
+        jumlahKategoriAktif,
         statusArsip,
         metadataArsip,
       };
@@ -248,48 +290,54 @@ export default function Arsip() {
     data,
     getStatusArsipBidang,
     getStatusArsipProject,
-    arsipByProject,
   ]);
 
   // ====================================================
-  // FILTER TAB AKTIF / SELESAI
+  // STATISTIK
   // ====================================================
 
-  const daftarTab = useMemo(() => {
-    return projects.filter((project) =>
-      tab === "selesai"
-        ? project.statusArsip === "arsip"
-        : project.statusArsip !== "arsip"
-    );
-  }, [projects, tab]);
+  const jumlahAktif = projects.filter(
+    (item) => item.statusArsip !== "arsip"
+  ).length;
+
+  const jumlahSelesai = projects.filter(
+    (item) => item.statusArsip === "arsip"
+  ).length;
 
   // ====================================================
-  // PENCARIAN DAN FILTER JENIS PROYEK
+  // FILTER STATUS, JENIS, DAN PENCARIAN
   // ====================================================
 
   const hasilFilter = useMemo(() => {
     const keyword = search.trim().toLowerCase();
 
-    return daftarTab.filter((project) => {
-      const cocokNama =
-        !keyword ||
-        `${project.NamaProyek || ""} ${
-          project.ProyekId || ""
-        }`
-          .toLowerCase()
-          .includes(keyword);
-
-      const jenisProject = String(
-        project.Jenis || ""
-      ).toLowerCase();
+    return projects.filter((project) => {
+      const cocokStatus =
+        filterStatus === "semua" ||
+        (filterStatus === "aktif" &&
+          project.statusArsip !== "arsip") ||
+        (filterStatus === "selesai" &&
+          project.statusArsip === "arsip");
 
       const cocokJenis =
-        jenis === "semua" ||
-        jenisProject.includes(jenis);
+        jenis === "semua" || project.jenisKey === jenis;
 
-      return cocokNama && cocokJenis;
+      const teksPencarian = [
+        project.NamaProyek,
+        project.ProyekId,
+        project.Jenis,
+        project.jenisLabel,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      const cocokSearch =
+        !keyword || teksPencarian.includes(keyword);
+
+      return cocokStatus && cocokJenis && cocokSearch;
     });
-  }, [daftarTab, search, jenis]);
+  }, [projects, filterStatus, jenis, search]);
 
   // ====================================================
   // PROYEK TERPILIH
@@ -298,9 +346,21 @@ export default function Arsip() {
   const selectedProject =
     projects.find(
       (project) =>
-        String(project.ProyekId) ===
-        String(selectedProjectId)
+        String(project.ProyekId) === String(selectedProjectId)
     ) || null;
+
+  // Jika proyek tidak lagi termasuk filter, lepaskan pilihan.
+  useEffect(() => {
+    if (
+      selectedProjectId &&
+      !hasilFilter.some(
+        (project) =>
+          String(project.ProyekId) === String(selectedProjectId)
+      )
+    ) {
+      setSelectedProjectId(null);
+    }
+  }, [hasilFilter, selectedProjectId]);
 
   // ====================================================
   // MODAL
@@ -323,7 +383,7 @@ export default function Arsip() {
   };
 
   // ====================================================
-  // KONFIRMASI ARSIP / BUKA KEMBALI
+  // KONFIRMASI TINDAKAN
   // ====================================================
 
   const konfirmasiAksi = () => {
@@ -331,45 +391,48 @@ export default function Arsip() {
 
     if (!project) return;
 
+    const action = modal.action;
+
     const berhasil =
-      modal.action === "arsip"
+      action === "arsip"
         ? arsipkanProject(project.ProyekId)
         : bukaKembaliProject(project.ProyekId);
 
     if (berhasil) {
-      setToast(
-        modal.action === "arsip"
-          ? "Proyek berhasil diarsipkan."
-          : "Proyek berhasil dibuka kembali."
-      );
+      setToast({
+        type: "success",
+        message:
+          action === "arsip"
+            ? "Proyek berhasil diarsipkan."
+            : "Proyek berhasil dibuka kembali.",
+      });
 
-      setTab(
-        modal.action === "arsip"
-          ? "selesai"
-          : "aktif"
+      setFilterStatus(
+        action === "arsip" ? "selesai" : "aktif"
       );
 
       setSelectedProjectId(null);
     } else {
-      setToast(
-        "Tindakan tidak dapat diproses. Periksa status proyek."
-      );
+      setToast({
+        type: "error",
+        message:
+          "Tindakan tidak dapat diproses. Periksa status proyek.",
+      });
     }
 
     tutupModal();
   };
 
   // ====================================================
-  // STATISTIK PROYEK
+  // RESET FILTER
   // ====================================================
 
-  const jumlahAktif = projects.filter(
-    (item) => item.statusArsip !== "arsip"
-  ).length;
-
-  const jumlahSelesai = projects.filter(
-    (item) => item.statusArsip === "arsip"
-  ).length;
+  const resetFilter = () => {
+    setSearch("");
+    setJenis("semua");
+    setFilterStatus("aktif");
+    setSelectedProjectId(null);
+  };
 
   // ====================================================
   // TAMPILAN
@@ -378,89 +441,39 @@ export default function Arsip() {
   return (
     <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 pb-8">
 
-      {/* HEADER */}
-      <header className="pt-1">
-        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#0875D1]">
-          <Archive size={14} />
-          Pusat Arsip GARIS
-        </div>
+      {/* HEADER + FILTER DALAM SATU CARD */}
+      <section className="relative overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm">
+        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#005A9C] via-[#0875D1] to-[#39B8EA]" />
 
-        <div className="mt-2 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-800 sm:text-2xl">
-              Arsip Proyek
-            </h1>
+        <div className="relative overflow-hidden bg-gradient-to-br from-[#075B9C] via-[#0875D1] to-[#1595D0] px-4 py-5 text-white sm:px-6 sm:py-6">
+          <div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full border-[24px] border-white/5" />
+          <div className="pointer-events-none absolute -bottom-20 right-28 h-40 w-40 rounded-full bg-white/5" />
 
-            <p className="mt-1 text-xs text-slate-500">
-              Kelola proyek aktif dan proyek yang telah diarsipkan.
-            </p>
-          </div>
-
-          <div className="flex gap-3 text-[11px] text-slate-500">
-            <span className="inline-flex items-center gap-1">
-              <FolderKanban size={13} />
-              {projects.length} proyek
+          <div className="relative flex items-start gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/15">
+              <Archive size={21} />
             </span>
 
-            <span className="inline-flex items-center gap-1 text-blue-700">
-              <Clock3 size={13} />
-              {jumlahAktif} aktif
-            </span>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-blue-100">
+                GARIS · Dokumentasi Proyek
+              </p>
 
-            <span className="inline-flex items-center gap-1 text-green-700">
-              <CheckCircle2 size={13} />
-              {jumlahSelesai} selesai
-            </span>
+              <h1 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">
+                Arsip Proyek
+              </h1>
+
+              <p className="mt-1 max-w-xl text-xs leading-relaxed text-blue-100">
+                Kelola proyek aktif dan proyek yang telah selesai atau diarsipkan.
+              </p>
+            </div>
           </div>
         </div>
-      </header>
 
-      {/* TAB, SEARCH, FILTER */}
-      <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
-        <div className="flex gap-1 rounded-lg bg-slate-100 p-1">
-          <button
-            type="button"
-            onClick={() => {
-              setTab("aktif");
-              setSelectedProjectId(null);
-            }}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-xs font-semibold transition ${
-              tab === "aktif"
-                ? "bg-white text-[#0875D1] shadow-sm"
-                : "text-slate-500 hover:text-slate-700"
-            }`}
-          >
-            <Clock3 size={14} />
-            Aktif
-            <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px]">
-              {jumlahAktif}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setTab("selesai");
-              setSelectedProjectId(null);
-            }}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-xs font-semibold transition ${
-              tab === "selesai"
-                ? "bg-white text-green-700 shadow-sm"
-                : "text-slate-500 hover:text-slate-700"
-            }`}
-          >
-            <CheckCircle2 size={14} />
-            Selesai
-            <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px]">
-              {jumlahSelesai}
-            </span>
-          </button>
-        </div>
-
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_180px]">
+        <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_220px] sm:p-5">
           <label className="relative block">
             <Search
-              size={15}
+              size={16}
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
             />
 
@@ -474,14 +487,14 @@ export default function Arsip() {
 
           <label className="relative block">
             <SlidersHorizontal
-              size={14}
+              size={15}
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
             />
 
             <select
               value={jenis}
               onChange={(event) => setJenis(event.target.value)}
-              className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-700 outline-none focus:border-[#0875D1] focus:ring-2 focus:ring-blue-100"
+              className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-700 outline-none transition focus:border-[#0875D1] focus:ring-2 focus:ring-blue-100"
             >
               <option value="semua">Semua Jenis Proyek</option>
               <option value="sutt">SUTT</option>
@@ -489,24 +502,38 @@ export default function Arsip() {
               <option value="pembangkit">Pembangkit</option>
             </select>
           </label>
-        </div>
 
-        {(search || jenis !== "semua") && (
-          <button
-            type="button"
-            onClick={() => {
-              setSearch("");
-              setJenis("semua");
-            }}
-            className="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold text-[#0875D1] hover:underline"
-          >
-            <X size={11} />
-            Reset pencarian dan filter
-          </button>
-        )}
+          {(search || jenis !== "semua") && (
+            <div className="sm:col-span-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setJenis("semua");
+                }}
+                className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#0875D1] hover:underline"
+              >
+                <X size={12} />
+                Reset pencarian dan filter jenis
+              </button>
+            </div>
+          )}
+        </div>
       </section>
 
-      {/* DAFTAR PROYEK DAN DETAIL */}
+      {/* CARD NAVIGASI PROYEK, AKTIF, SELESAI */}
+      <ArsipProgressOverview
+        total={projects.length}
+        aktif={jumlahAktif}
+        selesai={jumlahSelesai}
+        activeFilter={filterStatus}
+        onChange={(value) => {
+          setFilterStatus(value);
+          setSelectedProjectId(null);
+        }}
+      />
+
+      {/* DAFTAR DAN DETAIL */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(300px,0.85fr)_minmax(0,1.5fr)]">
         <ArsipProjectSelector
           projects={hasilFilter}
@@ -516,39 +543,62 @@ export default function Arsip() {
 
         <ArsipProjectDetail
           project={selectedProject}
-          onArchive={(project) =>
-            bukaModal("arsip", project)
-          }
-          onRestore={(project) =>
-            bukaModal("buka", project)
-          }
+          onArchive={(project) => bukaModal("arsip", project)}
+          onRestore={(project) => bukaModal("buka", project)}
         />
       </div>
 
       <p className="text-[10px] leading-relaxed text-slate-400">
-        Pengarsipan manual berlaku untuk satu proyek beserta seluruh bidang pekerjaannya. Data sumber, eviden, dan riwayat tidak dihapus. Status otomatis tetap mengikuti kriteria penyelesaian masing-masing bidang.
+        Pengarsipan manual berlaku untuk satu proyek beserta seluruh bidang pekerjaannya.
+        Data sumber, eviden, dan riwayat tetap tersimpan.
       </p>
 
-      {/* NOTIFIKASI */}
-      {toast && (
-        <div className="fixed bottom-5 right-5 z-[110] flex max-w-[calc(100%-2rem)] items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-semibold text-slate-700 shadow-xl">
-          <CheckCircle2
-            size={16}
-            className="shrink-0 text-green-600"
-          />
-
-          <span>{toast}</span>
-
-          <button
-            type="button"
-            onClick={() => setToast("")}
-            aria-label="Tutup notifikasi"
-            className="ml-1 text-slate-400 hover:text-slate-700"
+      {/* NOTIFIKASI DI ATAS */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            key="arsip-toast"
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: -18, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -12, scale: 0.98 }}
+            transition={{ duration: 0.2 }}
+            className="fixed right-4 top-4 z-[120] flex w-[calc(100%-2rem)] max-w-sm items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xl sm:right-6 sm:top-6"
           >
-            ×
-          </button>
-        </div>
-      )}
+            {toast.type === "success" ? (
+              <CheckCircle2
+                size={19}
+                className="shrink-0 text-green-600"
+              />
+            ) : (
+              <AlertCircle
+                size={19}
+                className="shrink-0 text-red-600"
+              />
+            )}
+
+            <span
+              className={`flex-1 text-xs font-semibold ${
+                toast.type === "success"
+                  ? "text-slate-700"
+                  : "text-red-700"
+              }`}
+            >
+              {toast.message}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              aria-label="Tutup notifikasi"
+              className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            >
+              <X size={15} />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* MODAL KONFIRMASI */}
       <ArsipConfirmModal

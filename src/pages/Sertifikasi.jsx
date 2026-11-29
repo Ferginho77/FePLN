@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 
 import ProjectSelector from "../components/sertifikasi/navigasi/ProjectSelector";
@@ -58,13 +57,17 @@ export default function Sertifikasi() {
     getPersilProject,
     updateStatusPersil,
     updateSertifikasiProject,
+    getStatusArsipProject,
   } = useProjectData();
+
+  // Hanya menampilkan proyek yang belum diarsipkan.
+  const activeProjects = dataDumyProyek.filter(
+    (project) => getStatusArsipProject(project.ProyekId) !== "arsip",
+  );
 
   const projectId = selectedProject?.ProyekId;
 
-  const sertifikasiData = projectId
-    ? sertifikasiByProject[projectId]
-    : null;
+  const sertifikasiData = projectId ? sertifikasiByProject[projectId] : null;
 
   const persil = projectId ? getPersilProject(projectId) : [];
 
@@ -138,9 +141,7 @@ export default function Sertifikasi() {
     updateSelectedProject((prev) => ({
       ...prev,
       tahapan: prev.tahapan.map((item) =>
-        item.id === tahapanId
-          ? { ...item, eviden: nextEviden }
-          : item,
+        item.id === tahapanId ? { ...item, eviden: nextEviden } : item,
       ),
     }));
   };
@@ -159,9 +160,7 @@ export default function Sertifikasi() {
     updateSelectedProject((prev) => ({
       ...prev,
       tahapan: prev.tahapan.map((item) =>
-        item.id === tahapanId
-          ? { ...item, ...perubahan }
-          : item,
+        item.id === tahapanId ? { ...item, ...perubahan } : item,
       ),
     }));
   };
@@ -199,7 +198,7 @@ export default function Sertifikasi() {
     return (
       <main className="mx-auto w-full max-w-[1440px] space-y-5 pb-8">
         <ProjectSelector
-          projects={dataDumyProyek}
+          projects={activeProjects}
           onSelect={handleSelectProject}
         />
       </main>
@@ -223,10 +222,7 @@ export default function Sertifikasi() {
           onChangeProject={handleChangeProject}
         />
 
-        <ProgressOverview
-          persil={persil}
-          tahapan={sertifikasiData.tahapan}
-        />
+        <ProgressOverview persil={persil} tahapan={sertifikasiData.tahapan} />
 
         <StageProgress tahapan={sertifikasiData.tahapan} />
 
@@ -251,10 +247,7 @@ export default function Sertifikasi() {
             </div>
 
             {activeTab === "persil" && (
-              <Persil
-                data={persil}
-                onChangeStatus={handleChangeStatusPersil}
-              />
+              <Persil data={persil} onChangeStatus={handleChangeStatusPersil} />
             )}
 
             {activeTab === "eviden" && (

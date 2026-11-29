@@ -54,7 +54,13 @@ export default function KompensasiRow() {
   const [pendingNavigation, setPendingNavigation] = useState(null);
 
   // Setiap proyek memiliki penyimpanan data masing-masing.
-  const { rowByProject, updateRowProject } = useProjectData();
+  const { rowByProject, updateRowProject, getStatusArsipProject } =
+    useProjectData();
+
+  // Hanya menampilkan proyek yang belum diarsipkan.
+  const activeProjects = dataDumyProyek.filter(
+    (project) => getStatusArsipProject(project.ProyekId) !== "arsip",
+  );
 
   // Data proyek ROW yang sedang aktif.
   const rowData = selectedProject
@@ -207,7 +213,7 @@ export default function KompensasiRow() {
       {/* Header daftar proyek */}
       {!selectedProject && (
         <ProjectSelector
-          projects={dataDumyProyek}
+          projects={activeProjects}
           loading={false}
           error=""
           onSelect={handleSelectProject}
