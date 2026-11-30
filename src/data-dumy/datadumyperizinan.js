@@ -1,3 +1,6 @@
+
+import { dataDumyProyek } from "./datadumyproyek";
+
 /* =========================================================
    1. DAFTAR JENIS IZIN
 ========================================================= */
@@ -38,7 +41,6 @@ export const JENIS_IZIN = [
 
 /* =========================================================
    2. DAFTAR TAHAPAN SETIAP JENIS IZIN
-   Nama dan urutan mengikuti mockup client.
 ========================================================= */
 
 export const TAHAPAN_PERIZINAN = {
@@ -109,25 +111,11 @@ export const TAHAPAN_PERIZINAN = {
    3. FUNGSI PEMBANTU TAHAPAN
 ========================================================= */
 
-/**
- * Mengambil daftar tahapan berdasarkan jenis izin.
- */
 export const getTahapanIzin = (jenisIzin) => {
   return TAHAPAN_PERIZINAN[jenisIzin] || [];
 };
 
 
-/**
- * Membuat struktur tahapan untuk satu izin.
- *
- * Setiap tahapan memiliki:
- * - id
- * - nama
- * - urutan
- * - durasi
- * - tanggal
- * - daftar eviden
- */
 export const buatTahapanIzin = (jenisIzin) => {
   const daftarTahapan = getTahapanIzin(jenisIzin);
 
@@ -144,13 +132,6 @@ export const buatTahapanIzin = (jenisIzin) => {
 };
 
 
-/**
- * Menentukan apakah sebuah tahapan wajib memiliki eviden.
- *
- * Mengikuti aturan mockup:
- * Tahapan dengan kata Verifikasi atau Penyampaian
- * tidak diwajibkan memiliki eviden.
- */
 export const butuhEvidenTahapan = (namaTahapan) => {
   if (!namaTahapan) return true;
 
@@ -163,15 +144,6 @@ export const butuhEvidenTahapan = (namaTahapan) => {
 };
 
 
-/**
- * Menghitung progres satu jenis izin.
- *
- * Rumus mengikuti mockup:
- * index tahapan aktif / (jumlah tahapan - 1) x 100.
- *
- * Tahapan pertama = 0%.
- * Tahapan terakhir = 100%.
- */
 export const hitungProgresIzin = (izin) => {
   if (!izin) return 0;
 
@@ -192,9 +164,6 @@ export const hitungProgresIzin = (izin) => {
 };
 
 
-/**
- * Menentukan apakah izin sudah mencapai tahap terakhir.
- */
 export const izinSudahSelesai = (izin) => {
   if (!izin) return false;
 
@@ -219,10 +188,9 @@ const buatItemIzin = ({
 }) => ({
   id,
   jenisIzin,
-
   status: "Aktif",
 
-  // Index tahapan yang sedang berjalan, dimulai dari 0.
+  // Index tahapan aktif dimulai dari 0.
   tahapAktif,
 
   tanggalMulai,
@@ -245,51 +213,57 @@ const buatItemIzin = ({
 
 
 /* =========================================================
-   5. DUMMY DATA PER PROYEK
+   5. KONFIGURASI DATA PERIZINAN
+   =========================================================
+   Data proyek tidak dibuat ulang di sini.
+
+   Identitas proyek:
+   - ProyekId
+   - NamaProyek
+
+   Seluruhnya mengambil dari datadumyproyek.js.
+
+   Bagian ini hanya mengatur data khusus Perizinan
+   untuk masing-masing ID proyek.
 ========================================================= */
 
-/*
- * Catatan:
- * projectId di bawah adalah ID dummy khusus data Perizinan.
- * Saat integrasi halaman, sesuaikan dengan ID proyek
- * yang digunakan oleh sumber data proyek aplikasi.
- */
-
-export const DATA_DUMMY_PERIZINAN = [
-  {
-    projectId: "sutt-bandung-selatan-cibatu",
-    projectName: "SUTT 150kV Bandung Selatan – Cibatu",
-
+const KONFIGURASI_PERIZINAN = {
+  "DUMMY-001": {
     daftarIzin: [
-      buatItemIzin({
-        id: "izin-cibatu-kkpr",
+      {
+        id: "izin-001-kkpr",
         jenisIzin: "KKPR",
         tahapAktif: 9,
         tanggalMulai: "2026-09-21",
         pic: "Tim Legal 1",
-      }),
-
-      buatItemIzin({
-        id: "izin-cibatu-penlok",
+      },
+      {
+        id: "izin-001-penlok",
         jenisIzin: "Izin Penetapan Lokasi",
         tahapAktif: 5,
         tanggalMulai: "2026-10-01",
         pic: "Tim Legal 1",
-      }),
-
-      buatItemIzin({
-        id: "izin-cibatu-lingkungan",
+      },
+      {
+        id: "izin-001-lingkungan",
         jenisIzin: "Izin Lingkungan",
-        tahapAktif: 1,
+        tahapAktif: 3,
         tanggalMulai: "2026-10-06",
         pic: "Tim Lingkungan",
-      }),
+      },
+      {
+        id: "izin-001-pbg",
+        jenisIzin: "Izin PBG",
+        tahapAktif: 2,
+        tanggalMulai: "2026-10-15",
+        pic: "Tim Teknik",
+      },
     ],
 
     riwayatUpdate: [
       {
-        id: "update-cibatu-001",
-        izinItemId: "izin-cibatu-kkpr",
+        id: "update-001-001",
+        izinItemId: "izin-001-kkpr",
         jenisIzin: "KKPR",
         tahap: "Verifikasi ATR",
         catatan: "Dokumen sedang dalam proses verifikasi ATR.",
@@ -297,91 +271,175 @@ export const DATA_DUMMY_PERIZINAN = [
         tanggal: "2026-11-26",
       },
       {
-        id: "update-cibatu-002",
-        izinItemId: "izin-cibatu-penlok",
+        id: "update-001-002",
+        izinItemId: "izin-001-penlok",
         jenisIzin: "Izin Penetapan Lokasi",
         tahap: "Konsultasi Publik",
-        catatan: "Proses konsultasi publik sedang berjalan.",
+        catatan: "Persiapan dan pelaksanaan konsultasi publik sedang berjalan.",
         author: "Tim Legal 1",
         tanggal: "2026-11-25",
       },
       {
-        id: "update-cibatu-003",
-        izinItemId: "izin-cibatu-lingkungan",
+        id: "update-001-003",
+        izinItemId: "izin-001-lingkungan",
         jenisIzin: "Izin Lingkungan",
-        tahap: "Penyusunan KA-ANDAL",
-        catatan: "Penyusunan dokumen KA-ANDAL sedang dilakukan.",
+        tahap: "Persetujuan KA-ANDAL Terbit",
+        catatan: "Persetujuan KA-ANDAL telah diterbitkan.",
         author: "Tim Lingkungan",
         tanggal: "2026-11-24",
       },
     ],
   },
 
-  {
-    projectId: "gi-150kv-ciparay",
-    projectName: "GI 150kV Ciparay",
-
+  "DUMMY-002": {
     daftarIzin: [
-      buatItemIzin({
-        id: "izin-ciparay-kkpr",
+      {
+        id: "izin-002-kkpr",
         jenisIzin: "KKPR",
         tahapAktif: 10,
         tanggalMulai: "2026-07-13",
         pic: "Tim Legal 2",
-      }),
-
-      buatItemIzin({
-        id: "izin-ciparay-pbg",
-        jenisIzin: "Izin PBG",
-        tahapAktif: 6,
-        tanggalMulai: "2026-07-23",
+      },
+      {
+        id: "izin-002-penlok",
+        jenisIzin: "Izin Penetapan Lokasi",
+        tahapAktif: 7,
+        tanggalMulai: "2026-08-05",
         pic: "Tim Legal 2",
-      }),
+      },
+      {
+        id: "izin-002-lingkungan",
+        jenisIzin: "Izin Lingkungan",
+        tahapAktif: 4,
+        tanggalMulai: "2026-09-12",
+        pic: "Tim Lingkungan",
+      },
+      {
+        id: "izin-002-ppkh",
+        jenisIzin: "Izin PPKH",
+        tahapAktif: 2,
+        tanggalMulai: "2026-10-03",
+        pic: "Tim Kehutanan",
+      },
     ],
 
     riwayatUpdate: [
       {
-        id: "update-ciparay-001",
-        izinItemId: "izin-ciparay-kkpr",
+        id: "update-002-001",
+        izinItemId: "izin-002-kkpr",
         jenisIzin: "KKPR",
         tahap: "KKPR Terbit",
-        catatan: "Dokumen KKPR telah terbit.",
+        catatan: "Dokumen KKPR telah mencapai tahap penerbitan.",
         author: "Tim Legal 2",
         tanggal: "2026-11-20",
       },
       {
-        id: "update-ciparay-002",
-        izinItemId: "izin-ciparay-pbg",
-        jenisIzin: "Izin PBG",
-        tahap: "PBG Terbit",
-        catatan: "Dokumen PBG telah terbit.",
+        id: "update-002-002",
+        izinItemId: "izin-002-penlok",
+        jenisIzin: "Izin Penetapan Lokasi",
+        tahap: "Daftar Nominatif Sementara",
+        catatan: "Penyusunan daftar nominatif sementara sedang berlangsung.",
         author: "Tim Legal 2",
-        tanggal: "2026-11-18",
+        tanggal: "2026-11-22",
+      },
+      {
+        id: "update-002-003",
+        izinItemId: "izin-002-lingkungan",
+        jenisIzin: "Izin Lingkungan",
+        tahap: "Penyusunan Dokumen ANDAL, RKL-RPL",
+        catatan: "Penyusunan dokumen lingkungan sedang berjalan.",
+        author: "Tim Lingkungan",
+        tanggal: "2026-11-25",
+      },
+      {
+        id: "update-002-004",
+        izinItemId: "izin-002-ppkh",
+        jenisIzin: "Izin PPKH",
+        tahap: "Rekomendasi Gubernur atas Pertimbangan Teknis Kehutanan",
+        catatan: "Proses pengajuan rekomendasi sedang berjalan.",
+        author: "Tim Kehutanan",
+        tanggal: "2026-11-27",
       },
     ],
   },
 
-  {
-    projectId: "sutt-tasikmalaya-garut",
-    projectName: "SUTT 275kV Tasikmalaya – Garut",
-
+  "DUMMY-003": {
     daftarIzin: [
-      buatItemIzin({
-        id: "izin-tasikmalaya-kkpr",
+      {
+        id: "izin-003-kkpr",
         jenisIzin: "KKPR",
+        tahapAktif: 3,
+        tanggalMulai: "2026-10-20",
+        pic: "Tim Legal 3",
+      },
+      {
+        id: "izin-003-lingkungan",
+        jenisIzin: "Izin Lingkungan",
+        tahapAktif: 1,
+        tanggalMulai: "2026-10-25",
+        pic: "Tim Lingkungan",
+      },
+      {
+        id: "izin-003-pbg",
+        jenisIzin: "Izin PBG",
         tahapAktif: 0,
-        tanggalMulai: "2026-10-31",
-        pic: "Tim Legal 1",
-      }),
+        tanggalMulai: "2026-11-01",
+        pic: "Tim Teknik",
+      },
     ],
 
-    riwayatUpdate: [],
+    riwayatUpdate: [
+      {
+        id: "update-003-001",
+        izinItemId: "izin-003-kkpr",
+        jenisIzin: "KKPR",
+        tahap: "Bayar SPS",
+        catatan: "Pembayaran SPS sedang dipersiapkan.",
+        author: "Tim Legal 3",
+        tanggal: "2026-11-24",
+      },
+      {
+        id: "update-003-002",
+        izinItemId: "izin-003-lingkungan",
+        jenisIzin: "Izin Lingkungan",
+        tahap: "Penyusunan KA-ANDAL",
+        catatan: "Penyusunan dokumen KA-ANDAL telah dimulai.",
+        author: "Tim Lingkungan",
+        tanggal: "2026-11-26",
+      },
+    ],
   },
-];
+};
 
 
 /* =========================================================
-   6. FUNGSI PENCARIAN DATA
+   6. PEMBENTUK DATA BERDASARKAN SUMBER PROYEK UTAMA
+========================================================= */
+
+export const DATA_DUMMY_PERIZINAN = dataDumyProyek.map((proyek) => {
+  const konfigurasi =
+    KONFIGURASI_PERIZINAN[proyek.ProyekId] || {
+      daftarIzin: [],
+      riwayatUpdate: [],
+    };
+
+  return {
+    // Identitas proyek selalu mengikuti sumber utama.
+    projectId: proyek.ProyekId,
+    projectName: proyek.NamaProyek,
+
+    // Data khusus bidang Perizinan.
+    daftarIzin: konfigurasi.daftarIzin.map((izin) =>
+      buatItemIzin(izin)
+    ),
+
+    riwayatUpdate: konfigurasi.riwayatUpdate || [],
+  };
+});
+
+
+/* =========================================================
+   7. FUNGSI PENCARIAN DATA
 ========================================================= */
 
 /**
@@ -438,7 +496,7 @@ export const hitungJumlahIzinSelesai = (projectId) => {
 
 
 /* =========================================================
-   7. DEFAULT EXPORT
+   8. DEFAULT EXPORT
 ========================================================= */
 
 export default DATA_DUMMY_PERIZINAN;
