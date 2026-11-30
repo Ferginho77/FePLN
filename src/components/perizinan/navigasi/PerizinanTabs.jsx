@@ -39,7 +39,7 @@ export default function PerizinanTabs({
               role="tab"
               aria-selected={isActive}
               onClick={() => onChangeTab?.(tab.id)}
-              className={`group flex shrink-0 items-center gap-2 border-b-2 px-3 py-3.5 text-xs font-medium transition-colors sm:px-4 sm:text-sm ${
+              className={`group flex shrink-0 items-center gap-2 border-b-2 px-3 py-3.5 text-xs font-medium transition-colors duration-200 ease-out sm:px-4 sm:text-sm ${
                 isActive
                   ? "border-[#0088B8] text-[#006A91]"
                   : "border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900"

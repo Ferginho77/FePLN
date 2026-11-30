@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import {
   FileCheck2,
-  CheckCircle2,
   Users,
   Save,
   Info,
@@ -57,11 +56,8 @@ export default function EditPerizinan({
       (izin) => izin.status === "Aktif"
     );
 
-    setJenisTerpilih(
-      aktif.map((izin) => izin.jenisIzin)
-    );
+    setJenisTerpilih(aktif.map((izin) => izin.jenisIzin));
 
-    // Ambil PIC yang sudah tersimpan sebagai nilai awal bersama.
     const picTersimpan =
       aktif.find((izin) => izin.pic?.trim())?.pic ||
       daftarIzin.find((izin) => izin.pic?.trim())?.pic ||
@@ -79,10 +75,7 @@ export default function EditPerizinan({
   };
 
   const handleSimpan = () => {
-    const tanggalUpdate = new Date()
-      .toISOString()
-      .slice(0, 10);
-
+    const tanggalUpdate = new Date().toISOString().slice(0, 10);
     const daftarBerikutnya = [...daftarIzin];
 
     JENIS_IZIN.forEach((jenis) => {
@@ -98,12 +91,7 @@ export default function EditPerizinan({
 
         daftarBerikutnya[indexLama] = {
           ...izinLama,
-          status: dipilih
-            ? "Aktif"
-            : "Tidak Diperlukan",
-
-          // Semua izin aktif memakai satu PIC bersama.
-          // Izin yang dinonaktifkan tetap menyimpan PIC lamanya.
+          status: dipilih ? "Aktif" : "Tidak Diperlukan",
           pic: dipilih ? pic.trim() : izinLama.pic || "",
           updatedAt: tanggalUpdate,
         };
@@ -122,162 +110,69 @@ export default function EditPerizinan({
     tampilkanNotifikasi("simpan");
   };
 
-  const jumlahAktif = jenisTerpilih.length;
-
-  const jumlahSelesai = daftarIzin.filter((izin) => {
-    if (
-      izin.status !== "Aktif" ||
-      !jenisTerpilih.includes(izin.jenisIzin)
-    ) {
-      return false;
-    }
-
-    const totalTahapan = izin.tahapan?.length || 0;
-
-    return (
-      totalTahapan > 0 &&
-      Number(izin.tahapAktif || 0) >= totalTahapan - 1
-    );
-  }).length;
-
   return (
-    <div className="space-y-5">
-      {/* RINGKASAN */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div className="flex flex-col gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-[#0088B8]">
-              <FileCheck2 size={21} />
-            </div>
-
-            <div>
-              <h3 className="font-semibold text-slate-800">
-                Pengaturan Jenis Izin
-              </h3>
-              <p className="mt-1 text-xs text-slate-500">
-                Tentukan izin yang diperlukan dalam proyek.
-              </p>
-            </div>
+    <div className="space-y-4">
+      {/* PILIHAN JENIS IZIN */}
+      <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+        <div className="flex items-start gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#0875D1]">
+            <FileCheck2 size={18} />
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:min-w-[230px]">
-            <div className="rounded-lg bg-sky-50 px-4 py-3">
-              <p className="text-xs text-sky-700">
-                Jenis Izin Aktif
-              </p>
-              <p className="mt-1 text-2xl font-bold text-sky-800">
-                {jumlahAktif}
-              </p>
-            </div>
-
-            <div className="rounded-lg bg-emerald-50 px-4 py-3">
-              <p className="text-xs text-emerald-700">
-                Izin Selesai
-              </p>
-              <p className="mt-1 text-2xl font-bold text-emerald-800">
-                {jumlahSelesai}
-              </p>
-            </div>
+          <div>
+            <h3 className="text-sm font-semibold text-slate-800">
+              Jenis Izin yang Diperlukan
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">
+              Pilih satu atau beberapa jenis izin yang diperlukan dalam proyek.
+            </p>
           </div>
         </div>
 
-        <div className="flex items-start gap-3 bg-sky-50/70 px-5 py-3.5">
-          <Info size={17} className="mt-0.5 shrink-0 text-sky-600" />
-          <p className="text-xs leading-relaxed text-sky-800">
-            Pilih jenis izin yang diperlukan. Target dokumen
-            mengikuti jumlah izin aktif. Tanggal dan durasi
-            pekerjaan diatur melalui menu Timeline.
-          </p>
-        </div>
-      </section>
-
-      {/* CHECKLIST */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div className="border-b border-slate-100 px-5 py-4">
-          <h3 className="font-semibold text-slate-800">
-            Daftar Jenis Izin
-          </h3>
-          <p className="mt-1 text-xs text-slate-500">
-            Centang jenis izin yang dibutuhkan oleh proyek.
-          </p>
-        </div>
-
-        <div className="divide-y divide-slate-100">
+        <div className="mt-4 flex flex-wrap gap-2">
           {JENIS_IZIN.map((jenis) => {
             const aktif = jenisTerpilih.includes(jenis.nama);
-
-            const izinLama = daftarIzin.find(
-              (izin) => izin.jenisIzin === jenis.nama
-            );
-
-            const punyaData =
-              izinLama &&
-              (
-                Number(izinLama.tahapAktif || 0) > 0 ||
-                (izinLama.tahapan || []).some(
-                  (tahap) => (tahap.eviden || []).length > 0
-                ) ||
-                (izinLama.riwayatUpdate || []).length > 0
-              );
 
             return (
               <label
                 key={jenis.id}
-                className={`flex cursor-pointer items-start gap-3 px-5 py-4 transition ${
-                  aktif ? "bg-sky-50/40" : "bg-white"
+                className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 transition-all duration-200 ${
+                  aktif
+                    ? "border-[#0875D1] bg-blue-50 text-blue-800"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-slate-50"
                 }`}
               >
                 <input
                   type="checkbox"
                   checked={aktif}
                   onChange={() => handleToggleJenis(jenis.nama)}
-                  className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 accent-[#0088B8]"
+                  className="h-3.5 w-3.5 cursor-pointer rounded border-slate-300 accent-[#0875D1]"
                 />
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-slate-800">
-                      {jenis.nama}
-                    </span>
-
-                    {aktif && (
-                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                        Aktif
-                      </span>
-                    )}
-
-                    {!aktif && punyaData && (
-                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
-                        Data tersimpan
-                      </span>
-                    )}
-                  </div>
-
-                  <p className="mt-1 text-xs text-slate-500">
-                    {jenis.deskripsi}
-                  </p>
-
-                  <p className="mt-1.5 text-[11px] text-slate-400">
-                    {jenis.jumlahTahapan} tahapan proses
-                  </p>
-                </div>
-
-                {aktif && (
-                  <CheckCircle2
-                    size={19}
-                    className="shrink-0 text-emerald-600"
-                  />
-                )}
+                <span className="text-xs font-semibold">
+                  {jenis.nama}
+                </span>
               </label>
             );
           })}
         </div>
+
+        <div className="mt-4 flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2.5">
+          <Info
+            size={14}
+            className="mt-0.5 shrink-0 text-slate-400"
+          />
+          <p className="text-[10px] leading-relaxed text-slate-500">
+            Menonaktifkan jenis izin tidak menghapus eviden maupun riwayat
+            yang sudah tersimpan. Jenis izin dapat diaktifkan kembali.
+          </p>
+        </div>
       </section>
 
-      {/* SATU FORM PIC UNTUK SEMUA IZIN */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <div className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-50 text-sky-700">
+      {/* SATU INPUT PIC */}
+      <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
             <Users size={18} />
           </div>
 
@@ -286,7 +181,7 @@ export default function EditPerizinan({
               PIC / Tim Legal
             </h3>
             <p className="mt-0.5 text-xs text-slate-500">
-              Satu penanggung jawab untuk seluruh jenis izin aktif.
+              Penanggung jawab untuk jenis izin yang dipilih.
             </p>
           </div>
         </div>
@@ -305,30 +200,25 @@ export default function EditPerizinan({
             value={pic}
             onChange={(event) => setPic(event.target.value)}
             placeholder="Contoh: Tim Legal 1"
-            className="w-full max-w-xl rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:max-w-xl"
           />
-
-          <p className="mt-2 text-[11px] text-slate-400">
-            PIC ini akan diterapkan ke {jumlahAktif} jenis izin aktif
-            setelah perubahan disimpan.
-          </p>
         </div>
       </section>
 
       {/* INFORMASI TIMELINE */}
-      <section className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-4">
+      <section className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5">
         <ShieldCheck
-          size={19}
+          size={17}
           className="mt-0.5 shrink-0 text-slate-500"
         />
 
         <div>
-          <p className="text-sm font-semibold text-slate-700">
-            Pengaturan Timeline
+          <p className="text-xs font-semibold text-slate-700">
+            Pengaturan Jadwal
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-slate-500">
-            Tanggal mulai, durasi tahapan, anggaran rencana,
-            dan realisasi dikelola pada menu Timeline.
+          <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+            Tanggal mulai, durasi tahapan, anggaran rencana, dan realisasi
+            diatur melalui menu Timeline.
           </p>
         </div>
       </section>
@@ -336,15 +226,15 @@ export default function EditPerizinan({
       {/* SIMPAN */}
       <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-slate-500">
-          {jumlahAktif} dari {JENIS_IZIN.length} jenis izin dipilih.
+          {jenisTerpilih.length} dari {JENIS_IZIN.length} jenis izin dipilih.
         </p>
 
         <button
           type="button"
           onClick={handleSimpan}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0088B8] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#006F98]"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0875D1] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
         >
-          <Save size={16} />
+          <Save size={15} />
           Simpan Perubahan
         </button>
       </div>

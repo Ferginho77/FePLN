@@ -1,10 +1,14 @@
-import { useState } from "react";
-import { FileCheck2, CheckCircle2, FolderOpen } from "lucide-react";
+
+import { useMemo, useState } from "react";
+import {
+  FileCheck2,
+  CheckCircle2,
+  FolderOpen,
+  CircleDot,
+} from "lucide-react";
 
 import ProjectSelector from "../components/perizinan/navigasi/ProjectSelector";
 import PerizinanTabs from "../components/perizinan/navigasi/PerizinanTabs";
-
-// ProjectOverview menggunakan komponen yang sama dengan Pengadaan Tanah.
 import ProjectOverview from "../components/pengadaan-tanah/navigasi/ProjectOverview";
 
 import EvidenPerizinan from "../components/perizinan/EvidenPerizinan";
@@ -21,26 +25,28 @@ import {
   hitungIzinSelesai,
 } from "../components/perizinan/PerizinanUtils";
 
+import { hitungProgresIzin } from "../data-dumy/datadumyperizinan";
+
 const TAB_INFORMATION = {
   eviden: {
     title: "Dokumen dan Eviden Perizinan",
     description:
-      "Kelola dokumen pendukung berdasarkan tahapan dari setiap jenis izin yang aktif pada proyek.",
+      "Kelola dokumen pendukung berdasarkan tahapan jenis izin yang dipilih.",
   },
   update: {
     title: "Update Mingguan Perizinan",
     description:
-      "Catat perkembangan setiap jenis izin dan lihat riwayat pembaruan pekerjaan.",
+      "Catat perkembangan pekerjaan dan pantau riwayat pembaruan perizinan.",
   },
   timeline: {
     title: "Timeline Perizinan",
     description:
-      "Pantau jadwal, durasi, anggaran rencana, dan realisasi setiap jenis izin.",
+      "Pantau jadwal, durasi, anggaran rencana, dan realisasi setiap tahapan.",
   },
   edit: {
     title: "Pengaturan Perizinan",
     description:
-      "Atur jenis izin yang diperlukan, penanggung jawab, dan jadwal setiap jenis izin.",
+      "Atur jenis izin yang diperlukan dan penanggung jawab pekerjaan.",
   },
 };
 
@@ -49,29 +55,34 @@ const DATA_PERIZINAN_KOSONG = {
   riwayatUpdate: [],
 };
 
+const PILIHAN_SEMUA = "semua";
+
 export default function Perizinan() {
   const [selectedProject, setSelectedProject] = useState(null);
   const [activeTab, setActiveTab] = useState("eviden");
-  const [selectedTimelineIzinId, setSelectedTimelineIzinId] = useState("");
+  const [selectedIzinId, setSelectedIzinId] = useState(PILIHAN_SEMUA);
 
-  // Data Perizinan disimpan berdasarkan ID proyek.
-  const [perizinanByProject, setPerizinanByProject] = useState(() => {
-    return Object.fromEntries(
+  // Penanda perubahan Timeline yang belum disimpan.
+  const [timelineDirty, setTimelineDirty] = useState(false);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState(null);
+
+  const [perizinanByProject, setPerizinanByProject] = useState(() =>
+    Object.fromEntries(
       DATA_DUMMY_PERIZINAN.map((item) => [
         item.projectId,
         {
           daftarIzin: item.daftarIzin,
           riwayatUpdate: item.riwayatUpdate,
         },
-      ]),
-    );
-  });
+      ])
+    )
+  );
 
   const { getStatusArsipProject } = useProjectData();
 
-  // Proyek yang sudah masuk arsip tidak ditampilkan.
   const activeProjects = dataDumyProyek.filter(
-    (project) => getStatusArsipProject(project.ProyekId) !== "arsip",
+    (project) => getStatusArsipProject(project.ProyekId) !== "arsip"
   );
 
   const projectId = selectedProject?.ProyekId;
@@ -83,21 +94,36 @@ export default function Perizinan() {
   const daftarIzin = projectData.daftarIzin || [];
   const riwayatUpdate = projectData.riwayatUpdate || [];
 
-  const izinAktif = daftarIzin.filter(
-    (izin) => izin.status === "Aktif",
+  const izinAktif = useMemo(
+    () => daftarIzin.filter((izin) => izin.status === "Aktif"),
+    [daftarIzin]
   );
 
-  const progresPerizinan = hitungProgresKeseluruhan(izinAktif);
+  const izinTerpilih =
+    izinAktif.find((izin) => izin.id === selectedIzinId) || null;
+
+  const modeSemuaIzin =
+    selectedIzinId === PILIHAN_SEMUA || !izinTerpilih;
+
+  const progresKeseluruhan = hitungProgresKeseluruhan(izinAktif);
   const jumlahIzinSelesai = hitungIzinSelesai(izinAktif);
 
-  const selectedTimelineIzin =
-    izinAktif.find((izin) => izin.id === selectedTimelineIzinId) ||
-    izinAktif[0] ||
-    null;
+  const progresDitampilkan = modeSemuaIzin
+    ? progresKeseluruhan
+    : hitungProgresIzin(izinTerpilih);
 
   const currentTab = TAB_INFORMATION[activeTab];
 
-  // Memperbarui data proyek yang sedang dibuka.
+  const totalEviden = izinAktif.reduce(
+    (total, izin) =>
+      total +
+      (izin.tahapan || []).reduce(
+        (jumlah, tahap) => jumlah + (tahap.eviden?.length || 0),
+        0
+      ),
+    0
+  );
+
   const updateSelectedProjectData = (updater) => {
     if (!projectId) return;
 
@@ -112,53 +138,87 @@ export default function Perizinan() {
     });
   };
 
-  // Memilih proyek dan masuk ke halaman detail.
+  const jalankanNavigasi = (navigation) => {
+    if (!navigation) return;
+
+    if (navigation.type === "tab") {
+      setActiveTab(navigation.value);
+    }
+
+    if (navigation.type === "izin") {
+      setSelectedIzinId(navigation.value);
+    }
+
+    if (navigation.type === "project") {
+      setSelectedProject(null);
+      setActiveTab("eviden");
+      setSelectedIzinId(PILIHAN_SEMUA);
+    }
+
+    // Draft Timeline akan dibuang ketika komponen dilepas.
+    setTimelineDirty(false);
+    setPendingNavigation(null);
+    setShowLeaveConfirm(false);
+  };
+
+  const mintaNavigasi = (navigation) => {
+    if (!timelineDirty) {
+      jalankanNavigasi(navigation);
+      return;
+    }
+
+    setPendingNavigation(navigation);
+    setShowLeaveConfirm(true);
+  };
+
+  const handleChangeTab = (nextTab) => {
+    if (nextTab === activeTab) return;
+
+    mintaNavigasi({
+      type: "tab",
+      value: nextTab,
+    });
+  };
+
   const handleSelectProject = (project) => {
     setSelectedProject(project);
     setActiveTab("eviden");
-    setSelectedTimelineIzinId("");
+    setSelectedIzinId(PILIHAN_SEMUA);
+    setTimelineDirty(false);
   };
 
-  // Kembali ke daftar proyek.
   const handleChangeProject = () => {
-    setSelectedProject(null);
-    setActiveTab("eviden");
-    setSelectedTimelineIzinId("");
+    mintaNavigasi({ type: "project" });
   };
 
-  // Perubahan satu jenis izin.
   const handleChangeIzin = (nextIzin) => {
     updateSelectedProjectData((prev) => ({
       ...prev,
       daftarIzin: prev.daftarIzin.map((izin) =>
-        izin.id === nextIzin.id ? nextIzin : izin,
+        izin.id === nextIzin.id ? nextIzin : izin
       ),
     }));
   };
 
-  // Perubahan seluruh daftar izin dari menu Edit.
   const handleChangeDaftarIzin = (nextDaftarIzin) => {
     updateSelectedProjectData((prev) => ({
       ...prev,
       daftarIzin: nextDaftarIzin,
     }));
 
-    setSelectedTimelineIzinId((currentId) => {
-      const masihAda = nextDaftarIzin.some(
-        (izin) =>
-          izin.id === currentId && izin.status === "Aktif",
+    setSelectedIzinId((currentId) => {
+      if (currentId === PILIHAN_SEMUA) return currentId;
+
+      const masihAktif = nextDaftarIzin.some(
+        (izin) => izin.id === currentId && izin.status === "Aktif"
       );
 
-      if (masihAda) return currentId;
+      if (masihAktif) return currentId;
 
-      return (
-        nextDaftarIzin.find((izin) => izin.status === "Aktif")?.id ||
-        ""
-      );
+      return PILIHAN_SEMUA;
     });
   };
 
-  // Perubahan riwayat Update Mingguan.
   const handleChangeRiwayat = (nextRiwayat) => {
     updateSelectedProjectData((prev) => ({
       ...prev,
@@ -166,9 +226,44 @@ export default function Perizinan() {
     }));
   };
 
+  const pilihIzin = (id) => {
+    if (id === selectedIzinId) return;
+
+    mintaNavigasi({
+      type: "izin",
+      value: id,
+    });
+  };
+
+  const handleCancelLeave = () => {
+    setShowLeaveConfirm(false);
+    setPendingNavigation(null);
+  };
+
+  const handleConfirmLeave = () => {
+    jalankanNavigasi(pendingNavigation);
+  };
+
   return (
     <main className="mx-auto w-full max-w-[1440px] space-y-5 pb-8">
-      {/* HALAMAN DAFTAR PROYEK */}
+      <style>{`
+        @keyframes perizinanTabEnter {
+          from { opacity: 0; transform: translateY(7px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes perizinanDialogIn {
+          from { opacity: 0; transform: translateY(8px) scale(0.985); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .perizinan-tab-enter,
+          .perizinan-dialog-panel {
+            animation: none !important;
+          }
+        }
+      `}</style>
       {!selectedProject && (
         <ProjectSelector
           projects={activeProjects}
@@ -178,93 +273,157 @@ export default function Perizinan() {
         />
       )}
 
-      {/* HALAMAN DETAIL PROYEK */}
       {selectedProject && (
         <section className="space-y-5">
-          {/* Identitas proyek dan tombol kembali */}
           <ProjectOverview
             project={selectedProject}
             onChangeProject={handleChangeProject}
           />
 
-          {/* Ringkasan progres Perizinan */}
-          <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#0875D1]">
-                  <FileCheck2 size={20} />
+          {/* CARD PROGRES DAN PILIHAN IZIN GLOBAL */}
+          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="p-4 sm:p-5">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#0875D1]">
+                    <FileCheck2 size={20} />
+                  </div>
+
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#0875D1]">
+                      Monitoring Perizinan
+                    </p>
+
+                    <h2 className="mt-1 text-sm font-bold text-slate-800 sm:text-base">
+                      {modeSemuaIzin
+                        ? "Progres Keseluruhan"
+                        : `Progres ${izinTerpilih.jenisIzin}`}
+                    </h2>
+
+                    <p className="mt-1 text-xs text-slate-500">
+                      {modeSemuaIzin
+                        ? "Rata-rata progres dari seluruh jenis izin aktif."
+                        : "Progres berdasarkan tahapan izin yang dipilih."}
+                    </p>
+                  </div>
                 </div>
 
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#0875D1]">
-                    Monitoring Perizinan
-                  </p>
+                <div className="grid grid-cols-3 gap-4 sm:gap-7">
+                  <div>
+                    <p className="text-[10px] text-slate-400">
+                      Izin Aktif
+                    </p>
+                    <p className="mt-1 text-lg font-bold tabular-nums text-slate-800">
+                      {modeSemuaIzin ? izinAktif.length : 1}
+                    </p>
+                  </div>
 
-                  <h2 className="mt-1 text-sm font-bold text-slate-800 sm:text-base">
-                    Progres Keseluruhan
-                  </h2>
+                  <div>
+                    <p className="text-[10px] text-slate-400">
+                      Izin Selesai
+                    </p>
+                    <p className="mt-1 flex items-center gap-1.5 text-lg font-bold tabular-nums text-emerald-600">
+                      <CheckCircle2 size={15} />
+                      {modeSemuaIzin
+                        ? jumlahIzinSelesai
+                        : progresDitampilkan === 100
+                          ? 1
+                          : 0}
+                    </p>
+                  </div>
 
-                  <p className="mt-1 text-xs text-slate-500">
-                    Berdasarkan seluruh jenis izin yang berstatus aktif.
-                  </p>
+                  <div>
+                    <p className="text-[10px] text-slate-400">
+                      Progres
+                    </p>
+                    <p className="mt-1 text-lg font-bold tabular-nums text-[#0875D1]">
+                      {progresDitampilkan}%
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-5 sm:gap-7">
-                <div>
-                  <p className="text-[10px] text-slate-400">
-                    Izin Aktif
-                  </p>
-                  <p className="mt-1 text-lg font-bold tabular-nums text-slate-800">
-                    {izinAktif.length}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-[10px] text-slate-400">
-                    Izin Selesai
-                  </p>
-                  <p className="mt-1 flex items-center gap-1.5 text-lg font-bold tabular-nums text-emerald-600">
-                    <CheckCircle2 size={16} />
-                    {jumlahIzinSelesai}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-[10px] text-slate-400">
-                    Progres
-                  </p>
-                  <p className="mt-1 text-lg font-bold tabular-nums text-[#0875D1]">
-                    {progresPerizinan}%
-                  </p>
-                </div>
+              {/* PROGRESS BAR */}
+              <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#0875D1] to-[#20A4E8] transition-[width] duration-700 ease-out"
+                  style={{ width: `${progresDitampilkan}%` }}
+                />
               </div>
-            </div>
 
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-[#0875D1] transition-all duration-300"
-                style={{ width: `${progresPerizinan}%` }}
-              />
+              {/* PILIHAN IZIN GLOBAL */}
+              <div className="mt-5 border-t border-slate-100 pt-4">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-slate-700">
+                    Pilih Jenis Izin
+                  </p>
+                  <span className="text-[10px] text-slate-400">
+                    Pilihan berlaku untuk seluruh menu
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => pilihIzin(PILIHAN_SEMUA)}
+                    className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-all duration-200 ${
+                      modeSemuaIzin
+                        ? "border-[#0875D1] bg-[#0875D1] text-white shadow-sm"
+                        : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-blue-50"
+                    }`}
+                  >
+                    Semua Izin
+                  </button>
+
+                  {izinAktif.map((izin) => {
+                    const aktif = selectedIzinId === izin.id;
+                    const progres = hitungProgresIzin(izin);
+
+                    return (
+                      <button
+                        key={izin.id}
+                        type="button"
+                        onClick={() => pilihIzin(izin.id)}
+                        className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-all duration-200 ${
+                          aktif
+                            ? "border-[#0875D1] bg-[#0875D1] text-white shadow-sm"
+                            : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-blue-50"
+                        }`}
+                      >
+                        {progres === 100 ? (
+                          <CheckCircle2 size={13} />
+                        ) : (
+                          <CircleDot size={13} />
+                        )}
+                        {izin.jenisIzin}
+                        <span
+                          className={`text-[10px] ${
+                            aktif ? "text-blue-100" : "text-slate-400"
+                          }`}
+                        >
+                          {progres}%
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {!izinAktif.length && (
+                  <p className="mt-2 text-xs text-slate-400">
+                    Belum ada izin aktif. Tambahkan jenis izin melalui menu Edit.
+                  </p>
+                )}
+              </div>
             </div>
           </section>
 
-          {/* Workspace dan navigasi */}
+          {/* NAVIGASI */}
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
             <PerizinanTabs
               activeTab={activeTab}
-              onChangeTab={setActiveTab}
+              onChangeTab={handleChangeTab}
               counts={{
-                eviden: izinAktif.reduce(
-                  (total, izin) =>
-                    total +
-                    (izin.tahapan || []).reduce(
-                      (jumlah, tahap) =>
-                        jumlah + (tahap.eviden?.length || 0),
-                      0,
-                    ),
-                  0,
-                ),
+                eviden: totalEviden,
                 update: riwayatUpdate.length,
               }}
             />
@@ -280,91 +439,140 @@ export default function Perizinan() {
                 </p>
               </div>
 
-              {/* TAB EVIDEN */}
-              {activeTab === "eviden" && (
-                <EvidenPerizinan
-                  daftarIzin={daftarIzin}
-                  onChangeIzin={handleChangeIzin}
-                />
-              )}
-
-              {/* TAB UPDATE MINGGUAN */}
-              {activeTab === "update" && (
-                <UpdateMingguan
-                  daftarIzin={daftarIzin}
-                  riwayat={riwayatUpdate}
-                  onChangeRiwayat={handleChangeRiwayat}
-                  onChangeIzin={handleChangeIzin}
-                />
-              )}
-
-              {/* TAB TIMELINE */}
-              {activeTab === "timeline" && (
-                <div className="space-y-4">
-                  {izinAktif.length > 0 ? (
-                    <>
-                      <div className="max-w-md">
-                        <label
-                          htmlFor="pilih-izin-timeline"
-                          className="mb-1.5 block text-xs font-semibold text-slate-600"
-                        >
-                          Pilih Jenis Izin
-                        </label>
-
-                        <select
-                          id="pilih-izin-timeline"
-                          value={selectedTimelineIzin?.id || ""}
-                          onChange={(event) =>
-                            setSelectedTimelineIzinId(event.target.value)
-                          }
-                          className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-[#0875D1] focus:ring-2 focus:ring-[#0875D1]/10"
-                        >
-                          {izinAktif.map((izin) => (
-                            <option key={izin.id} value={izin.id}>
-                              {izin.jenisIzin}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      {selectedTimelineIzin && (
-                        <Timeline
-                          izin={selectedTimelineIzin}
-                          onChangeIzin={handleChangeIzin}
-                        />
-                      )}
-                    </>
+              <div
+                key={activeTab}
+                className="perizinan-tab-enter"
+                style={{
+                  animation: "perizinanTabEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both",
+                }}
+              >
+                {activeTab === "eviden" && (
+                  izinTerpilih ? (
+                    <EvidenPerizinan
+                      izin={izinTerpilih}
+                      onChangeIzin={handleChangeIzin}
+                    />
                   ) : (
-                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 px-4 py-12 text-center">
-                      <FolderOpen
-                        size={28}
-                        className="mb-2 text-slate-400"
-                      />
+                    <PilihSatuIzin />
+                  )
+                )}
 
-                      <p className="text-sm font-semibold text-slate-700">
-                        Belum ada jenis izin aktif
-                      </p>
+                {activeTab === "update" && (
+                  izinTerpilih ? (
+                    <UpdateMingguan
+                      izin={izinTerpilih}
+                      riwayat={riwayatUpdate}
+                      onChangeRiwayat={handleChangeRiwayat}
+                      onChangeIzin={handleChangeIzin}
+                    />
+                  ) : (
+                    <PilihSatuIzin />
+                  )
+                )}
 
-                      <p className="mt-1 max-w-sm text-xs text-slate-500">
-                        Aktifkan jenis izin terlebih dahulu melalui menu Edit
-                        untuk mengelola timeline.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
+                {activeTab === "timeline" && (
+                  izinTerpilih ? (
+                    <Timeline
+                      key={izinTerpilih.id}
+                      izin={izinTerpilih}
+                      onChangeIzin={handleChangeIzin}
+                      onDirtyChange={setTimelineDirty}
+                    />
+                  ) : (
+                    <PilihSatuIzin />
+                  )
+                )}
 
-              {/* TAB EDIT */}
-              {activeTab === "edit" && (
-                <EditPerizinan
-                  daftarIzin={daftarIzin}
-                  onChange={handleChangeDaftarIzin}
-                />
-              )}
+                {activeTab === "edit" && (
+                  <EditPerizinan
+                    daftarIzin={daftarIzin}
+                    onChange={handleChangeDaftarIzin}
+                  />
+                )}
+              </div>
             </div>
           </div>
         </section>
       )}
+
+      {/* KONFIRMASI KELUAR DARI TIMELINE YANG BELUM DISIMPAN */}
+      {showLeaveConfirm && (
+        <div
+          className="fixed inset-0 z-[11000] flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-[8px]"
+          style={{ backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              handleCancelLeave();
+            }
+          }}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="konfirmasi-keluar-timeline-title"
+            aria-describedby="konfirmasi-keluar-timeline-description"
+            className="perizinan-dialog-panel w-full max-w-md rounded-2xl bg-white p-5 shadow-xl"
+            style={{ animation: "perizinanDialogIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both" }}
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+                <FolderOpen size={20} />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <h3
+                  id="konfirmasi-keluar-timeline-title"
+                  className="text-sm font-semibold text-slate-800"
+                >
+                  Perubahan Timeline belum disimpan
+                </h3>
+
+                <p
+                  id="konfirmasi-keluar-timeline-description"
+                  className="mt-1 text-xs leading-relaxed text-slate-500"
+                >
+                  Anda memiliki perubahan Timeline yang belum disimpan.
+                  Jika meninggalkan halaman ini, seluruh perubahan tersebut
+                  akan dibatalkan.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={handleCancelLeave}
+                className="rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+              >
+                Kembali ke Timeline
+              </button>
+
+              <button
+                type="button"
+                onClick={handleConfirmLeave}
+                className="rounded-lg bg-[#0875D1] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700"
+              >
+                Tetap keluar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
+  );
+}
+
+function PilihSatuIzin() {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-5 py-12 text-center">
+      <FolderOpen size={30} className="mb-3 text-slate-300" />
+      <p className="text-sm font-semibold text-slate-700">
+        Pilih satu jenis izin
+      </p>
+      <p className="mt-1 max-w-sm text-xs leading-relaxed text-slate-500">
+        Pilih jenis izin pada card Monitoring Perizinan di atas untuk
+        mengelola eviden, update mingguan, dan timeline.
+      </p>
+    </div>
   );
 }
