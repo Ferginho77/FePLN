@@ -1,5 +1,6 @@
 
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   FileCheck2,
   CheckCircle2,
@@ -248,8 +249,14 @@ export default function Perizinan() {
     <main className="mx-auto w-full max-w-[1440px] space-y-5 pb-8">
       <style>{`
         @keyframes perizinanTabEnter {
-          from { opacity: 0; transform: translateY(7px); }
-          to { opacity: 1; transform: translateY(0); }
+          from {
+            opacity: 0;
+            transform: translateY(6px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
         }
 
         @keyframes perizinanDialogIn {
@@ -429,23 +436,23 @@ export default function Perizinan() {
             />
 
             <div className="min-h-[280px] p-4 sm:p-5">
-              <div className="mb-5">
-                <h2 className="text-base font-semibold text-slate-800">
-                  {currentTab.title}
-                </h2>
-
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                  {currentTab.description}
-                </p>
-              </div>
-
               <div
                 key={activeTab}
                 className="perizinan-tab-enter"
                 style={{
-                  animation: "perizinanTabEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both",
+                  animation:
+                    "perizinanTabEnter 280ms cubic-bezier(0.16, 1, 0.3, 1) both",
                 }}
               >
+                <div className="mb-5">
+                  <h2 className="text-base font-semibold text-slate-800">
+                    {currentTab.title}
+                  </h2>
+
+                  <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                    {currentTab.description}
+                  </p>
+                </div>
                 {activeTab === "eviden" && (
                   izinTerpilih ? (
                     <EvidenPerizinan
@@ -496,10 +503,18 @@ export default function Perizinan() {
       )}
 
       {/* KONFIRMASI KELUAR DARI TIMELINE YANG BELUM DISIMPAN */}
-      {showLeaveConfirm && (
-        <div
-          className="fixed inset-0 z-[11000] flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-[8px]"
-          style={{ backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}
+      {showLeaveConfirm &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[11000] flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-[8px]"
+            style={{
+              position: "fixed",
+              inset: 0,
+              width: "100vw",
+              height: "100dvh",
+              backdropFilter: "blur(8px)",
+              WebkitBackdropFilter: "blur(8px)",
+            }}
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
               handleCancelLeave();
@@ -556,8 +571,9 @@ export default function Perizinan() {
               </button>
             </div>
           </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </main>
   );
 }
