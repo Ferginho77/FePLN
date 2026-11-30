@@ -1,5 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Plus,
   Search,
@@ -422,149 +423,171 @@ export default function EvidenPerizinan({ izin, onChangeIzin }) {
       </div>
 
       {/* MODAL TAMBAH / EDIT */}
-      {showForm && (
-        <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-[2px]"
-          onMouseDown={(event) =>
-            event.target === event.currentTarget && tutupForm()
-          }
-        >
-          <div className="my-auto w-full max-w-lg rounded-2xl bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-              <div>
-                <h3 className="text-sm font-semibold text-slate-800">
-                  {editingItem ? "Edit Eviden" : "Tambah Eviden"}
-                </h3>
-                <p className="mt-1 text-[10px] text-slate-500">
-                  {izin.jenisIzin} · {selectedTahapan?.nama}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={tutupForm}
-                aria-label="Tutup"
-                className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4 p-5">
-              {[
-                ["NamaDokumen", "Nama Dokumen", "Contoh: Surat Persetujuan Teknis"],
-                ["Link", "Link Dokumen", "https://drive.google.com/..."],
-                ["Author", "Nama Pengunggah", "Nama PIC atau tim"],
-              ].map(([name, label, placeholder]) => (
-                <div key={name}>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                    {label} <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    name={name}
-                    value={formData[name]}
-                    onChange={(event) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        [name]: event.target.value,
-                      }))
-                    }
-                    placeholder={placeholder}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-xs outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
-                  />
+      {showForm &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[11000] flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-[8px]"
+            style={{
+              position: "fixed",
+              inset: 0,
+              width: "100vw",
+              height: "100dvh",
+              minHeight: "100vh",
+              backdropFilter: "blur(8px)",
+              WebkitBackdropFilter: "blur(8px)",
+            }}
+            onMouseDown={(event) =>
+              event.target === event.currentTarget && tutupForm()
+            }
+          >
+            <div className="my-auto w-full max-w-lg rounded-2xl bg-white shadow-xl">
+              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-800">
+                    {editingItem ? "Edit Eviden" : "Tambah Eviden"}
+                  </h3>
+                  <p className="mt-1 text-[10px] text-slate-500">
+                    {izin.jenisIzin} · {selectedTahapan?.nama}
+                  </p>
                 </div>
-              ))}
 
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  Catatan
-                </label>
-                <textarea
-                  name="Catatan"
-                  rows={3}
-                  value={formData.Catatan}
-                  onChange={(event) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      Catatan: event.target.value,
-                    }))
-                  }
-                  placeholder="Keterangan tambahan dokumen..."
-                  className="w-full resize-y rounded-lg border border-slate-200 px-3 py-2.5 text-xs outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
-                />
-              </div>
-
-              {formError && (
-                <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">
-                  {formError}
-                </p>
-              )}
-
-              <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={tutupForm}
-                  className="rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  aria-label="Tutup"
+                  className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-4 p-5">
+                {[
+                  ["NamaDokumen", "Nama Dokumen", "Contoh: Surat Persetujuan Teknis"],
+                  ["Link", "Link Dokumen", "https://drive.google.com/..."],
+                  ["Author", "Nama Pengunggah", "Nama PIC atau tim"],
+                ].map(([name, label, placeholder]) => (
+                  <div key={name}>
+                    <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                      {label} <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      name={name}
+                      value={formData[name]}
+                      onChange={(event) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          [name]: event.target.value,
+                        }))
+                      }
+                      placeholder={placeholder}
+                      className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-xs outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+                    />
+                  </div>
+                ))}
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    Catatan
+                  </label>
+                  <textarea
+                    name="Catatan"
+                    rows={3}
+                    value={formData.Catatan}
+                    onChange={(event) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        Catatan: event.target.value,
+                      }))
+                    }
+                    placeholder="Keterangan tambahan dokumen..."
+                    className="w-full resize-y rounded-lg border border-slate-200 px-3 py-2.5 text-xs outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+                  />
+                </div>
+
+                {formError && (
+                  <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">
+                    {formError}
+                  </p>
+                )}
+
+                <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+                  <button
+                    type="button"
+                    onClick={tutupForm}
+                    className="rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-[#0875D1] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700"
+                  >
+                    Simpan Eviden
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* MODAL HAPUS */}
+      {deletingItem &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[11001] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[8px]"
+            style={{
+              position: "fixed",
+              inset: 0,
+              width: "100vw",
+              height: "100dvh",
+              minHeight: "100vh",
+              backdropFilter: "blur(8px)",
+              WebkitBackdropFilter: "blur(8px)",
+            }}
+            onMouseDown={(event) =>
+              event.target === event.currentTarget && setDeletingItem(null)
+            }
+          >
+            <div
+              role="alertdialog"
+              aria-modal="true"
+              className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl"
+            >
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
+                <Trash2 size={22} />
+              </div>
+
+              <h3 className="mt-4 text-center text-sm font-semibold text-slate-800">
+                Hapus Eviden?
+              </h3>
+
+              <p className="mt-2 text-center text-xs leading-relaxed text-slate-500">
+                Dokumen <strong>{deletingItem.NamaDokumen}</strong> akan dihapus
+                dari tahapan ini.
+              </p>
+
+              <div className="mt-6 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDeletingItem(null)}
+                  className="flex-1 rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                 >
                   Batal
                 </button>
                 <button
-                  type="submit"
-                  className="rounded-lg bg-[#0875D1] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700"
+                  type="button"
+                  onClick={konfirmasiHapus}
+                  className="flex-1 rounded-lg bg-red-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-red-700"
                 >
-                  Simpan Eviden
+                  Ya, Hapus
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL HAPUS */}
-      {deletingItem && (
-        <div
-          className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
-          onMouseDown={(event) =>
-            event.target === event.currentTarget && setDeletingItem(null)
-          }
-        >
-          <div
-            role="alertdialog"
-            aria-modal="true"
-            className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl"
-          >
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
-              <Trash2 size={22} />
             </div>
-
-            <h3 className="mt-4 text-center text-sm font-semibold text-slate-800">
-              Hapus Eviden?
-            </h3>
-
-            <p className="mt-2 text-center text-xs leading-relaxed text-slate-500">
-              Dokumen <strong>{deletingItem.NamaDokumen}</strong> akan dihapus
-              dari tahapan ini.
-            </p>
-
-            <div className="mt-6 flex gap-2">
-              <button
-                type="button"
-                onClick={() => setDeletingItem(null)}
-                className="flex-1 rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={konfirmasiHapus}
-                className="flex-1 rounded-lg bg-red-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-red-700"
-              >
-                Ya, Hapus
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </>
   );
 }
