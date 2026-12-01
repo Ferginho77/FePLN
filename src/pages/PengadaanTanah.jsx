@@ -1,4 +1,6 @@
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import ProjectSelector from "../components/pengadaan-tanah/navigasi/ProjectSelector";
 import ProjectOverview from "../components/pengadaan-tanah/navigasi/ProjectOverview";
@@ -45,6 +47,9 @@ const TAB_INFORMATION = {
 };
 
 export default function PengadaanTanah() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const [selectedProject, setSelectedProject] = useState(null);
   const [activeTab, setActiveTab] = useState("bidang");
 
@@ -92,6 +97,68 @@ export default function PengadaanTanah() {
     setActiveTab("bidang");
     setTimelineDirty(false);
   };
+
+  // ====================================================
+  // NAVIGASI DARI HALAMAN ARSIP
+  // ====================================================
+  useEffect(() => {
+    const navigation = location.state;
+
+    if (
+      !navigation?.fromArchive ||
+      navigation.fieldKey !== "pengadaan" ||
+      !navigation.projectId
+    ) {
+      return;
+    }
+
+    const project = dataDumyProyek.find(
+      (item) =>
+        String(item.ProyekId) === String(navigation.projectId),
+    );
+
+    if (!project) {
+      navigate(location.pathname, {
+        replace: true,
+        state: null,
+      });
+      return;
+    }
+
+    const projectData = pengadaanByProject[project.ProyekId];
+
+    // Pastikan data proyek tersedia sebelum membuka workspace.
+    if (!projectData) {
+      console.error(
+        `Data Pengadaan Tanah untuk proyek ${project.ProyekId} belum tersedia.`,
+      );
+
+      navigate(location.pathname, {
+        replace: true,
+        state: null,
+      });
+      return;
+    }
+
+    // Proyek dari Arsip tetap dapat dibuka walaupun
+    // tidak masuk ke daftar proyek aktif.
+    setSelectedProject(project);
+    setActiveTab("bidang");
+    setTimelineDirty(false);
+    setPendingNavigation(null);
+    setShowConfirm(false);
+
+    // Hapus state navigasi agar tidak diproses berulang.
+    navigate(location.pathname, {
+      replace: true,
+      state: null,
+    });
+  }, [
+    location.state,
+    location.pathname,
+    navigate,
+    pengadaanByProject,
+  ]);
 
   const handleChangeTab = (nextTab) => {
     if (activeTab === "timeline" && timelineDirty) {

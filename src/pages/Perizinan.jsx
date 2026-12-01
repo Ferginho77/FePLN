@@ -1,6 +1,13 @@
-import { useMemo, useState } from "react";
+
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { FileCheck2, CheckCircle2, FolderOpen, CircleDot } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import {
+  FileCheck2,
+  CheckCircle2,
+  FolderOpen,
+  CircleDot,
+} from "lucide-react";
 
 import ProjectSelector from "../components/perizinan/navigasi/ProjectSelector";
 import PerizinanTabs from "../components/perizinan/navigasi/PerizinanTabs";
@@ -52,6 +59,9 @@ const DATA_PERIZINAN_KOSONG = {
 const PILIHAN_SEMUA = "semua";
 
 export default function Perizinan() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const [selectedProject, setSelectedProject] = useState(null);
   const [activeTab, setActiveTab] = useState("eviden");
   const [selectedIzinId, setSelectedIzinId] = useState(PILIHAN_SEMUA);
@@ -142,7 +152,6 @@ export default function Perizinan() {
       setSelectedIzinId(PILIHAN_SEMUA);
     }
 
-    // Draft Timeline akan dibuang ketika komponen dilepas.
     setTimelineDirty(false);
     setPendingNavigation(null);
     setShowLeaveConfirm(false);
@@ -177,6 +186,49 @@ export default function Perizinan() {
   const handleChangeProject = () => {
     mintaNavigasi({ type: "project" });
   };
+
+  // ====================================================
+  // NAVIGASI DARI HALAMAN ARSIP
+  // ====================================================
+  useEffect(() => {
+    const navigation = location.state;
+
+    if (
+      !navigation?.fromArchive ||
+      navigation.fieldKey !== "perizinan" ||
+      !navigation.projectId
+    ) {
+      return;
+    }
+
+    const project = dataDumyProyek.find(
+      (item) =>
+        String(item.ProyekId) === String(navigation.projectId),
+    );
+
+    if (!project) {
+      navigate(location.pathname, {
+        replace: true,
+        state: null,
+      });
+      return;
+    }
+
+    // Proyek dari Arsip tetap dapat dibuka meskipun tidak
+    // termasuk daftar proyek aktif.
+    setSelectedProject(project);
+    setActiveTab("eviden");
+    setSelectedIzinId(PILIHAN_SEMUA);
+    setTimelineDirty(false);
+    setPendingNavigation(null);
+    setShowLeaveConfirm(false);
+
+    // Hapus state agar navigasi tidak diproses berulang.
+    navigate(location.pathname, {
+      replace: true,
+      state: null,
+    });
+  }, [location.state, location.pathname, navigate]);
 
   const handleChangeIzin = (nextIzin) => {
     updateSelectedProjectData((prev) => ({
@@ -246,8 +298,14 @@ export default function Perizinan() {
         }
 
         @keyframes perizinanDialogIn {
-          from { opacity: 0; transform: translateY(8px) scale(0.985); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
+          from {
+            opacity: 0;
+            transform: translateY(8px) scale(0.985);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -257,6 +315,7 @@ export default function Perizinan() {
           }
         }
       `}</style>
+
       {!selectedProject && (
         <ProjectSelector
           projects={activeProjects}
@@ -434,6 +493,7 @@ export default function Perizinan() {
                     {currentTab.description}
                   </p>
                 </div>
+
                 {activeTab === "eviden" &&
                   (izinTerpilih ? (
                     <EvidenPerizinan

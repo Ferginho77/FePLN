@@ -1,4 +1,6 @@
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import KonfirmasiPerubahan from "../components/notifikasi/KonfirmasiPerubahan";
 
 // Navigasi Kompensasi ROW
@@ -47,6 +49,9 @@ const TAB_INFORMATION = {
 };
 
 export default function KompensasiRow() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const [selectedProject, setSelectedProject] = useState(null);
   const [activeTab, setActiveTab] = useState("bidang");
   const [timelineDirty, setTimelineDirty] = useState(false);
@@ -85,7 +90,7 @@ export default function KompensasiRow() {
     updateRowProject(projectId, updater);
   };
 
-  // Memilih proyek.
+  // Memilih proyek dari daftar proyek aktif.
   const handleSelectProject = (project) => {
     const projectData = rowByProject[project.ProyekId];
 
@@ -100,6 +105,62 @@ export default function KompensasiRow() {
     setActiveTab("bidang");
     setTimelineDirty(false);
   };
+
+  // ====================================================
+  // NAVIGASI DARI HALAMAN ARSIP
+  // ====================================================
+
+  useEffect(() => {
+    const navigation = location.state;
+
+    if (
+      !navigation?.fromArchive ||
+      navigation.fieldKey !== "row" ||
+      !navigation.projectId
+    ) {
+      return;
+    }
+
+    const project = dataDumyProyek.find(
+      (item) =>
+        String(item.ProyekId) === String(navigation.projectId),
+    );
+
+    if (!project) {
+      console.error(
+        `Proyek ROW dengan ID ${navigation.projectId} tidak ditemukan.`,
+      );
+      return;
+    }
+
+    const projectData = rowByProject[project.ProyekId];
+
+    if (!projectData) {
+      console.error(
+        `Data Kompensasi ROW untuk proyek ${project.ProyekId} belum tersedia.`,
+      );
+      return;
+    }
+
+    // Proyek dari Arsip tetap dapat dibuka meskipun sudah diarsipkan.
+    setSelectedProject(project);
+    setActiveTab("bidang");
+    setTimelineDirty(false);
+    setPendingNavigation(null);
+    setShowKonfirmasi(false);
+
+    // Hapus state navigasi agar tidak diproses ulang.
+    navigate(location.pathname, {
+      replace: true,
+      state: null,
+    });
+  }, [
+    location.key,
+    location.pathname,
+    location.state,
+    navigate,
+    rowByProject,
+  ]);
 
   // Kembali ke daftar proyek.
   const handleChangeProject = () => {

@@ -1,4 +1,6 @@
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import ProjectSelector from "../components/sertifikasi/navigasi/ProjectSelector";
 import ProjectOverview from "../components/sertifikasi/navigasi/ProjectOverview";
@@ -45,6 +47,9 @@ const TAB_INFORMATION = {
 };
 
 export default function Sertifikasi() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const [selectedProject, setSelectedProject] = useState(null);
   const [activeTab, setActiveTab] = useState("persil");
 
@@ -63,22 +68,25 @@ export default function Sertifikasi() {
 
   // FILTER PROYEK AKTIF SERTIFIKASI
   const activeProjects = dataDumyProyek.filter((project) => {
-  const projectId = project.ProyekId;
+    const projectId = project.ProyekId;
 
-  return (
-    getStatusArsipProject(projectId) !== "arsip" &&
-    getStatusArsipBidang(projectId, "sertifikasi") !== "arsip"
-  );
-});
+    return (
+      getStatusArsipProject(projectId) !== "arsip" &&
+      getStatusArsipBidang(projectId, "sertifikasi") !== "arsip"
+    );
+  });
 
   const projectId = selectedProject?.ProyekId;
 
-  const sertifikasiData = projectId ? sertifikasiByProject[projectId] : null;
+  const sertifikasiData = projectId
+    ? sertifikasiByProject[projectId]
+    : null;
 
   const persil = projectId ? getPersilProject(projectId) : [];
 
   const updateSelectedProject = (updater) => {
     if (!projectId) return;
+
     updateSertifikasiProject(projectId, updater);
   };
 
@@ -94,6 +102,62 @@ export default function Sertifikasi() {
     setActiveTab("persil");
     setTimelineDirty(false);
   };
+
+  // ====================================================
+  // NAVIGASI DARI HALAMAN ARSIP
+  // ====================================================
+
+  useEffect(() => {
+    const navigation = location.state;
+
+    if (
+      !navigation?.fromArchive ||
+      navigation.fieldKey !== "sertifikasi" ||
+      !navigation.projectId
+    ) {
+      return;
+    }
+
+    const project = dataDumyProyek.find(
+      (item) =>
+        String(item.ProyekId) === String(navigation.projectId),
+    );
+
+    if (!project) {
+      console.error(
+        `Proyek Sertifikasi dengan ID ${navigation.projectId} tidak ditemukan.`,
+      );
+      return;
+    }
+
+    const projectData = sertifikasiByProject[project.ProyekId];
+
+    if (!projectData) {
+      console.error(
+        `Data Sertifikasi untuk proyek ${project.ProyekId} belum tersedia.`,
+      );
+      return;
+    }
+
+    // Proyek dari Arsip tetap dapat dibuka meskipun sudah diarsipkan.
+    setSelectedProject(project);
+    setActiveTab("persil");
+    setTimelineDirty(false);
+    setPendingNavigation(null);
+    setShowConfirm(false);
+
+    // Hapus state navigasi agar tidak diproses ulang.
+    navigate(location.pathname, {
+      replace: true,
+      state: null,
+    });
+  }, [
+    location.key,
+    location.pathname,
+    location.state,
+    navigate,
+    sertifikasiByProject,
+  ]);
 
   const handleChangeProject = () => {
     if (timelineDirty) {
@@ -228,7 +292,10 @@ export default function Sertifikasi() {
           onChangeProject={handleChangeProject}
         />
 
-        <ProgressOverview persil={persil} tahapan={sertifikasiData.tahapan} />
+        <ProgressOverview
+          persil={persil}
+          tahapan={sertifikasiData.tahapan}
+        />
 
         <StageProgress tahapan={sertifikasiData.tahapan} />
 
@@ -247,13 +314,17 @@ export default function Sertifikasi() {
               <h2 className="text-base font-semibold text-slate-800">
                 {currentTab.title}
               </h2>
+
               <p className="mt-1 text-xs leading-relaxed text-slate-500">
                 {currentTab.description}
               </p>
             </div>
 
             {activeTab === "persil" && (
-              <Persil data={persil} onChangeStatus={handleChangeStatusPersil} />
+              <Persil
+                data={persil}
+                onChangeStatus={handleChangeStatusPersil}
+              />
             )}
 
             {activeTab === "eviden" && (

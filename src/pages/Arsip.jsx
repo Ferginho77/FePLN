@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -49,23 +48,16 @@ const klasifikasiJenisProyek = (jenis = "") => {
 // HITUNG KATEGORI PEKERJAAN
 // ======================================================
 
-const hitungKategori = (
-  projectId,
-  kategori,
-  data,
-  getStatusArsipBidang
-) => {
+const hitungKategori = (projectId, kategori, data, getStatusArsipBidang) => {
   const pengadaan = data.pengadaanByProject?.[projectId];
   const row = data.rowByProject?.[projectId];
 
   const metadata = data.arsipByProject?.[projectId]?.[kategori];
 
-  const statusArsip =
-    getStatusArsipBidang(projectId, kategori);
+  const statusArsip = getStatusArsipBidang(projectId, kategori);
 
   const dibukaKembaliManual =
-    metadata?.status === "aktif" &&
-    metadata?.sumber === "manual";
+    metadata?.status === "aktif" && metadata?.sumber === "manual";
 
   const tentukanStatus = (complete) => {
     if (statusArsip === "arsip") return "selesai";
@@ -82,17 +74,11 @@ const hitungKategori = (
   // ----------------------------------------------------
 
   if (kategori === "pengadaan") {
-    const records = Array.isArray(pengadaan?.bidang)
-      ? pengadaan.bidang
-      : [];
+    const records = Array.isArray(pengadaan?.bidang) ? pengadaan.bidang : [];
 
-    const selesai = records.filter(
-      (item) => item?.Status === "Bebas"
-    ).length;
+    const selesai = records.filter((item) => item?.Status === "Bebas").length;
 
-    const complete =
-      records.length > 0 &&
-      selesai === records.length;
+    const complete = records.length > 0 && selesai === records.length;
 
     return {
       id: kategori,
@@ -108,17 +94,11 @@ const hitungKategori = (
   // ----------------------------------------------------
 
   if (kategori === "row") {
-    const records = Array.isArray(row?.bidang)
-      ? row.bidang
-      : [];
+    const records = Array.isArray(row?.bidang) ? row.bidang : [];
 
-    const selesai = records.filter(
-      (item) => item?.Status === "Bebas"
-    ).length;
+    const selesai = records.filter((item) => item?.Status === "Bebas").length;
 
-    const complete =
-      records.length > 0 &&
-      selesai === records.length;
+    const complete = records.length > 0 && selesai === records.length;
 
     return {
       id: kategori,
@@ -134,23 +114,16 @@ const hitungKategori = (
   // ----------------------------------------------------
 
   if (kategori === "sertifikasi") {
-    const bidang = Array.isArray(pengadaan?.bidang)
-      ? pengadaan.bidang
-      : [];
+    const bidang = Array.isArray(pengadaan?.bidang) ? pengadaan.bidang : [];
 
-    const records = bidang.filter(
-      (item) => item?.Status === "Bebas"
-    );
+    const records = bidang.filter((item) => item?.Status === "Bebas");
 
     const selesai = records.filter(
       (item) =>
-        item?.SertiStatus === "Selesai" ||
-        item?.SertiStatus === "selesai"
+        item?.SertiStatus === "Selesai" || item?.SertiStatus === "selesai",
     ).length;
 
-    const complete =
-      records.length > 0 &&
-      selesai === records.length;
+    const complete = records.length > 0 && selesai === records.length;
 
     return {
       id: kategori,
@@ -167,18 +140,14 @@ const hitungKategori = (
 
   if (kategori === "perizinan") {
     const records = Array.isArray(
-      data.perizinanByProject?.[projectId]?.daftarIzin
+      data.perizinanByProject?.[projectId]?.daftarIzin,
     )
       ? data.perizinanByProject[projectId].daftarIzin
       : [];
 
-    const selesai = records.filter(
-      (izin) => izinSudahSelesai(izin)
-    ).length;
+    const selesai = records.filter((izin) => izinSudahSelesai(izin)).length;
 
-    const complete =
-      records.length > 0 &&
-      selesai === records.length;
+    const complete = records.length > 0 && selesai === records.length;
 
     return {
       id: kategori,
@@ -283,7 +252,7 @@ export default function Arsip() {
       sertifikasiByProject,
       perizinanByProject,
       arsipByProject,
-    ]
+    ],
   );
 
   // ====================================================
@@ -294,47 +263,24 @@ export default function Arsip() {
     return dataDumyProyek.map((project) => {
       const projectId = String(project.ProyekId);
       const jenisData = klasifikasiJenisProyek(project.Jenis);
-
       const kategori = [
-        hitungKategori(
-          projectId,
-          "pengadaan",
-          data,
-          getStatusArsipBidang
-        ),
-        hitungKategori(
-          projectId,
-          "row",
-          data,
-          getStatusArsipBidang
-        ),
-        hitungKategori(
-          projectId,
-          "sertifikasi",
-          data,
-          getStatusArsipBidang
-        ),
-        hitungKategori(
-          projectId,
-          "perizinan",
-          data,
-          getStatusArsipBidang
-        ),
+        hitungKategori(projectId, "perizinan", data, getStatusArsipBidang),
+        hitungKategori(projectId, "pengadaan", data, getStatusArsipBidang),
+        hitungKategori(projectId, "row", data, getStatusArsipBidang),
+        hitungKategori(projectId, "sertifikasi", data, getStatusArsipBidang),
       ];
 
       const jumlahKategoriSelesai = kategori.filter(
-        (item) => item.status === "selesai"
+        (item) => item.status === "selesai",
       ).length;
 
       const jumlahKategoriAktif = kategori.filter(
-        (item) => item.status === "aktif"
+        (item) => item.status === "aktif",
       ).length;
 
-      const metadataArsip =
-        data.arsipByProject?.[projectId]?.proyek || null;
+      const metadataArsip = data.arsipByProject?.[projectId]?.proyek || null;
 
-      const statusArsip =
-        getStatusArsipProject(projectId);
+      const statusArsip = getStatusArsipProject(projectId);
 
       return {
         ...project,
@@ -347,22 +293,18 @@ export default function Arsip() {
         metadataArsip,
       };
     });
-  }, [
-    data,
-    getStatusArsipBidang,
-    getStatusArsipProject,
-  ]);
+  }, [data, getStatusArsipBidang, getStatusArsipProject]);
 
   // ====================================================
   // STATISTIK
   // ====================================================
 
   const jumlahAktif = projects.filter(
-    (item) => item.statusArsip !== "arsip"
+    (item) => item.statusArsip !== "arsip",
   ).length;
 
   const jumlahSelesai = projects.filter(
-    (item) => item.statusArsip === "arsip"
+    (item) => item.statusArsip === "arsip",
   ).length;
 
   // ====================================================
@@ -375,14 +317,10 @@ export default function Arsip() {
     return projects.filter((project) => {
       const cocokStatus =
         filterStatus === "semua" ||
-        (filterStatus === "aktif" &&
-          project.statusArsip !== "arsip") ||
-        (filterStatus === "selesai" &&
-          project.statusArsip === "arsip");
+        (filterStatus === "aktif" && project.statusArsip !== "arsip") ||
+        (filterStatus === "selesai" && project.statusArsip === "arsip");
 
-      const cocokJenis =
-        jenis === "semua" ||
-        project.jenisKey === jenis;
+      const cocokJenis = jenis === "semua" || project.jenisKey === jenis;
 
       const teksPencarian = [
         project.NamaProyek,
@@ -394,8 +332,7 @@ export default function Arsip() {
         .join(" ")
         .toLowerCase();
 
-      const cocokSearch =
-        !keyword || teksPencarian.includes(keyword);
+      const cocokSearch = !keyword || teksPencarian.includes(keyword);
 
       return cocokStatus && cocokJenis && cocokSearch;
     });
@@ -407,9 +344,7 @@ export default function Arsip() {
 
   const selectedProject =
     projects.find(
-      (project) =>
-        String(project.ProyekId) ===
-        String(selectedProjectId)
+      (project) => String(project.ProyekId) === String(selectedProjectId),
     ) || null;
 
   // Jika proyek tidak lagi termasuk filter, lepaskan pilihan.
@@ -417,9 +352,7 @@ export default function Arsip() {
     if (
       selectedProjectId &&
       !hasilFilter.some(
-        (project) =>
-          String(project.ProyekId) ===
-          String(selectedProjectId)
+        (project) => String(project.ProyekId) === String(selectedProjectId),
       )
     ) {
       setSelectedProjectId(null);
@@ -471,16 +404,13 @@ export default function Arsip() {
             : "Proyek berhasil dibuka kembali.",
       });
 
-      setFilterStatus(
-        action === "arsip" ? "selesai" : "aktif"
-      );
+      setFilterStatus(action === "arsip" ? "selesai" : "aktif");
 
       setSelectedProjectId(null);
     } else {
       setToast({
         type: "error",
-        message:
-          "Tindakan tidak dapat diproses. Periksa status proyek.",
+        message: "Tindakan tidak dapat diproses. Periksa status proyek.",
       });
     }
 
@@ -529,7 +459,6 @@ export default function Arsip() {
 
   return (
     <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 pb-8">
-
       {/* HEADER + FILTER DALAM SATU CARD */}
       <section className="relative overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm">
         <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#005A9C] via-[#0875D1] to-[#39B8EA]" />
@@ -553,7 +482,8 @@ export default function Arsip() {
               </h1>
 
               <p className="mt-1 max-w-xl text-xs leading-relaxed text-blue-100">
-                Kelola proyek aktif dan proyek yang telah selesai atau diarsipkan.
+                Kelola proyek aktif dan proyek yang telah selesai atau
+                diarsipkan.
               </p>
             </div>
           </div>
@@ -639,8 +569,8 @@ export default function Arsip() {
       </div>
 
       <p className="text-[10px] leading-relaxed text-slate-400">
-        Pengarsipan manual berlaku untuk satu proyek beserta seluruh bidang pekerjaannya.
-        Data sumber, eviden, dan riwayat tetap tersimpan.
+        Pengarsipan manual berlaku untuk satu proyek beserta seluruh bidang
+        pekerjaannya. Data sumber, eviden, dan riwayat tetap tersimpan.
       </p>
 
       {/* NOTIFIKASI DI ATAS */}
@@ -657,22 +587,14 @@ export default function Arsip() {
             className="fixed right-4 top-4 z-[120] flex w-[calc(100%-2rem)] max-w-sm items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xl sm:right-6 sm:top-6"
           >
             {toast.type === "success" ? (
-              <CheckCircle2
-                size={19}
-                className="shrink-0 text-green-600"
-              />
+              <CheckCircle2 size={19} className="shrink-0 text-green-600" />
             ) : (
-              <AlertCircle
-                size={19}
-                className="shrink-0 text-red-600"
-              />
+              <AlertCircle size={19} className="shrink-0 text-red-600" />
             )}
 
             <span
               className={`flex-1 text-xs font-semibold ${
-                toast.type === "success"
-                  ? "text-slate-700"
-                  : "text-red-700"
+                toast.type === "success" ? "text-slate-700" : "text-red-700"
               }`}
             >
               {toast.message}
