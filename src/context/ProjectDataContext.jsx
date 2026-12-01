@@ -462,50 +462,18 @@ const updateProjectData = useCallback(
   (dataKey, projectId, updater) => {
     const id = String(projectId);
 
-    // Hubungan penyimpanan data dengan bidang pekerjaan.
-    const bidangKeyByDataKey = {
-      pengadaanByProject: "pengadaan",
-      rowByProject: "row",
-      sertifikasiByProject: "sertifikasi",
-      perizinanByProject: "perizinan",
-    };
-
-    const bidangKey = bidangKeyByDataKey[dataKey];
-
     setData((prev) => {
       const daftarProject = prev[dataKey];
       const current = daftarProject?.[id];
 
       if (!current) return prev;
 
-      // Periksa status arsip keseluruhan proyek.
-      const statusArsipProject =
-        prev.arsipByProject?.[id]?.proyek?.status;
-
-      // Periksa status arsip bidang yang sedang diperbarui.
-      const statusArsipBidang = bidangKey
-        ? prev.arsipByProject?.[id]?.[bidangKey]?.status
-        : null;
-
-      // Proyek yang diarsipkan tidak boleh diubah.
-      if (statusArsipProject === "arsip") {
-        return prev;
-      }
-
-      // Bidang yang diarsipkan tidak boleh diubah.
-      if (statusArsipBidang === "arsip") {
-        return prev;
-      }
-
       const nextData =
         typeof updater === "function"
           ? updater(current)
           : updater;
 
-      // Cegah update jika tidak ada perubahan.
-      if (nextData === current) {
-        return prev;
-      }
+      if (nextData === current) return prev;
 
       return {
         ...prev,
@@ -612,24 +580,6 @@ const updateStatusPersil = useCallback(
         prev.pengadaanByProject?.[id];
 
       if (!projectData) return prev;
-
-      // Periksa arsip keseluruhan proyek.
-      const statusArsipProject =
-        prev.arsipByProject?.[id]?.proyek?.status;
-
-      // Status persil merupakan bagian dari pekerjaan Sertifikasi.
-      const statusArsipSertifikasi =
-        prev.arsipByProject?.[id]?.sertifikasi?.status;
-
-      // Jangan izinkan perubahan jika proyek diarsipkan.
-      if (statusArsipProject === "arsip") {
-        return prev;
-      }
-
-      // Jangan izinkan perubahan jika Sertifikasi diarsipkan.
-      if (statusArsipSertifikasi === "arsip") {
-        return prev;
-      }
 
       const bidangLama = projectData.bidang || [];
 
