@@ -9,6 +9,7 @@ import {
   Banknote,
   Locate,
   Archive,
+  UtilityPole,
 } from "lucide-react";
 
 const mainItems = [
@@ -25,7 +26,10 @@ const workItems = [
   { path: "/sertifikasi", name: "Sertifikasi", icon: Award },
 ];
 
-const archiveItems = [{ path: "/arsip", name: "Arsip", icon: Archive }];
+const archiveItems = [
+  { path: "/arsip", name: "Arsip", icon: Archive },
+  { path: "/visual", name: "Visual", icon: UtilityPole },
+  ];
 
 function NavigationGroup({ title, items, collapsed, onNavigate }) {
   return (

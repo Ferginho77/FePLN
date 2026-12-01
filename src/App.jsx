@@ -11,6 +11,7 @@ import PengadaanTanah from "./pages/PengadaanTanah";
 import KompensasiRow from "./pages/KompensasiRow";
 import Sertifikasi from "./pages/Sertifikasi";
 import Arsip from "./pages/Arsip";
+import Visualisasi from "./pages/Visualisasi";
 
 import "./App.css";
 
@@ -28,6 +29,7 @@ function App() {
         <Route path="row" element={<KompensasiRow />} />
         <Route path="sertifikasi" element={<Sertifikasi />} />
         <Route path="arsip" element={<Arsip />} />
+        <Route path="visual" element={<Visualisasi />} />
       </Route>
     </Routes>
   );
