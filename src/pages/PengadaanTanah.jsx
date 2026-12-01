@@ -52,13 +52,22 @@ export default function PengadaanTanah() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState(null);
 
-  const { pengadaanByProject, updatePengadaanProject, getStatusArsipProject } =
-    useProjectData();
+  const {
+    pengadaanByProject,
+    updatePengadaanProject,
+    getStatusArsipProject,
+    getStatusArsipBidang,
+  } = useProjectData();
 
-  // Hanya menampilkan proyek yang belum diarsipkan.
-  const activeProjects = dataDumyProyek.filter(
-    (project) => getStatusArsipProject(project.ProyekId) !== "arsip",
-  );
+  // FILTER PROYEK AKTIF PENGADAAN TANAH
+  const activeProjects = dataDumyProyek.filter((project) => {
+    const projectId = project.ProyekId;
+
+    return (
+      getStatusArsipProject(projectId) !== "arsip" &&
+      getStatusArsipBidang(projectId, "pengadaan") !== "arsip"
+    );
+  });
 
   const pengadaanData = selectedProject
     ? pengadaanByProject[selectedProject.ProyekId]

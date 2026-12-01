@@ -58,12 +58,18 @@ export default function Sertifikasi() {
     updateStatusPersil,
     updateSertifikasiProject,
     getStatusArsipProject,
+    getStatusArsipBidang,
   } = useProjectData();
 
-  // Hanya menampilkan proyek yang belum diarsipkan.
-  const activeProjects = dataDumyProyek.filter(
-    (project) => getStatusArsipProject(project.ProyekId) !== "arsip",
+  // FILTER PROYEK AKTIF SERTIFIKASI
+  const activeProjects = dataDumyProyek.filter((project) => {
+  const projectId = project.ProyekId;
+
+  return (
+    getStatusArsipProject(projectId) !== "arsip" &&
+    getStatusArsipBidang(projectId, "sertifikasi") !== "arsip"
   );
+});
 
   const projectId = selectedProject?.ProyekId;
 

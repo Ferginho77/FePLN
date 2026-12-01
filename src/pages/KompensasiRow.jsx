@@ -54,13 +54,22 @@ export default function KompensasiRow() {
   const [pendingNavigation, setPendingNavigation] = useState(null);
 
   // Setiap proyek memiliki penyimpanan data masing-masing.
-  const { rowByProject, updateRowProject, getStatusArsipProject } =
-    useProjectData();
+  const {
+    rowByProject,
+    updateRowProject,
+    getStatusArsipProject,
+    getStatusArsipBidang,
+  } = useProjectData();
 
-  // Hanya menampilkan proyek yang belum diarsipkan.
-  const activeProjects = dataDumyProyek.filter(
-    (project) => getStatusArsipProject(project.ProyekId) !== "arsip",
-  );
+  // FILTER PROYEK AKTIF KOMPENSASI ROW
+  const activeProjects = dataDumyProyek.filter((project) => {
+    const projectId = project.ProyekId;
+
+    return (
+      getStatusArsipProject(projectId) !== "arsip" &&
+      getStatusArsipBidang(projectId, "row") !== "arsip"
+    );
+  });
 
   // Data proyek ROW yang sedang aktif.
   const rowData = selectedProject

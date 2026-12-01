@@ -61,12 +61,23 @@ export default function Perizinan() {
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState(null);
 
-  const { perizinanByProject, updatePerizinanProject, getStatusArsipProject } =
-    useProjectData();
+  const {
+    perizinanByProject,
+    updatePerizinanProject,
+    getStatusArsipProject,
+    getStatusArsipBidang,
+  } = useProjectData();
 
-  const activeProjects = dataDumyProyek.filter(
-    (project) => getStatusArsipProject(project.ProyekId) !== "arsip",
-  );
+  // Hanya menampilkan proyek yang belum diarsipkan
+  // dan bidang Perizinannya masih aktif.
+  const activeProjects = dataDumyProyek.filter((project) => {
+    const projectId = project.ProyekId;
+
+    return (
+      getStatusArsipProject(projectId) !== "arsip" &&
+      getStatusArsipBidang(projectId, "perizinan") !== "arsip"
+    );
+  });
 
   const projectId = selectedProject?.ProyekId;
 

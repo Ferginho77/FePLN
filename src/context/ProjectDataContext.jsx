@@ -454,37 +454,70 @@ export function ProjectDataProvider({ children }) {
     }
   }, [data]);
 
-  // ====================================================
-  // FUNGSI UMUM UPDATE DATA PROYEK
-  // ====================================================
+ // ====================================================
+// FUNGSI UMUM UPDATE DATA PROYEK
+// ====================================================
 
-  const updateProjectData = useCallback(
-    (dataKey, projectId, updater) => {
-      const id = String(projectId);
+const updateProjectData = useCallback(
+  (dataKey, projectId, updater) => {
+    const id = String(projectId);
 
-      setData((prev) => {
-        const daftarProject = prev[dataKey];
-        const current = daftarProject?.[id];
+    // Hubungan penyimpanan data dengan bidang pekerjaan.
+    const bidangKeyByDataKey = {
+      pengadaanByProject: "pengadaan",
+      rowByProject: "row",
+      sertifikasiByProject: "sertifikasi",
+      perizinanByProject: "perizinan",
+    };
 
-        if (!current) return prev;
+    const bidangKey = bidangKeyByDataKey[dataKey];
 
-        const nextData =
-          typeof updater === "function"
-            ? updater(current)
-            : updater;
+    setData((prev) => {
+      const daftarProject = prev[dataKey];
+      const current = daftarProject?.[id];
 
-        return {
-          ...prev,
-          [dataKey]: {
-            ...daftarProject,
-            [id]: nextData,
-          },
-        };
-      });
-    },
-    []
-  );
+      if (!current) return prev;
 
+      // Periksa status arsip keseluruhan proyek.
+      const statusArsipProject =
+        prev.arsipByProject?.[id]?.proyek?.status;
+
+      // Periksa status arsip bidang yang sedang diperbarui.
+      const statusArsipBidang = bidangKey
+        ? prev.arsipByProject?.[id]?.[bidangKey]?.status
+        : null;
+
+      // Proyek yang diarsipkan tidak boleh diubah.
+      if (statusArsipProject === "arsip") {
+        return prev;
+      }
+
+      // Bidang yang diarsipkan tidak boleh diubah.
+      if (statusArsipBidang === "arsip") {
+        return prev;
+      }
+
+      const nextData =
+        typeof updater === "function"
+          ? updater(current)
+          : updater;
+
+      // Cegah update jika tidak ada perubahan.
+      if (nextData === current) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        [dataKey]: {
+          ...daftarProject,
+          [id]: nextData,
+        },
+      };
+    });
+  },
+  []
+);
   // ====================================================
   // PENGADAAN TANAH
   // ====================================================
@@ -567,38 +600,62 @@ export function ProjectDataProvider({ children }) {
   );
 
   // ====================================================
-  // MEMPERBARUI STATUS SERTIFIKASI PERSIL
-  // ====================================================
+// MEMPERBARUI STATUS SERTIFIKASI PERSIL
+// ====================================================
 
-  const updateStatusPersil = useCallback(
-    (projectId, bidangId, nextStatus) => {
-      setData((prev) => {
-        const projectData =
-          prev.pengadaanByProject[projectId];
+const updateStatusPersil = useCallback(
+  (projectId, bidangId, nextStatus) => {
+    const id = String(projectId);
 
-        if (!projectData) return prev;
+    setData((prev) => {
+      const projectData =
+        prev.pengadaanByProject?.[id];
 
-        return {
-          ...prev,
-          pengadaanByProject: {
-            ...prev.pengadaanByProject,
-            [projectId]: {
-              ...projectData,
-              bidang: projectData.bidang.map((item) =>
-                String(item.id) === String(bidangId)
-                  ? {
-                      ...item,
-                      SertiStatus: nextStatus,
-                    }
-                  : item
-              ),
-            },
+      if (!projectData) return prev;
+
+      // Periksa arsip keseluruhan proyek.
+      const statusArsipProject =
+        prev.arsipByProject?.[id]?.proyek?.status;
+
+      // Status persil merupakan bagian dari pekerjaan Sertifikasi.
+      const statusArsipSertifikasi =
+        prev.arsipByProject?.[id]?.sertifikasi?.status;
+
+      // Jangan izinkan perubahan jika proyek diarsipkan.
+      if (statusArsipProject === "arsip") {
+        return prev;
+      }
+
+      // Jangan izinkan perubahan jika Sertifikasi diarsipkan.
+      if (statusArsipSertifikasi === "arsip") {
+        return prev;
+      }
+
+      const bidangLama = projectData.bidang || [];
+
+      const bidangBaru = bidangLama.map((item) =>
+        String(item.id) === String(bidangId)
+          ? {
+              ...item,
+              SertiStatus: nextStatus,
+            }
+          : item
+      );
+
+      return {
+        ...prev,
+        pengadaanByProject: {
+          ...prev.pengadaanByProject,
+          [id]: {
+            ...projectData,
+            bidang: bidangBaru,
           },
-        };
-      });
-    },
-    []
-  );
+        },
+      };
+    });
+  },
+  []
+);
 
   // ====================================================
   // ARSIP MANUAL TINGKAT PROYEK
