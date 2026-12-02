@@ -8,9 +8,11 @@ import {
   LogOut,
 } from "lucide-react";
 
+
 const pageTitles = {
   "/dashboard": "Dashboard",
-  "/proyek": "Proyek",
+  "/proyek": "Semua Proyek",
+  "/visual": "Visualisasi Proyek",
   "/anggaran": "Anggaran",
   "/perizinan": "Perizinan",
   "/pengadaan": "Pengadaan Tanah",
@@ -18,6 +20,7 @@ const pageTitles = {
   "/sertifikasi": "Sertifikasi",
   "/arsip": "Arsip",
 };
+
 
 export default function Header({
   mobileMenuOpen,

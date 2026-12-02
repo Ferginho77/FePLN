@@ -1,3 +1,4 @@
+
 import { NavLink, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -14,10 +15,11 @@ import {
 
 const mainItems = [
   { path: "/dashboard", name: "Dashboard", icon: LayoutDashboard },
-  { path: "/proyek", name: "Proyek", icon: Locate },
 ];
 
-const financeItems = [{ path: "/anggaran", name: "Anggaran", icon: Banknote }];
+const financeItems = [
+  { path: "/anggaran", name: "Anggaran", icon: Banknote },
+];
 
 const workItems = [
   { path: "/perizinan", name: "Perizinan", icon: FileText },
@@ -28,8 +30,7 @@ const workItems = [
 
 const archiveItems = [
   { path: "/arsip", name: "Arsip", icon: Archive },
-  { path: "/visual", name: "Visual", icon: UtilityPole },
-  ];
+];
 
 function NavigationGroup({ title, items, collapsed, onNavigate }) {
   return (
@@ -46,13 +47,54 @@ function NavigationGroup({ title, items, collapsed, onNavigate }) {
           to={path}
           title={collapsed ? name : undefined}
           aria-label={collapsed ? name : undefined}
-          className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+          className={({ isActive }) =>
+            `nav-link ${isActive ? "active" : ""}`
+          }
           onClick={onNavigate}
         >
           <Icon className="nav-icon" aria-hidden="true" />
           <span className="nav-label">{name}</span>
         </NavLink>
       ))}
+    </div>
+  );
+}
+
+function ProjectNavigation({ collapsed, onNavigate }) {
+  return (
+    <div className="sidebar-group">
+      <div className="sidebar-group-title">
+        <span>Menu Proyek</span>
+      </div>
+
+      <NavLink
+        to="/proyek"
+        end
+        title={collapsed ? "Semua Proyek" : undefined}
+        aria-label={collapsed ? "Semua Proyek" : undefined}
+        className={({ isActive }) =>
+          `nav-link ${isActive ? "active" : ""}`
+        }
+        onClick={onNavigate}
+      >
+        <Locate className="nav-icon" aria-hidden="true" />
+        <span className="nav-label">Semua Proyek</span>
+      </NavLink>
+
+      <div className="nav-submenu">
+        <NavLink
+          to="/visual"
+          title={collapsed ? "Visualisasi Proyek" : undefined}
+          aria-label={collapsed ? "Visualisasi Proyek" : undefined}
+          className={({ isActive }) =>
+            `nav-link nav-sublink ${isActive ? "active" : ""}`
+          }
+          onClick={onNavigate}
+        >
+          <UtilityPole className="nav-icon" aria-hidden="true" />
+          <span className="nav-label">Visualisasi Proyek</span>
+        </NavLink>
+      </div>
     </div>
   );
 }
@@ -79,6 +121,11 @@ function SidebarContent({ collapsed = false, onNavigate }) {
       <nav className="sidebar-nav" aria-label="Navigasi utama">
         <NavigationGroup
           items={mainItems}
+          collapsed={collapsed}
+          onNavigate={onNavigate}
+        />
+
+        <ProjectNavigation
           collapsed={collapsed}
           onNavigate={onNavigate}
         />
@@ -145,7 +192,9 @@ export default function Sidebar({
                 duration: 0.3,
               }}
             >
-              <SidebarContent onNavigate={() => setMobileMenuOpen(false)} />
+              <SidebarContent
+                onNavigate={() => setMobileMenuOpen(false)}
+              />
             </motion.aside>
           </>
         )}
@@ -153,7 +202,9 @@ export default function Sidebar({
 
       <aside
         id="desktop-navigation"
-        className={`sidebar desktop ${desktopSidebarOpen ? "" : "collapsed"}`}
+        className={`sidebar desktop ${
+          desktopSidebarOpen ? "" : "collapsed"
+        }`}
         aria-label="Navigasi desktop"
       >
         <SidebarContent collapsed={!desktopSidebarOpen} />

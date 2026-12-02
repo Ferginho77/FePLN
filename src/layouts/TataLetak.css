@@ -624,3 +624,44 @@
     transition: none;
   }
 }
+
+
+/* =========================================
+   SUBMENU VISUALISASI PROYEK
+========================================= */
+
+.nav-submenu {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-left: 12px;
+  margin-top: -1px;
+}
+
+.nav-link.nav-sublink {
+  min-height: 33px;
+  padding-left: 10px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.nav-link.nav-sublink .nav-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.nav-link.nav-sublink.active {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.19);
+}
+
+/* Saat sidebar desktop diciutkan */
+.sidebar.desktop.collapsed .nav-submenu {
+  padding-left: 0;
+  margin-top: 2px;
+}
+
+.sidebar.desktop.collapsed .nav-link.nav-sublink {
+  justify-content: center;
+  padding-inline: 0;
+}

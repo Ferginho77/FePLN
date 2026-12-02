@@ -11,7 +11,7 @@ import PengadaanTanah from "./pages/PengadaanTanah";
 import KompensasiRow from "./pages/KompensasiRow";
 import Sertifikasi from "./pages/Sertifikasi";
 import Arsip from "./pages/Arsip";
-import Visualisasi from "./pages/Visualisasi";
+import Visualisasi from "./pages/VisualisasiMaps";
 
 import "./App.css";
 
