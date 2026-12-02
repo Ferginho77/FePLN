@@ -23,13 +23,13 @@ export default function UploaderKMZ({ project, onUpload }) {
     setError("");
     setSuccess("");
 
-    if (!file.name.toLowerCase().endsWith(".kmz")) {
-      setError("Format tidak sesuai. Silakan pilih file KMZ.");
+    if (!project) {
+      setError("Pilih proyek terlebih dahulu.");
       return;
     }
 
-    if (!project) {
-      setError("Pilih proyek terlebih dahulu.");
+    if (!file.name.toLowerCase().endsWith(".kmz")) {
+      setError("Format tidak sesuai. Silakan pilih file KMZ.");
       return;
     }
 
@@ -46,7 +46,7 @@ export default function UploaderKMZ({ project, onUpload }) {
       });
 
       setSuccess(
-        `${result.summary.total} objek berhasil dibaca dari KMZ.`
+        `${result.summary.total} objek berhasil dimuat ke peta.`
       );
     } catch (err) {
       setError(err.message || "File KMZ gagal diproses.");
@@ -60,71 +60,65 @@ export default function UploaderKMZ({ project, onUpload }) {
   };
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4">
-      <div className="mb-3 flex items-center gap-3">
-        <div className="rounded-lg bg-blue-50 p-2.5 text-blue-700">
-          <FileUp size={21} />
+    <section className="visual-uploader">
+      <div className="visual-uploader-heading">
+        <div className="visual-uploader-icon">
+          <FileUp size={17} />
         </div>
 
         <div>
-          <h3 className="text-sm font-bold text-slate-800">
-            Import Data KMZ
-          </h3>
-          <p className="text-xs text-slate-500">
-            Unggah koordinat dan jalur proyek.
-          </p>
+          <h3>Import KMZ</h3>
+          <p>Unggah jalur dan koordinat proyek</p>
         </div>
-      </div>
-
-      <div className="mb-3 rounded-lg bg-slate-50 p-3">
-        <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
-          Proyek tujuan
-        </p>
-
-        <p className="mt-1 text-xs font-semibold text-slate-700">
-          {project?.NamaProyek || "Pilih proyek terlebih dahulu"}
-        </p>
       </div>
 
       <button
         type="button"
-        disabled={loading || !project}
+        disabled={!project || loading}
         onClick={() => inputRef.current?.click()}
-        className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-blue-200 bg-blue-50/50 px-4 py-5 text-sm font-semibold text-blue-700 transition hover:border-blue-400 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+        className="visual-uploader-button"
       >
         {loading ? (
-          <LoaderCircle size={18} className="animate-spin" />
+          <LoaderCircle size={16} className="animate-spin" />
         ) : (
-          <Upload size={18} />
+          <Upload size={16} />
         )}
 
-        {loading ? "Memproses KMZ..." : "Pilih File KMZ"}
+        <span>
+          {loading ? "Memproses file..." : "Pilih File KMZ"}
+        </span>
       </button>
 
       <input
         ref={inputRef}
         type="file"
         accept=".kmz,application/vnd.google-earth.kmz"
-        className="hidden"
+        className="visual-uploader-input"
         onChange={(event) =>
           handleFile(event.target.files?.[0])
         }
       />
 
-      <p className="mt-2 text-center text-[11px] text-slate-400">
-        Hanya format .kmz yang didukung
+      <p className="visual-uploader-hint">
+        Format yang didukung: .KMZ
       </p>
 
+      {!project && (
+        <div className="visual-uploader-warning">
+          Pilih proyek terlebih dahulu untuk mengaktifkan upload.
+        </div>
+      )}
+
       {error && (
-        <div className="mt-3 flex items-start gap-2 rounded-lg bg-red-50 p-3 text-xs text-red-700">
-          <AlertCircle size={16} className="mt-0.5 shrink-0" />
+        <div className="visual-uploader-message error">
+          <AlertCircle size={15} />
           <span>{error}</span>
         </div>
       )}
 
       {success && (
-        <div className="mt-3 flex items-start gap-2 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-700">
-          <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
+        <div className="visual-uploader-message success">
+          <CheckCircle2 size={15} />
           <span>{success}</span>
         </div>
       )}

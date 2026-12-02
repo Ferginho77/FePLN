@@ -17,36 +17,35 @@ import "leaflet/dist/leaflet.css";
 
 const categoryStyles = {
   SUTT: {
-    color: "#2563EB",
+    color: "#0875D1",
     svg: `
-      <svg viewBox="0 0 40 40" width="27" height="27"
-        fill="none" stroke="currentColor" stroke-width="2.5"
+      <svg viewBox="0 0 24 24" width="13" height="13"
+        fill="none" stroke="currentColor" stroke-width="1.8"
         stroke-linecap="round" stroke-linejoin="round">
-        <path d="M20 4 L10 35 M20 4 L30 35"/>
-        <path d="M13 25 H27 M15 17 H25 M12 31 H28"/>
-        <path d="M8 35 H32 M9 17 H31 M12 10 H28"/>
+        <path d="M12 2 6 22M12 2l6 20"/>
+        <path d="M8 15h8M9 10h6M7 19h10M5 7h14"/>
       </svg>
     `,
   },
   GI: {
     color: "#E59A24",
     svg: `
-      <svg viewBox="0 0 40 40" width="27" height="27"
-        fill="none" stroke="currentColor" stroke-width="2.5"
+      <svg viewBox="0 0 24 24" width="13" height="13"
+        fill="none" stroke="currentColor" stroke-width="1.8"
         stroke-linecap="round" stroke-linejoin="round">
-        <path d="M5 34 V16 L20 7 L35 16 V34 Z"/>
-        <path d="M12 34 V23 H28 V34 M16 16 H24 M20 16 V23"/>
+        <path d="M3 21V9l9-6 9 6v12"/>
+        <path d="M8 21v-7h8v7M9 9h6"/>
       </svg>
     `,
   },
   Pembangkit: {
     color: "#16A36A",
     svg: `
-      <svg viewBox="0 0 40 40" width="27" height="27"
-        fill="none" stroke="currentColor" stroke-width="2.5"
+      <svg viewBox="0 0 24 24" width="13" height="13"
+        fill="none" stroke="currentColor" stroke-width="1.8"
         stroke-linecap="round" stroke-linejoin="round">
-        <path d="M5 34 V18 L14 23 V16 L23 22 V11 H35 V34 Z"/>
-        <path d="M27 11 V5 H33 V11 M11 29 H15 M21 29 H25 M30 29 H33"/>
+        <path d="M3 21V9l6 4V8l6 4V4h6v17Z"/>
+        <path d="M17 4V2h3v2M7 17h2m4 0h2m3 0h1"/>
       </svg>
     `,
   },
@@ -56,26 +55,26 @@ function createIcon(category) {
   const item = categoryStyles[category] || categoryStyles.SUTT;
 
   return L.divIcon({
-    className: "garis-map-marker",
+    className: "garis-category-marker",
     html: `
       <div style="
-        width:38px;
-        height:38px;
+        width:20px;
+        height:20px;
         display:flex;
         align-items:center;
         justify-content:center;
         background:#FFFFFF;
-        border:2px solid ${item.color};
-        border-radius:11px;
+        border:1.5px solid ${item.color};
+        border-radius:6px;
         color:${item.color};
-        box-shadow:0 2px 9px rgba(15,23,42,.28);
+        box-shadow:0 1px 4px rgba(15,23,42,.28);
       ">
         ${item.svg}
       </div>
     `,
-    iconSize: [38, 38],
-    iconAnchor: [19, 19],
-    popupAnchor: [0, -19],
+    iconSize: [20, 20],
+    iconAnchor: [10, 10],
+    popupAnchor: [0, -10],
   });
 }
 
@@ -108,7 +107,7 @@ function MapBounds({ features }) {
       map.setView(coordinates[0], 16);
     } else if (coordinates.length > 1) {
       map.fitBounds(coordinates, {
-        padding: [35, 35],
+        padding: [45, 45],
         maxZoom: 17,
       });
     }
@@ -130,24 +129,19 @@ function MapClickHandler({ onCoordinateSelect }) {
   return null;
 }
 
-function FeatureLayer({ feature, onSelectFeature }) {
-  const category = feature.category || "SUTT";
-
+function FeatureLayer({ feature }) {
   if (feature.type === "Point") {
     const [longitude, latitude] = feature.coordinates;
 
     return (
       <Marker
         position={[latitude, longitude]}
-        icon={createIcon(category)}
-        eventHandlers={{
-          click: () => onSelectFeature?.(feature),
-        }}
+        icon={createIcon(feature.category)}
       >
         <Popup>
-          <strong>{feature.name}</strong>
+          <strong>{feature.name || "Objek KMZ"}</strong>
           <br />
-          {feature.projectName}
+          <span>{feature.projectName}</span>
         </Popup>
       </Marker>
     );
@@ -162,15 +156,14 @@ function FeatureLayer({ feature, onSelectFeature }) {
       <Polyline
         positions={positions}
         pathOptions={{
-          color: "#F97316",
-          weight: 4,
-          opacity: 0.9,
-        }}
-        eventHandlers={{
-          click: () => onSelectFeature?.(feature),
+          color: "#0875D1",
+          weight: 3,
+          opacity: 0.95,
+          lineCap: "round",
+          lineJoin: "round",
         }}
       >
-        <Popup>{feature.name}</Popup>
+        <Popup>{feature.name || "Jalur SUTT"}</Popup>
       </Polyline>
     );
   }
@@ -185,15 +178,12 @@ function FeatureLayer({ feature, onSelectFeature }) {
         positions={positions}
         pathOptions={{
           color: "#8B5CF6",
-          weight: 2,
+          weight: 1.5,
           fillColor: "#8B5CF6",
-          fillOpacity: 0.16,
-        }}
-        eventHandlers={{
-          click: () => onSelectFeature?.(feature),
+          fillOpacity: 0.12,
         }}
       >
-        <Popup>{feature.name}</Popup>
+        <Popup>{feature.name || "Area / Tapak"}</Popup>
       </Polygon>
     );
   }
@@ -203,16 +193,16 @@ function FeatureLayer({ feature, onSelectFeature }) {
 
 export default function PetaLeaflet({
   features = [],
-  onSelectFeature,
   onCoordinateSelect,
 }) {
   return (
-    <div className="relative h-[480px] min-h-[380px] w-full overflow-hidden rounded-xl md:h-[620px]">
+    <div className="visual-leaflet-container">
       <MapContainer
         center={[-6.9, 107.6]}
         zoom={7}
         scrollWheelZoom
-        className="h-full w-full"
+        zoomControl
+        className="visual-leaflet-map-instance"
       >
         <TileLayer
           attribution='&copy; <a href="https://www.esri.com/">Esri</a>'
@@ -230,11 +220,10 @@ export default function PetaLeaflet({
           onCoordinateSelect={onCoordinateSelect}
         />
 
-        {features.map((feature) => (
+        {features.map((feature, index) => (
           <FeatureLayer
-            key={feature.id}
+            key={feature.id || `${feature.type}-${index}`}
             feature={feature}
-            onSelectFeature={onSelectFeature}
           />
         ))}
       </MapContainer>

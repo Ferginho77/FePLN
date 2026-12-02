@@ -6,7 +6,10 @@ import {
   MapPin,
   Route,
   Pentagon,
-  MousePointer2,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Check,
 } from "lucide-react";
 
 import { dataDumyProyek } from "../data-dumy/datadumyproyek.js";
@@ -18,14 +21,15 @@ import FilterProyek, {
 import UploaderKMZ from "../components/visualisasi-proyek/UploaderKMZ.jsx";
 import PetaLeaflet from "../components/visualisasi-proyek/PetaLeaflet.jsx";
 import LegendaPeta from "../components/visualisasi-proyek/LegendaPeta.jsx";
-import DetailObjekPeta from "../components/visualisasi-proyek/DetailObjekPeta.jsx";
 
 export default function VisualisasiMaps() {
-  const [category, setCategory] = useState("SUTT");
+  const [category, setCategory] = useState("Semua Proyek");
   const [projectId, setProjectId] = useState("");
+  const [search, setSearch] = useState("");
   const [projectFiles, setProjectFiles] = useState({});
-  const [selectedFeature, setSelectedFeature] = useState(null);
   const [selectedCoordinate, setSelectedCoordinate] = useState(null);
+  const [panelCollapsed, setPanelCollapsed] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const projects = useMemo(
     () =>
@@ -36,20 +40,36 @@ export default function VisualisasiMaps() {
     []
   );
 
+  const categoryProjects = useMemo(() => {
+    return projects.filter((project) => {
+      const categoryMatch =
+        category === "Semua Proyek" ||
+        project.category === category;
+
+      const searchMatch = project.NamaProyek
+        ?.toLowerCase()
+        .includes(search.toLowerCase());
+
+      return categoryMatch && searchMatch;
+    });
+  }, [projects, category, search]);
+
   const selectedProject = projects.find(
     (project) => project.ProyekId === projectId
   );
 
-  const visibleProjects = projects.filter(
-    (project) => project.category === category
-  );
-
   const visibleFeatures = useMemo(() => {
     return Object.values(projectFiles)
-      .filter((file) => file.category === category)
-      .filter(
-        (file) => !projectId || file.projectId === projectId
-      )
+      .filter((file) => {
+        const categoryMatch =
+          category === "Semua Proyek" ||
+          file.category === category;
+
+        const projectMatch =
+          !projectId || file.projectId === projectId;
+
+        return categoryMatch && projectMatch;
+      })
       .flatMap((file) =>
         file.features.map((feature) => ({
           ...feature,
@@ -59,29 +79,6 @@ export default function VisualisasiMaps() {
         }))
       );
   }, [projectFiles, category, projectId]);
-
-  const handleUpload = (result) => {
-    setProjectFiles((previous) => ({
-      ...previous,
-      [result.projectId]: result,
-    }));
-
-    setSelectedFeature(null);
-    setSelectedCoordinate(null);
-  };
-
-  const handleCategoryChange = (value) => {
-    setCategory(value);
-    setProjectId("");
-    setSelectedFeature(null);
-    setSelectedCoordinate(null);
-  };
-
-  const handleProjectChange = (value) => {
-    setProjectId(value);
-    setSelectedFeature(null);
-    setSelectedCoordinate(null);
-  };
 
   const pointCount = visibleFeatures.filter(
     (feature) => feature.type === "Point"
@@ -95,227 +92,204 @@ export default function VisualisasiMaps() {
     (feature) => feature.type === "Polygon"
   ).length;
 
-  return (
-    <div className="app-page space-y-5">
-      {/* Header halaman */}
-      <section className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-xs text-slate-400">
-            <span>Semua Proyek</span>
-            <span>/</span>
-            <span className="font-medium text-blue-600">
-              Visualisasi Proyek
-            </span>
-          </div>
+  const handleUpload = (result) => {
+    setProjectFiles((previous) => ({
+      ...previous,
+      [result.projectId]: result,
+    }));
 
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-blue-50 p-3 text-blue-700">
-              <MapIcon size={23} />
-            </div>
+    setSelectedCoordinate(null);
+  };
 
-            <div>
-              <h2 className="text-xl font-bold text-slate-800">
-                Visualisasi Proyek
-              </h2>
+  const handleCategoryChange = (value) => {
+    setCategory(value);
+    setProjectId("");
+    setSearch("");
+    setSelectedCoordinate(null);
+  };
 
-              <p className="mt-1 text-xs text-slate-500">
-                Pemetaan lokasi dan jalur pembangunan infrastruktur
-                ketenagalistrikan.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+  const handleProjectChange = (value) => {
+    setProjectId(value);
+    setSelectedCoordinate(null);
+  };
 
-      {/* Filter kategori dan proyek */}
-      <FilterProyek
-        projects={projects}
-        category={category}
-        setCategory={handleCategoryChange}
-        projectId={projectId}
-        setProjectId={handleProjectChange}
-      />
+  const handleCopyCoordinate = async () => {
+    if (!selectedCoordinate) return;
 
-      {/* Ringkasan geometri */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatCard
-          label="Titik Koordinat"
-          value={pointCount}
-          icon={<MapPin size={18} />}
-          color="blue"
-        />
+    const coordinate =
+      `${selectedCoordinate.latitude.toFixed(6)}, ` +
+      `${selectedCoordinate.longitude.toFixed(6)}`;
 
-        <StatCard
-          label="Jalur / Garis"
-          value={lineCount}
-          icon={<Route size={18} />}
-          color="orange"
-        />
-
-        <StatCard
-          label="Area / Tapak"
-          value={polygonCount}
-          icon={<Pentagon size={18} />}
-          color="purple"
-        />
-      </div>
-
-      {/* Area peta dan panel */}
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
-        <div className="space-y-4 xl:col-span-9">
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
-              <div>
-                <h3 className="text-sm font-bold text-slate-800">
-                  Peta Lokasi Proyek
-                </h3>
-
-                <p className="mt-1 text-[11px] text-slate-500">
-                  {selectedProject?.NamaProyek ||
-                    `Seluruh proyek kategori ${category}`}
-                </p>
-              </div>
-
-              <span className="rounded-full bg-blue-50 px-3 py-1.5 text-[10px] font-semibold text-blue-700">
-                Citra Satelit
-              </span>
-            </div>
-
-            <div className="relative p-2">
-              <PetaLeaflet
-                features={visibleFeatures}
-                onSelectFeature={setSelectedFeature}
-                onCoordinateSelect={setSelectedCoordinate}
-              />
-
-              <div className="pointer-events-none absolute bottom-5 left-5 z-[500]">
-                <LegendaPeta />
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3">
-              <p className="text-[11px] text-slate-500">
-                {visibleFeatures.length} objek ditampilkan pada peta
-              </p>
-
-              <p className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                <MousePointer2 size={13} />
-                Klik peta untuk memilih koordinat
-              </p>
-            </div>
-          </div>
-
-          {selectedCoordinate && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50 p-3">
-              <div>
-                <p className="text-xs font-bold text-blue-800">
-                  Koordinat Terpilih
-                </p>
-
-                <p className="mt-1 font-mono text-[11px] text-blue-700">
-                  {selectedCoordinate.latitude.toFixed(6)},{" "}
-                  {selectedCoordinate.longitude.toFixed(6)}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const text =
-                    `${selectedCoordinate.latitude}, ${selectedCoordinate.longitude}`;
-
-                  navigator.clipboard?.writeText(text);
-                }}
-                className="rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100"
-              >
-                Salin Koordinat
-              </button>
-            </div>
-          )}
-        </div>
-
-        <aside className="space-y-4 xl:col-span-3">
-          <UploaderKMZ
-            project={selectedProject}
-            onUpload={handleUpload}
-          />
-
-          <DetailObjekPeta
-            feature={selectedFeature}
-            onClose={() => setSelectedFeature(null)}
-          />
-
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
-            <div className="mb-3 flex items-center gap-2">
-              <Layers3 size={17} className="text-blue-600" />
-
-              <h3 className="text-sm font-bold text-slate-800">
-                Data KMZ Proyek
-              </h3>
-            </div>
-
-            {visibleProjects.map((project) => {
-              const file = projectFiles[project.ProyekId];
-
-              return (
-                <div
-                  key={project.ProyekId}
-                  className="border-b border-slate-100 py-3 last:border-0 last:pb-0"
-                >
-                  <p className="text-xs font-semibold text-slate-700">
-                    {project.NamaProyek}
-                  </p>
-
-                  {file ? (
-                    <div className="mt-1">
-                      <p className="break-all text-[10px] text-emerald-700">
-                        {file.fileName}
-                      </p>
-
-                      <p className="mt-1 text-[10px] text-slate-400">
-                        {file.summary.total} objek berhasil dibaca
-                      </p>
-                    </div>
-                  ) : (
-                    <p className="mt-1 text-[10px] text-slate-400">
-                      Belum ada file KMZ
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-
-            {visibleProjects.length === 0 && (
-              <p className="text-xs text-slate-400">
-                Belum ada proyek pada kategori ini.
-              </p>
-            )}
-          </div>
-        </aside>
-      </div>
-    </div>
-  );
-}
-
-function StatCard({ label, value, icon, color }) {
-  const colorStyles = {
-    blue: "bg-blue-50 text-blue-700",
-    orange: "bg-orange-50 text-orange-700",
-    purple: "bg-purple-50 text-purple-700",
+    try {
+      await navigator.clipboard.writeText(coordinate);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setCopied(false);
+    }
   };
 
   return (
-    <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4">
-      <div>
-        <p className="text-xs text-slate-500">{label}</p>
-        <p className="mt-1 text-xl font-bold text-slate-800">
-          {value}
-        </p>
+    <div className="visual-map-page">
+      {/* HEADER FLOATING */}
+      <div className="visual-map-topbar">
+        <div className="visual-map-brand">
+          <div className="visual-map-brand-icon">
+            <MapIcon size={17} />
+          </div>
+
+          <div className="visual-map-brand-text">
+            <h1>Visualisasi Proyek</h1>
+            <p>Monitoring jalur dan lokasi infrastruktur</p>
+          </div>
+        </div>
+
+        <div className="visual-map-object-count">
+          <span className="visual-count-dot" />
+          <span>{visibleFeatures.length} Objek Peta</span>
+        </div>
       </div>
 
-      <div className={`rounded-lg p-2.5 ${colorStyles[color]}`}>
-        {icon}
+      {/* FILTER KATEGORI DAN PROYEK */}
+      <div className="visual-map-filter-panel">
+        <FilterProyek
+          projects={projects}
+          category={category}
+          setCategory={handleCategoryChange}
+          projectId={projectId}
+          setProjectId={handleProjectChange}
+          search={search}
+          setSearch={setSearch}
+        />
       </div>
+
+      {/* PETA */}
+      <div className="visual-leaflet-map">
+        <PetaLeaflet
+          features={visibleFeatures}
+          onCoordinateSelect={setSelectedCoordinate}
+        />
+      </div>
+
+      {/* LEGENDA */}
+      <div className="visual-map-legend">
+        <LegendaPeta />
+      </div>
+
+      {/* KOORDINAT TERPILIH */}
+      {selectedCoordinate && (
+        <div className="visual-map-coordinate">
+          <div className="visual-map-coordinate-icon">
+            <MapPin size={15} />
+          </div>
+
+          <div className="visual-map-coordinate-content">
+            <span>KOORDINAT TERPILIH</span>
+            <strong>
+              {selectedCoordinate.latitude.toFixed(6)},{" "}
+              {selectedCoordinate.longitude.toFixed(6)}
+            </strong>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleCopyCoordinate}
+            title="Salin koordinat"
+          >
+            {copied ? <Check size={15} /> : <Copy size={15} />}
+          </button>
+        </div>
+      )}
+
+      {/* PANEL PROYEK KANAN */}
+      <aside
+        className={`visual-map-right-panel ${
+          panelCollapsed ? "is-collapsed" : ""
+        }`}
+      >
+        <div className="visual-map-panel-heading">
+          <div className="visual-map-panel-heading-icon">
+            <Layers3 size={16} />
+          </div>
+
+          {!panelCollapsed && (
+            <div className="visual-map-panel-title">
+              <h2>Panel Proyek</h2>
+              <p>Pengelolaan data peta</p>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="visual-panel-toggle"
+            onClick={() => setPanelCollapsed((value) => !value)}
+            title={panelCollapsed ? "Buka panel" : "Ciutkan panel"}
+            aria-label={panelCollapsed ? "Buka panel" : "Ciutkan panel"}
+          >
+            {panelCollapsed ? (
+              <ChevronLeft size={16} />
+            ) : (
+              <ChevronRight size={16} />
+            )}
+          </button>
+        </div>
+
+        {!panelCollapsed && (
+          <div className="visual-map-panel-body">
+            <div className="visual-map-selected-project">
+              <span className="visual-map-overline">
+                PROYEK TERPILIH
+              </span>
+
+              <strong>
+                {selectedProject?.NamaProyek ||
+                  "Belum ada proyek dipilih"}
+              </strong>
+
+              <span className="visual-map-project-category">
+                {selectedProject?.category ||
+                  "Pilih proyek untuk melanjutkan"}
+              </span>
+            </div>
+
+            <UploaderKMZ
+              project={selectedProject}
+              onUpload={handleUpload}
+            />
+
+            <div className="visual-map-statistics">
+              <div className="visual-map-stat-heading">
+                <Layers3 size={15} />
+                <span>Objek pada peta</span>
+              </div>
+
+              <div className="visual-map-stat-row">
+                <span>
+                  <MapPin size={14} />
+                  Titik koordinat
+                </span>
+                <strong>{pointCount}</strong>
+              </div>
+
+              <div className="visual-map-stat-row">
+                <span>
+                  <Route size={14} />
+                  Jalur / garis
+                </span>
+                <strong>{lineCount}</strong>
+              </div>
+
+              <div className="visual-map-stat-row">
+                <span>
+                  <Pentagon size={14} />
+                  Area / tapak
+                </span>
+                <strong>{polygonCount}</strong>
+              </div>
+            </div>
+          </div>
+        )}
+      </aside>
     </div>
   );
 }

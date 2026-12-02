@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
@@ -6,6 +7,7 @@ import Sidebar from "../components/layout/Sidebar";
 
 import { ProjectDataProvider } from "../context/ProjectDataContext";
 import { NotifikasiProvider } from "../components/notifikasi/NotifikasiProvider";
+
 import "../components/notifikasi/Notifikasi.css";
 import "./TataLetak.css";
 
@@ -14,6 +16,12 @@ export default function TataLetak() {
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
 
   const location = useLocation();
+
+  const isVisualPage = location.pathname === "/visual";
+
+  const effectiveSidebarOpen = isVisualPage
+    ? false
+    : desktopSidebarOpen;
 
   useEffect(() => {
     const handleEscape = (event) => {
@@ -37,25 +45,35 @@ export default function TataLetak() {
     <ProjectDataProvider>
       <NotifikasiProvider>
         <div
-          className={`layout-container ${
-            desktopSidebarOpen ? "sidebar-expanded" : "sidebar-collapsed"
-          }`}
+          className={[
+            "layout-container",
+            effectiveSidebarOpen
+              ? "sidebar-expanded"
+              : "sidebar-collapsed",
+            isVisualPage ? "visual-map-layout" : "",
+          ].join(" ")}
         >
           <Sidebar
             mobileMenuOpen={mobileMenuOpen}
             setMobileMenuOpen={setMobileMenuOpen}
-            desktopSidebarOpen={desktopSidebarOpen}
+            desktopSidebarOpen={effectiveSidebarOpen}
           />
 
           <div className="main-content">
             <Header
               mobileMenuOpen={mobileMenuOpen}
               setMobileMenuOpen={setMobileMenuOpen}
-              desktopSidebarOpen={desktopSidebarOpen}
+              desktopSidebarOpen={effectiveSidebarOpen}
               setDesktopSidebarOpen={setDesktopSidebarOpen}
             />
 
-            <main className="content-area">
+            <main
+              className={
+                isVisualPage
+                  ? "content-area visual-map-content"
+                  : "content-area"
+              }
+            >
               <Outlet />
             </main>
           </div>

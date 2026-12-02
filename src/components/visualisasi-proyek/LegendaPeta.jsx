@@ -2,82 +2,71 @@
 const legendItems = [
   {
     label: "SUTT / Tower",
-    color: "#2563EB",
-    shape: "tower",
+    color: "#0875D1",
+    icon: (
+      <svg viewBox="0 0 24 24" width="15" height="15"
+        fill="none" stroke="currentColor" strokeWidth="1.8"
+        strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 2 6 22M12 2l6 20" />
+        <path d="M8 15h8M9 10h6M7 19h10M5 7h14" />
+      </svg>
+    ),
   },
   {
     label: "Gardu Induk",
     color: "#E59A24",
-    shape: "square",
+    icon: (
+      <svg viewBox="0 0 24 24" width="15" height="15"
+        fill="none" stroke="currentColor" strokeWidth="1.8"
+        strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 21V9l9-6 9 6v12" />
+        <path d="M8 21v-7h8v7M9 9h6" />
+      </svg>
+    ),
   },
   {
     label: "Pembangkit",
     color: "#16A36A",
-    shape: "circle",
-  },
-  {
-    label: "Jalur / Garis",
-    color: "#F97316",
-    shape: "line",
-  },
-  {
-    label: "Area / Tapak",
-    color: "#8B5CF6",
-    shape: "area",
+    icon: (
+      <svg viewBox="0 0 24 24" width="15" height="15"
+        fill="none" stroke="currentColor" strokeWidth="1.8"
+        strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 21V9l6 4V8l6 4V4h6v17Z" />
+        <path d="M17 4V2h3v2M7 17h2m4 0h2m3 0h1" />
+      </svg>
+    ),
   },
 ];
 
 export default function LegendaPeta() {
   return (
-    <div className="w-44 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-sm backdrop-blur">
-      <p className="mb-3 text-xs font-bold text-slate-700">
-        Legenda Peta
-      </p>
+    <section className="visual-legend-panel">
+      <h3>Legenda Peta</h3>
 
-      <div className="space-y-2.5">
+      <div className="visual-legend-list">
         {legendItems.map((item) => (
-          <div
-            key={item.label}
-            className="flex items-center gap-2.5"
-          >
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center">
-              {item.shape === "line" ? (
-                <span
-                  className="h-1 w-5 rounded-full"
-                  style={{ backgroundColor: item.color }}
-                />
-              ) : item.shape === "area" ? (
-                <span
-                  className="h-3.5 w-3.5 rounded-sm border-2"
-                  style={{
-                    borderColor: item.color,
-                    backgroundColor: `${item.color}25`,
-                  }}
-                />
-              ) : item.shape === "square" ? (
-                <span
-                  className="h-3.5 w-3.5 rounded-sm"
-                  style={{ backgroundColor: item.color }}
-                />
-              ) : item.shape === "circle" ? (
-                <span
-                  className="h-3.5 w-3.5 rounded-full"
-                  style={{ backgroundColor: item.color }}
-                />
-              ) : (
-                <span
-                  className="h-3.5 w-3.5 rotate-45 rounded-sm"
-                  style={{ backgroundColor: item.color }}
-                />
-              )}
+          <div className="visual-legend-item" key={item.label}>
+            <span
+              className="visual-legend-symbol"
+              style={{ color: item.color }}
+            >
+              {item.icon}
             </span>
 
-            <span className="text-[11px] text-slate-600">
-              {item.label}
-            </span>
+            <span>{item.label}</span>
           </div>
         ))}
+
+        <div className="visual-legend-item">
+          <span className="visual-legend-line" />
+          <span>Jalur SUTT</span>
+        </div>
+
+        <div className="visual-legend-item">
+          <span className="visual-legend-area" />
+          <span>Area / Tapak</span>
+        </div>
       </div>
-    </div>
+    </section>
   );
 }
