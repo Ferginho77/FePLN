@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+
+import { useEffect, useMemo, useState } from "react";
+
 import {
   Map as MapIcon,
   Layers3,
@@ -9,6 +11,8 @@ import {
   ChevronRight,
   Copy,
   Check,
+  Database,
+  AlertCircle,
 } from "lucide-react";
 
 import { dataDumyProyek } from "../data-dumy/datadumyproyek.js";
@@ -21,14 +25,28 @@ import UploaderKMZ from "../components/visualisasi-proyek/UploaderKMZ.jsx";
 import PetaLeaflet from "../components/visualisasi-proyek/PetaLeaflet.jsx";
 import LegendaPeta from "../components/visualisasi-proyek/LegendaPeta.jsx";
 
+import {
+  saveKmzProject,
+  getAllKmzProjects,
+} from "../utils/visualisasi-proyek/kmzStorage.js";
+
 export default function VisualisasiMaps() {
   const [category, setCategory] = useState("Semua Proyek");
   const [projectId, setProjectId] = useState("");
   const [search, setSearch] = useState("");
+
   const [projectFiles, setProjectFiles] = useState({});
+
   const [selectedCoordinate, setSelectedCoordinate] = useState(null);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  const [storageReady, setStorageReady] = useState(false);
+  const [storageError, setStorageError] = useState("");
+
+  // =====================================================
+  // DATA PROYEK
+  // =====================================================
 
   const projects = useMemo(
     () =>
@@ -43,25 +61,100 @@ export default function VisualisasiMaps() {
     (project) => project.ProyekId === projectId,
   );
 
+  // =====================================================
+  // RESTORE DATA DARI INDEXEDDB
+  // =====================================================
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const restoreProjects = async () => {
+      try {
+        const savedProjects = await getAllKmzProjects();
+
+        if (cancelled) return;
+
+        const restoredData = {};
+
+        savedProjects.forEach((record) => {
+          const { fileBlob, ...projectData } = record;
+
+          restoredData[record.projectId] = projectData;
+        });
+
+        setProjectFiles(restoredData);
+        setStorageError("");
+      } catch (error) {
+        console.error("Gagal memulihkan KMZ:", error);
+
+        if (!cancelled) {
+          setStorageError(
+            "Penyimpanan lokal tidak dapat diakses. Data sebelumnya mungkin belum dapat dipulihkan.",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setStorageReady(true);
+        }
+      }
+    };
+
+    restoreProjects();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // =====================================================
+  // DATA FEATURE PETA
+  // =====================================================
+
   const visibleFeatures = useMemo(() => {
-    return Object.values(projectFiles)
-      .filter((file) => {
-        const categoryMatch =
-          category === "Semua Proyek" || file.category === category;
+    // Ambil seluruh fitur dari semua proyek yang tersimpan.
+    return Object.values(projectFiles).flatMap((project) => {
+      if (!Array.isArray(project.features)) return [];
 
-        const projectMatch = !projectId || file.projectId === projectId;
+      // Terapkan filter kategori jika kategori tertentu dipilih.
+      if (
+        category !== "Semua Proyek" &&
+        normalizeCategory(project.category) !== category
+      ) {
+        return [];
+      }
 
-        return categoryMatch && projectMatch;
-      })
-      .flatMap((file) =>
-        file.features.map((feature) => ({
-          ...feature,
-          projectId: file.projectId,
-          projectName: file.projectName,
-          category: file.category,
-        })),
-      );
-  }, [projectFiles, category, projectId]);
+      return project.features.map((feature) => ({
+        ...feature,
+        projectId: project.projectId,
+        projectName: project.projectName,
+        category: project.category,
+      }));
+    });
+  }, [projectFiles, category]);
+
+  // =====================================================
+  // DATA FOKUS KAMERA
+  // =====================================================
+
+  const focusFeatures = useMemo(() => {
+    // Jika belum memilih proyek, jangan fokus ke proyek mana pun.
+    if (!projectId) return [];
+
+    const selectedFile = projectFiles[projectId];
+
+    // Proyek belum memiliki file KMZ.
+    if (!selectedFile || !Array.isArray(selectedFile.features)) {
+      return [];
+    }
+
+    // Data ini hanya digunakan untuk mengatur posisi kamera.
+    // Tidak menghilangkan visualisasi proyek lainnya.
+    return selectedFile.features;
+  }, [projectFiles, projectId]);
+
+  // =====================================================
+  // STATISTIK OBJEK PETA
+  // =====================================================
 
   const pointCount = visibleFeatures.filter(
     (feature) => feature.type === "Point",
@@ -75,14 +168,34 @@ export default function VisualisasiMaps() {
     (feature) => feature.type === "Polygon",
   ).length;
 
-  const handleUpload = (result) => {
+  // =====================================================
+  // UPLOAD DAN SIMPAN DATA KMZ
+  // =====================================================
+
+  const handleUpload = async (result) => {
+    if (!storageReady) {
+      throw new Error("Penyimpanan belum siap. Silakan tunggu sebentar.");
+    }
+
+    // Simpan dahulu ke IndexedDB.
+    // Jika gagal, jangan mengubah data pada peta.
+    await saveKmzProject(result);
+
+    const { file, ...projectData } = result;
+
+    // Perbarui React State setelah penyimpanan berhasil.
     setProjectFiles((previous) => ({
       ...previous,
-      [result.projectId]: result,
+      [result.projectId]: projectData,
     }));
 
     setSelectedCoordinate(null);
+    setStorageError("");
   };
+
+  // =====================================================
+  // FILTER KATEGORI DAN PROYEK
+  // =====================================================
 
   const handleCategoryChange = (value) => {
     setCategory(value);
@@ -96,6 +209,10 @@ export default function VisualisasiMaps() {
     setSelectedCoordinate(null);
   };
 
+  // =====================================================
+  // SALIN KOORDINAT
+  // =====================================================
+
   const handleCopyCoordinate = async () => {
     if (!selectedCoordinate) return;
 
@@ -105,21 +222,37 @@ export default function VisualisasiMaps() {
 
     try {
       await navigator.clipboard.writeText(coordinate);
+
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
+
+      window.setTimeout(() => {
+        setCopied(false);
+      }, 1600);
     } catch {
       setCopied(false);
     }
   };
 
+  // =====================================================
+  // DATA PROYEK TERSIMPAN
+  // =====================================================
+
+  const savedProjectCount = Object.keys(projectFiles).length;
+
+  const selectedProjectData = selectedProject
+    ? projectFiles[selectedProject.ProyekId]
+    : null;
+
+  // =====================================================
+  // RENDER
+  // =====================================================
+
   return (
     <div className="visual-map-page">
-      {/* SATU CARD UTAMA: JUDUL DAN FILTER */}
+      {/* COMPACT TOOLBAR */}
 
-      {/* COMPACT VISUALIZATION TOOLBAR */}
       <section className="visual-map-control-card">
         <div className="visual-map-toolbar">
-          {/* JUDUL */}
           <div className="visual-map-brand">
             <div className="visual-map-brand-icon">
               <MapIcon size={16} />
@@ -131,7 +264,6 @@ export default function VisualisasiMaps() {
             </div>
           </div>
 
-          {/* KATEGORI DAN DROPDOWN PROYEK */}
           <div className="visual-map-toolbar-filter">
             <FilterProyek
               projects={projects}
@@ -144,7 +276,6 @@ export default function VisualisasiMaps() {
             />
           </div>
 
-          {/* JUMLAH OBJEK */}
           <div className="visual-map-object-count">
             <span className="visual-count-dot" />
             <span>{visibleFeatures.length} Objek</span>
@@ -153,19 +284,24 @@ export default function VisualisasiMaps() {
       </section>
 
       {/* PETA */}
+
       <div className="visual-leaflet-map">
         <PetaLeaflet
           features={visibleFeatures}
+          focusFeatures={focusFeatures}
+          focusKey={projectId}
           onCoordinateSelect={setSelectedCoordinate}
         />
       </div>
 
       {/* LEGENDA */}
+
       <div className="visual-map-legend">
         <LegendaPeta />
       </div>
 
-      {/* KOORDINAT TERPILIH */}
+      {/* KOORDINAT */}
+
       {selectedCoordinate && (
         <div className="visual-map-coordinate">
           <div className="visual-map-coordinate-icon">
@@ -191,7 +327,8 @@ export default function VisualisasiMaps() {
         </div>
       )}
 
-      {/* PANEL PROYEK KANAN */}
+      {/* PANEL PROYEK */}
+
       <aside
         className={`visual-map-right-panel ${
           panelCollapsed ? "is-collapsed" : ""
@@ -226,6 +363,8 @@ export default function VisualisasiMaps() {
 
         {!panelCollapsed && (
           <div className="visual-map-panel-body">
+            {/* PROYEK TERPILIH */}
+
             <div className="visual-map-selected-project">
               <span className="visual-map-overline">PROYEK TERPILIH</span>
 
@@ -238,7 +377,56 @@ export default function VisualisasiMaps() {
               </span>
             </div>
 
-            <UploaderKMZ project={selectedProject} onUpload={handleUpload} />
+            {/* UPLOAD KMZ */}
+
+            <UploaderKMZ
+              project={selectedProject}
+              onUpload={handleUpload}
+            />
+
+            {/* STATUS PENYIMPANAN */}
+
+            <div className="visual-storage-status">
+              <div className="visual-storage-heading">
+                <Database size={14} />
+                <span>Penyimpanan lokal</span>
+              </div>
+
+              {!storageReady ? (
+                <span className="visual-storage-detail">
+                  Memulihkan data proyek...
+                </span>
+              ) : storageError ? (
+                <span className="visual-storage-error">
+                  <AlertCircle size={12} />
+                  {storageError}
+                </span>
+              ) : (
+                <span className="visual-storage-detail">
+                  {savedProjectCount} proyek tersimpan di perangkat
+                </span>
+              )}
+            </div>
+
+            {/* INFORMASI FILE TERSIMPAN */}
+
+            {selectedProjectData && (
+              <div className="visual-saved-file">
+                <span>FILE KMZ TERSIMPAN</span>
+
+                <strong title={selectedProjectData.fileName}>
+                  {selectedProjectData.fileName}
+                </strong>
+
+                <small>
+                  {new Date(selectedProjectData.savedAt).toLocaleString(
+                    "id-ID",
+                  )}
+                </small>
+              </div>
+            )}
+
+            {/* STATISTIK */}
 
             <div className="visual-map-statistics">
               <div className="visual-map-stat-heading">
@@ -251,6 +439,7 @@ export default function VisualisasiMaps() {
                   <MapPin size={14} />
                   Titik koordinat
                 </span>
+
                 <strong>{pointCount}</strong>
               </div>
 
@@ -259,6 +448,7 @@ export default function VisualisasiMaps() {
                   <Route size={14} />
                   Jalur / garis
                 </span>
+
                 <strong>{lineCount}</strong>
               </div>
 
@@ -267,6 +457,7 @@ export default function VisualisasiMaps() {
                   <Pentagon size={14} />
                   Area / tapak
                 </span>
+
                 <strong>{polygonCount}</strong>
               </div>
             </div>

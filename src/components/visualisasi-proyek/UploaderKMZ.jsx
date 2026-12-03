@@ -38,18 +38,22 @@ export default function UploaderKMZ({ project, onUpload }) {
     try {
       const result = await parseKmz(file);
 
-      onUpload({
+      // Menyimpan hasil parsing beserta file KMZ asli.
+      await onUpload({
         projectId: project.ProyekId,
         projectName: project.NamaProyek,
         category: project.category,
+        file,
         ...result,
       });
 
       setSuccess(
-        `${result.summary.total} objek berhasil dimuat ke peta.`
+        `${result.summary.total} objek berhasil disimpan dan dimuat ke peta.`
       );
     } catch (err) {
-      setError(err.message || "File KMZ gagal diproses.");
+      setError(
+        err.message || "File KMZ gagal diproses atau disimpan."
+      );
     } finally {
       setLoading(false);
 
@@ -85,7 +89,7 @@ export default function UploaderKMZ({ project, onUpload }) {
         )}
 
         <span>
-          {loading ? "Memproses file..." : "Pilih File KMZ"}
+          {loading ? "Menyimpan data..." : "Pilih File KMZ"}
         </span>
       </button>
 

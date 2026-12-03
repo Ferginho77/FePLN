@@ -78,13 +78,35 @@ function createIcon(category) {
   });
 }
 
-function MapBounds({ features }) {
+// =====================================================
+// DEFAULT CAMERA
+// =====================================================
+
+const DEFAULT_CENTER = [-7.3, 110.0];
+const DEFAULT_ZOOM = 6;
+
+// =====================================================
+// MAP CAMERA CONTROL
+// =====================================================
+
+function MapBounds({ focusFeatures = [], focusKey }) {
   const map = useMap();
 
   useEffect(() => {
+    // Belum memilih proyek atau proyek belum memiliki KMZ.
+    // Kamera kembali ke tampilan awal Pulau Jawa.
+    if (!focusFeatures || focusFeatures.length === 0) {
+      map.setView(DEFAULT_CENTER, DEFAULT_ZOOM, {
+        animate: true,
+        duration: 0.8,
+      });
+
+      return;
+    }
+
     const coordinates = [];
 
-    features.forEach((feature) => {
+    focusFeatures.forEach((feature) => {
       if (feature.type === "Point") {
         const [longitude, latitude] = feature.coordinates;
         coordinates.push([latitude, longitude]);
@@ -103,18 +125,42 @@ function MapBounds({ features }) {
       }
     });
 
-    if (coordinates.length === 1) {
-      map.setView(coordinates[0], 16);
-    } else if (coordinates.length > 1) {
-      map.fitBounds(coordinates, {
-        padding: [45, 45],
-        maxZoom: 17,
+    if (coordinates.length === 0) {
+      map.setView(DEFAULT_CENTER, DEFAULT_ZOOM, {
+        animate: true,
+        duration: 0.8,
       });
+
+      return;
     }
-  }, [features, map]);
+
+    // Jika hanya satu titik koordinat.
+    if (coordinates.length === 1) {
+      map.setView(coordinates[0], 16, {
+        animate: true,
+        duration: 0.8,
+      });
+
+      return;
+    }
+
+    // Jika memiliki banyak titik, sesuaikan tampilan dengan area proyek.
+    const bounds = L.latLngBounds(coordinates);
+
+    map.fitBounds(bounds, {
+      padding: [45, 45],
+      maxZoom: 17,
+      animate: true,
+      duration: 0.8,
+    });
+  }, [focusFeatures, focusKey, map]);
 
   return null;
 }
+
+// =====================================================
+// MAP CLICK HANDLER
+// =====================================================
 
 function MapClickHandler({ onCoordinateSelect }) {
   useMapEvents({
@@ -128,6 +174,10 @@ function MapClickHandler({ onCoordinateSelect }) {
 
   return null;
 }
+
+// =====================================================
+// FEATURE LAYER
+// =====================================================
 
 function FeatureLayer({ feature }) {
   if (feature.type === "Point") {
@@ -148,9 +198,10 @@ function FeatureLayer({ feature }) {
   }
 
   if (feature.type === "LineString") {
-    const positions = feature.coordinates.map(
-      ([longitude, latitude]) => [latitude, longitude]
-    );
+    const positions = feature.coordinates.map(([longitude, latitude]) => [
+      latitude,
+      longitude,
+    ]);
 
     return (
       <Polyline
@@ -170,7 +221,7 @@ function FeatureLayer({ feature }) {
 
   if (feature.type === "Polygon") {
     const positions = feature.coordinates.map((ring) =>
-      ring.map(([longitude, latitude]) => [latitude, longitude])
+      ring.map(([longitude, latitude]) => [latitude, longitude]),
     );
 
     return (
@@ -191,15 +242,21 @@ function FeatureLayer({ feature }) {
   return null;
 }
 
+// =====================================================
+// MAIN MAP COMPONENT
+// =====================================================
+
 export default function PetaLeaflet({
   features = [],
+  focusFeatures = [],
+  focusKey = "",
   onCoordinateSelect,
 }) {
   return (
     <div className="visual-leaflet-container">
       <MapContainer
-        center={[-6.9, 107.6]}
-        zoom={7}
+        center={DEFAULT_CENTER}
+        zoom={DEFAULT_ZOOM}
         scrollWheelZoom
         zoomControl
         className="visual-leaflet-map-instance"
@@ -214,15 +271,18 @@ export default function PetaLeaflet({
           url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
         />
 
-        <MapBounds features={features} />
-
-        <MapClickHandler
-          onCoordinateSelect={onCoordinateSelect}
+        {/* Kamera hanya mengikuti proyek yang dipilih */}
+        <MapBounds
+          focusFeatures={focusFeatures}
+          focusKey={focusKey}
         />
 
+        <MapClickHandler onCoordinateSelect={onCoordinateSelect} />
+
+        {/* Semua visualisasi KMZ tetap dirender */}
         {features.map((feature, index) => (
           <FeatureLayer
-            key={feature.id || `${feature.type}-${index}`}
+            key={feature.id || `${feature.projectId || "project"}-${feature.type}-${index}`}
             feature={feature}
           />
         ))}
