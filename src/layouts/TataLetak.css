@@ -2367,146 +2367,1526 @@
 }
 
 
+
 /* =====================================================
-   FIX HEADER DAN FILTER VISUALISASI PROYEK
-   Tempel paling bawah TataLetak.css
+   GARIS — VISUALISASI PROYEK
+   COMPACT CONTROL CARD + CUSTOM DROPDOWN + MOTION
+   Tambahkan di PALING BAWAH TataLetak.css
 ===================================================== */
 
-/* Header visualisasi */
-.visual-map-topbar {
+/* =====================================================
+   1. COMPACT CONTROL CARD
+===================================================== */
+
+.visual-map-control-card {
+  position: absolute;
   top: 14px;
   left: 14px;
-  min-height: 49px;
-  max-width: calc(100% - 315px);
-  padding: 7px 12px;
-  gap: 13px;
-  border-radius: 10px;
-  box-shadow: 0 4px 14px rgba(18, 48, 78, 0.16);
-}
+  z-index: 820;
 
-.visual-map-brand {
+  display: flex;
+  flex-direction: column;
   gap: 9px;
-}
 
-.visual-map-brand-icon {
-  width: 34px;
-  height: 34px;
-  flex-basis: 34px;
-  border-radius: 8px;
-}
-
-.visual-map-brand-text h1 {
-  font-size: 12px;
-  letter-spacing: -0.2px;
-}
-
-.visual-map-brand-text p {
-  font-size: 10px;
-}
-
-.visual-map-object-count {
-  padding-left: 12px;
-  font-size: 10px;
-}
-
-/* Filter kategori */
-.visual-map-filter-panel {
-  top: 74px;
-  left: 14px;
+  width: min(760px, calc(100% - 315px));
   max-width: calc(100% - 315px);
+  padding: 10px;
+
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid rgba(8, 117, 209, 0.13);
+  border-radius: 11px;
+
+  box-shadow: 0 4px 16px rgba(18, 48, 78, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+
+  transform-origin: top left;
+  animation: visualCardEnter 450ms cubic-bezier(.2, .75, .3, 1) both;
 }
 
-.visual-filter {
-  min-height: 43px;
-  gap: 8px;
-  padding: 6px 9px;
-  border-radius: 9px;
-  box-shadow: 0 4px 14px rgba(18, 48, 78, 0.14);
+/* Header berada di dalam card yang sama */
+
+.visual-map-control-card .visual-map-topbar {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  width: 100%;
+  max-width: none;
+  min-height: 37px;
+  padding: 0 0 9px;
+
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #EAF0F5;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+
+  animation: visualElementEnter 450ms ease both;
 }
 
-.visual-filter-categories {
+/* Identitas visual */
+
+.visual-map-control-card .visual-map-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.visual-map-control-card .visual-map-brand-icon {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+
+  color: #FFFFFF;
+  background: #0875D1;
+  border-radius: 8px;
+
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.visual-map-control-card .visual-map-brand-icon:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(8, 117, 209, .2);
+}
+
+.visual-map-control-card .visual-map-brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.visual-map-control-card .visual-map-brand h1 {
+  margin: 0;
+  color: #18334F;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.visual-map-control-card .visual-map-brand p {
+  margin-top: 2px;
+  color: #71859A;
+  font-size: 9px;
+  line-height: 1.3;
+}
+
+.visual-map-control-card .visual-map-object-count {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 7px;
+
+  padding-left: 11px;
+  color: #49627B;
+  font-size: 10px;
+  font-weight: 700;
+  border-left: 1px solid #E5EDF5;
+}
+
+.visual-map-control-card .visual-count-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+
+  background: #16A36A;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #E5F6ED;
+
+  animation: visualDotPulse 2.5s ease-in-out infinite;
+}
+
+/* =====================================================
+   2. FILTER CONTAINER
+===================================================== */
+
+.visual-map-control-card .visual-map-filter-panel {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+
+  width: 100%;
+  max-width: none;
+}
+
+.visual-map-control-card .visual-filter {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 7px;
+
+  width: 100%;
+  min-height: 34px;
+  padding: 0;
+
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+/* =====================================================
+   3. FILTER KATEGORI
+===================================================== */
+
+.visual-map-control-card .visual-filter-categories {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
   gap: 3px;
 }
 
-.visual-category-button {
-  min-height: 31px;
-  padding: 6px 12px;
-  font-size: 10px;
-  border-radius: 7px;
+.visual-map-control-card .visual-category-button {
+  min-height: 29px;
+  padding: 6px 10px;
+
+  color: #627990;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+
+  cursor: pointer;
+
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
+
+  animation: visualElementEnter 350ms ease both;
+  animation-delay: calc(var(--item-index, 0) * 45ms);
 }
 
-.visual-filter-divider {
-  height: 23px;
+.visual-map-control-card .visual-category-button:hover {
+  color: #0875D1;
+  background: #EDF6FF;
+  transform: translateY(-1px);
 }
 
-.visual-project-search,
-.visual-project-select {
+.visual-map-control-card .visual-category-button.active {
+  color: #FFFFFF;
+  background: #0875D1;
+  box-shadow: 0 2px 6px rgba(8, 117, 209, .2);
+}
+
+.visual-map-control-card .visual-category-button:active {
+  transform: scale(.96);
+}
+
+.visual-map-control-card .visual-category-button:focus-visible {
+  outline: 2px solid #0875D1;
+  outline-offset: 2px;
+}
+
+.visual-map-control-card .visual-filter-divider {
+  width: 1px;
+  height: 21px;
+  flex: 0 0 1px;
+  background: #E4EBF2;
+}
+
+/* =====================================================
+   4. SEARCH PROYEK
+===================================================== */
+
+.visual-map-control-card .visual-project-search {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  flex: 1 1 155px;
+  min-width: 115px;
   height: 32px;
   padding: 0 9px;
+
+  color: #8195A9;
+  background: #F5F8FB;
+  border: 1px solid #E6EDF4;
   border-radius: 7px;
+
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
 }
 
-.visual-project-search {
-  flex-basis: 165px;
+.visual-map-control-card .visual-project-search:focus-within {
+  background: #FFFFFF;
+  border-color: #0875D1;
+  box-shadow: 0 0 0 3px rgba(8, 117, 209, .09);
+}
+
+.visual-map-control-card .visual-project-search > svg {
+  flex: 0 0 auto;
+  transition: color 180ms ease;
+}
+
+.visual-map-control-card .visual-project-search:focus-within > svg {
+  color: #0875D1;
+}
+
+.visual-map-control-card .visual-project-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+
+  color: #29445E;
+  font-size: 10px;
+
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+
+.visual-map-control-card .visual-project-search input::placeholder {
+  color: #9AABBA;
+}
+
+.visual-search-clear {
+  display: flex;
+  flex: 0 0 20px;
+  align-items: center;
+  justify-content: center;
+
+  width: 20px;
+  height: 20px;
+  padding: 0;
+
+  color: #8295A8;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+
+  cursor: pointer;
+  transition: 150ms ease;
+}
+
+.visual-search-clear:hover {
+  color: #0875D1;
+  background: #E5F2FF;
+}
+
+/* =====================================================
+   5. CUSTOM PROJECT DROPDOWN
+===================================================== */
+
+.visual-project-dropdown {
+  position: relative;
+  flex: 1 1 190px;
   min-width: 145px;
 }
 
-.visual-project-search input {
+.visual-map-control-card .visual-project-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  width: 100%;
+  height: 32px;
+  min-width: 0;
+  padding: 0 9px;
+
+  color: #0875D1;
+  background: #F5F8FB;
+  border: 1px solid #E2EBF4;
+  border-radius: 7px;
+
+  cursor: pointer;
+
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.visual-map-control-card .visual-project-select:hover,
+.visual-project-dropdown.is-open .visual-project-select {
+  color: #0875D1;
+  background: #FFFFFF;
+  border-color: #0875D1;
+  box-shadow: 0 0 0 3px rgba(8, 117, 209, .07);
+}
+
+.visual-project-select > svg:first-child {
+  flex: 0 0 auto;
+}
+
+.visual-project-select-text {
+  flex: 1;
+  min-width: 0;
+
+  overflow: hidden;
+  color: #38536D;
   font-size: 10px;
+  font-weight: 600;
+
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.visual-project-select {
-  flex-basis: 190px;
-  min-width: 165px;
+.visual-project-dropdown .visual-select-chevron {
+  position: static;
+  flex: 0 0 auto;
+
+  color: #8295A8;
+  transition: transform 220ms ease;
 }
 
-.visual-project-select select {
+.visual-project-dropdown.is-open .visual-select-chevron {
+  transform: rotate(180deg);
+}
+
+/* =====================================================
+   6. DROPDOWN MENU
+===================================================== */
+
+.visual-project-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1000;
+
+  width: max(100%, 285px);
+  max-width: min(340px, calc(100vw - 30px));
+  padding: 8px;
+
+  background: #FFFFFF;
+  border: 1px solid #E3ECF5;
+  border-radius: 10px;
+
+  box-shadow: 0 12px 30px rgba(18, 48, 78, .18);
+
+  transform-origin: top right;
+  animation: visualDropdownEnter 200ms cubic-bezier(.2, .75, .3, 1) both;
+}
+
+.visual-dropdown-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  padding: 7px 8px 10px;
+  border-bottom: 1px solid #EDF1F5;
+}
+
+.visual-dropdown-heading > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.visual-dropdown-heading strong {
+  color: #24425F;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.visual-dropdown-heading span {
+  color: #8A9BAC;
+  font-size: 9px;
+}
+
+.visual-dropdown-reset {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 25px;
+  height: 25px;
+
+  color: #8295A8;
+  background: #F3F6F9;
+  border: 0;
+  border-radius: 6px;
+
+  cursor: pointer;
+  transition: 150ms ease;
+}
+
+.visual-dropdown-reset:hover {
+  color: #D14343;
+  background: #FEF0EF;
+}
+
+.visual-dropdown-options {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  max-height: 255px;
+  padding-top: 5px;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  scrollbar-width: thin;
+  scrollbar-color: #CBD8E5 transparent;
+}
+
+.visual-dropdown-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  width: 100%;
+  min-width: 0;
+  padding: 9px;
+
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+
+  cursor: pointer;
+
+  animation: visualElementEnter 250ms ease both;
+  animation-delay: calc(var(--item-index, 0) * 25ms);
+
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.visual-dropdown-option:hover {
+  background: #F1F7FD;
+  border-color: #E4EFF9;
+  transform: translateX(2px);
+}
+
+.visual-dropdown-option.selected {
+  background: #EDF6FF;
+  border-color: #D5E9FC;
+}
+
+.visual-dropdown-option-icon {
+  display: flex;
+  flex: 0 0 30px;
+  align-items: center;
+  justify-content: center;
+
+  width: 30px;
+  height: 30px;
+
+  color: #0875D1;
+  background: #E8F3FF;
+  border-radius: 7px;
+}
+
+.visual-dropdown-option-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.visual-dropdown-option-info strong {
+  overflow: hidden;
+  color: #29445E;
   font-size: 10px;
+  font-weight: 700;
+  line-height: 1.45;
+  text-overflow: ellipsis;
 }
 
-/* Pastikan elemen kiri atas berada di atas peta */
-.visual-map-topbar,
-.visual-map-filter-panel {
-  z-index: 820;
+.visual-dropdown-option-info span {
+  color: #0875D1;
+  font-size: 9px;
+  font-weight: 700;
 }
 
-/* Penyesuaian layar laptop kecil */
+.visual-dropdown-check {
+  flex: 0 0 auto;
+  color: #0875D1;
+}
+
+.visual-dropdown-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+
+  padding: 22px 10px;
+  text-align: center;
+
+  animation: visualElementEnter 200ms ease both;
+}
+
+.visual-dropdown-empty svg {
+  color: #9AABBA;
+}
+
+.visual-dropdown-empty strong {
+  color: #38536D;
+  font-size: 11px;
+}
+
+.visual-dropdown-empty span {
+  color: #8A9BAC;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+/* =====================================================
+   7. MOTION PANEL KANAN
+===================================================== */
+
+.visual-map-right-panel {
+  animation: visualPanelEnter 450ms cubic-bezier(.2, .75, .3, 1) both;
+}
+
+.visual-map-panel-heading-icon {
+  transition:
+    transform 200ms ease,
+    background-color 200ms ease;
+}
+
+.visual-map-panel-heading-icon:hover {
+  transform: translateY(-2px);
+  background: #DCEEFF;
+}
+
+.visual-map-panel-body {
+  animation: visualElementEnter 280ms ease both;
+}
+
+.visual-map-selected-project {
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.visual-map-selected-project:hover {
+  background: #EDF6FF;
+  border-color: #D5E9FC;
+}
+
+.visual-map-stat-row {
+  transition:
+    color 160ms ease,
+    transform 160ms ease;
+}
+
+.visual-map-stat-row:hover {
+  color: #0875D1;
+  transform: translateX(3px);
+}
+
+.visual-map-stat-row strong {
+  transition: color 160ms ease;
+}
+
+.visual-map-stat-row:hover strong {
+  color: #0875D1;
+}
+
+.visual-panel-toggle {
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    transform 180ms ease;
+}
+
+.visual-panel-toggle:hover {
+  transform: translateX(1px);
+}
+
+/* =====================================================
+   8. MOTION LEGENDA DAN KOORDINAT
+===================================================== */
+
+.visual-map-legend {
+  animation: visualLegendEnter 450ms 150ms ease both;
+}
+
+.visual-legend-panel {
+  transition:
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.visual-legend-panel:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(18, 48, 78, .18);
+}
+
+.visual-map-coordinate {
+  animation: visualCoordinateEnter 250ms ease both;
+}
+
+.visual-map-coordinate button {
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+
+.visual-map-coordinate button:hover {
+  transform: scale(1.06);
+}
+
+/* =====================================================
+   9. MOTION UPLOADER
+===================================================== */
+
+.visual-uploader-heading {
+  animation: visualElementEnter 300ms ease both;
+}
+
+.visual-uploader-button {
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.visual-uploader-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(8, 117, 209, .2);
+}
+
+.visual-uploader-button:active:not(:disabled) {
+  transform: scale(.98);
+}
+
+/* =====================================================
+   10. KEYFRAMES
+===================================================== */
+
+@keyframes visualCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes visualElementEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes visualDropdownEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-7px) scale(.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes visualPanelEnter {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes visualLegendEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes visualCoordinateEnter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes visualDotPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 3px #E5F6ED;
+  }
+
+  50% {
+    box-shadow: 0 0 0 5px rgba(22, 163, 106, .10);
+  }
+}
+
+/* =====================================================
+   11. TABLET
+===================================================== */
+
 @media (max-width: 1100px) and (min-width: 768px) {
-  .visual-map-topbar {
+  .visual-map-control-card {
+    width: calc(100% - 285px);
     max-width: calc(100% - 285px);
   }
 
-  .visual-map-filter-panel {
-    max-width: calc(100% - 285px);
-  }
-
-  .visual-filter {
+  .visual-map-control-card .visual-filter {
     flex-wrap: wrap;
   }
+
+  .visual-map-control-card .visual-filter-categories {
+    flex-wrap: nowrap;
+  }
+
+  .visual-project-dropdown {
+    flex-basis: 180px;
+  }
 }
 
-/* Mobile */
+/* =====================================================
+   12. MOBILE
+===================================================== */
+
 @media (max-width: 767px) {
-  .visual-map-topbar {
+  .visual-map-control-card {
     top: 9px;
     left: 9px;
-    max-width: calc(100% - 18px);
-    min-height: 43px;
+
+    width: calc(100% - 18px);
+    max-width: none;
+
+    gap: 7px;
+    padding: 9px;
+
+    border-radius: 9px;
   }
 
-  .visual-map-filter-panel {
-    top: 62px;
-    left: 9px;
-    max-width: calc(100% - 18px);
+  .visual-map-control-card .visual-map-topbar {
+    min-height: 34px;
+    padding-bottom: 7px;
   }
 
-  .visual-category-button {
-    padding: 6px 10px;
+  .visual-map-control-card .visual-map-brand-icon {
+    width: 29px;
+    height: 29px;
+    flex-basis: 29px;
+  }
+
+  .visual-map-control-card .visual-map-brand h1 {
+    font-size: 11px;
+  }
+
+  .visual-map-control-card .visual-map-brand p {
+    font-size: 8px;
+  }
+
+  .visual-map-control-card .visual-map-object-count {
+    font-size: 9px;
+    padding-left: 8px;
+  }
+
+  .visual-map-control-card .visual-filter {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .visual-map-control-card .visual-filter-categories {
+    width: 100%;
+    flex: 1 1 100%;
+
+    overflow-x: auto;
+    overflow-y: hidden;
+
+    flex-wrap: nowrap;
+    padding-bottom: 2px;
+
+    scrollbar-width: none;
+  }
+
+  .visual-map-control-card .visual-filter-categories::-webkit-scrollbar {
+    display: none;
+  }
+
+  .visual-map-control-card .visual-category-button {
+    flex: 0 0 auto;
+    min-height: 27px;
+    padding: 5px 9px;
     font-size: 9px;
   }
 
-  .visual-project-search,
-  .visual-project-select {
+  .visual-map-control-card .visual-filter-divider {
+    display: none;
+  }
+
+  .visual-map-control-card .visual-project-search,
+  .visual-project-dropdown {
+    flex: 1 1 calc(50% - 3px);
+    min-width: 0;
+  }
+
+  .visual-map-control-card .visual-project-search,
+  .visual-map-control-card .visual-project-select {
+    height: 31px;
+  }
+
+  .visual-map-control-card .visual-project-search input,
+  .visual-project-select-text {
+    font-size: 9px;
+  }
+
+  .visual-project-dropdown-menu {
+    right: 0;
+    max-width: calc(100vw - 36px);
+  }
+
+  .visual-map-coordinate {
+    top: 135px;
+    bottom: auto;
+    left: 9px;
+    max-width: calc(100% - 18px);
+    transform: none;
+  }
+
+  .visual-map-legend {
+    bottom: 10px;
+    left: 9px;
+  }
+}
+
+/* =====================================================
+   13. SMALL MOBILE
+===================================================== */
+
+@media (max-width: 420px) {
+  .visual-map-control-card {
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .visual-map-control-card .visual-map-object-count {
+    display: none;
+  }
+
+  .visual-map-control-card .visual-project-search,
+  .visual-project-dropdown {
+    flex: 1 1 100%;
+  }
+
+  .visual-map-control-card .visual-filter {
+    gap: 6px;
+  }
+
+  .visual-map-control-card .visual-project-search,
+  .visual-map-control-card .visual-project-select {
     height: 30px;
+  }
+
+  .visual-map-right-panel {
+    max-height: 38%;
+  }
+}
+
+/* =====================================================
+   14. ACCESSIBILITY - REDUCED MOTION
+===================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .visual-map-control-card,
+  .visual-map-control-card *,
+  .visual-map-right-panel,
+  .visual-map-panel-body,
+  .visual-map-legend,
+  .visual-map-coordinate,
+  .visual-dropdown-option,
+  .visual-dropdown-empty {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .visual-map-control-card .visual-count-dot {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .visual-map-control-card .visual-map-object-count {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .visual-map-coordinate {
+    animation-name: visualCoordinateEnterMobile;
+  }
+
+  @keyframes visualCoordinateEnterMobile {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+
+/* =====================================================
+   VISUALISASI PROYEK - ULTRA COMPACT TOOLBAR
+===================================================== */
+
+.visual-map-control-card {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 820;
+
+  width: min(850px, calc(100% - 290px));
+  max-width: calc(100% - 290px);
+
+  padding: 8px 10px;
+
+  background: rgba(255,255,255,.97);
+  border: 1px solid #E5EDF5;
+  border-radius: 9px;
+
+  box-shadow: 0 3px 12px rgba(18,48,78,.13);
+  backdrop-filter: blur(12px);
+
+  animation: visualCardEnter 350ms ease both;
+}
+
+/* Semua elemen sejajar */
+
+.visual-map-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Judul */
+
+.visual-map-toolbar .visual-map-brand {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 175px;
+}
+
+.visual-map-toolbar .visual-map-brand-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 31px;
+  height: 31px;
+  flex: 0 0 31px;
+
+  color: white;
+  background: #0875D1;
+  border-radius: 7px;
+}
+
+.visual-map-toolbar .visual-map-brand-text h1 {
+  margin: 0;
+  color: #18334F;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.visual-map-toolbar .visual-map-brand-text p {
+  margin-top: 2px;
+  color: #8496A8;
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+/* Filter dan dropdown */
+
+.visual-map-toolbar-filter {
+  flex: 1;
+  min-width: 0;
+}
+
+.visual-map-toolbar .visual-filter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+/* Kategori */
+
+.visual-map-toolbar .visual-filter-categories {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.visual-map-toolbar .visual-category-button {
+  min-height: 28px;
+  padding: 5px 8px;
+
+  color: #61788F;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+
+  cursor: pointer;
+  transition: all .18s ease;
+}
+
+.visual-map-toolbar .visual-category-button:hover {
+  color: #0875D1;
+  background: #EDF6FF;
+}
+
+.visual-map-toolbar .visual-category-button.active {
+  color: white;
+  background: #0875D1;
+  box-shadow: 0 2px 5px rgba(8,117,209,.18);
+}
+
+/* Dropdown */
+
+.visual-map-toolbar .visual-project-dropdown {
+  position: relative;
+  flex: 1 1 155px;
+  min-width: 125px;
+  max-width: 205px;
+}
+
+.visual-map-toolbar .visual-project-select {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  width: 100%;
+  height: 30px;
+  padding: 0 9px;
+
+  color: #0875D1;
+  background: #F5F8FB;
+  border: 1px solid #E1EAF3;
+  border-radius: 6px;
+
+  cursor: pointer;
+  transition: all .18s ease;
+}
+
+.visual-map-toolbar .visual-project-select:hover,
+.visual-map-toolbar .visual-project-dropdown.is-open .visual-project-select {
+  background: white;
+  border-color: #0875D1;
+  box-shadow: 0 0 0 2px rgba(8,117,209,.08);
+}
+
+.visual-map-toolbar .visual-project-select-text {
+  flex: 1;
+  min-width: 0;
+
+  overflow: hidden;
+  color: #38536D;
+  font-size: 9px;
+  font-weight: 700;
+
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.visual-map-toolbar .visual-select-chevron {
+  flex: 0 0 auto;
+  transition: transform .2s ease;
+}
+
+.visual-map-toolbar .visual-project-dropdown.is-open .visual-select-chevron {
+  transform: rotate(180deg);
+}
+
+/* Jumlah objek */
+
+.visual-map-toolbar .visual-map-object-count {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+
+  padding-left: 9px;
+  color: #526A81;
+  font-size: 9px;
+  white-space: nowrap;
+
+  border-left: 1px solid #E7EDF3;
+}
+
+.visual-count-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+
+  background: #16A36A;
+  border-radius: 50%;
+  animation: visualDotPulse 2.5s infinite;
+}
+
+/* =====================================================
+   DROPDOWN MENU + SEARCH
+===================================================== */
+
+.visual-map-toolbar .visual-project-dropdown-menu {
+  display: none;
+
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 1100;
+
+  width: 285px;
+  max-width: min(320px, calc(100vw - 25px));
+  padding: 8px;
+
+  background: #FFFFFF;
+  border: 1px solid #E3ECF5;
+  border-radius: 9px;
+
+  box-shadow: 0 10px 26px rgba(18,48,78,.17);
+}
+
+.visual-map-toolbar .visual-project-dropdown.is-open .visual-project-dropdown-menu {
+  display: block;
+  animation: visualDropdownEnter .2s ease both;
+}
+
+/* Search dalam dropdown */
+
+.visual-dropdown-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  height: 33px;
+  padding: 0 9px;
+
+  color: #8195A9;
+  background: #F5F8FB;
+  border: 1px solid #E6EDF4;
+  border-radius: 6px;
+
+  transition: all .18s ease;
+}
+
+.visual-dropdown-search:focus-within {
+  background: white;
+  border-color: #0875D1;
+  box-shadow: 0 0 0 2px rgba(8,117,209,.08);
+}
+
+.visual-dropdown-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+
+  color: #29445E;
+  background: transparent;
+  border: 0;
+  outline: none;
+
+  font-size: 10px;
+}
+
+.visual-dropdown-search input::placeholder {
+  color: #9AABBA;
+}
+
+.visual-dropdown-search button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 20px;
+  height: 20px;
+
+  color: #8295A8;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+/* Daftar */
+
+.visual-dropdown-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 10px 4px 8px;
+  border-bottom: 1px solid #EDF1F5;
+}
+
+.visual-dropdown-heading > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.visual-dropdown-heading strong {
+  color: #24425F;
+  font-size: 10px;
+}
+
+.visual-dropdown-heading span {
+  color: #8A9BAC;
+  font-size: 9px;
+}
+
+.visual-dropdown-options {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  max-height: 230px;
+  padding-top: 5px;
+
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.visual-dropdown-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  width: 100%;
+  padding: 8px;
+
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+
+  text-align: left;
+  cursor: pointer;
+  transition: all .16s ease;
+}
+
+.visual-dropdown-option:hover {
+  background: #F1F7FD;
+  border-color: #E4EFF9;
+}
+
+.visual-dropdown-option.selected {
+  background: #EDF6FF;
+  border-color: #D5E9FC;
+}
+
+.visual-dropdown-option-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.visual-dropdown-option-info strong {
+  color: #29445E;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.visual-dropdown-option-info span {
+  color: #0875D1;
+  font-size: 9px;
+}
+
+.visual-dropdown-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 20px 8px;
+  text-align: center;
+}
+
+.visual-dropdown-empty strong {
+  color: #38536D;
+  font-size: 10px;
+}
+
+.visual-dropdown-empty span {
+  color: #8A9BAC;
+  font-size: 9px;
+}
+
+/* =====================================================
+   RESPONSIVE
+===================================================== */
+
+@media (max-width: 1100px) and (min-width: 768px) {
+  .visual-map-control-card {
+    width: calc(100% - 285px);
+    max-width: calc(100% - 285px);
+  }
+
+  .visual-map-toolbar {
+    gap: 7px;
+  }
+
+  .visual-map-toolbar .visual-map-brand {
+    min-width: 155px;
+  }
+
+  .visual-map-toolbar .visual-map-brand-text p {
+    display: none;
+  }
+
+  .visual-map-toolbar .visual-category-button {
+    padding: 5px 6px;
+  }
+}
+
+@media (max-width: 767px) {
+  .visual-map-control-card {
+    top: 9px;
+    left: 9px;
+    width: calc(100% - 18px);
+    max-width: none;
+    padding: 8px;
+  }
+
+  .visual-map-toolbar {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .visual-map-toolbar .visual-map-brand {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .visual-map-toolbar .visual-map-object-count {
+    padding-left: 7px;
+  }
+
+  .visual-map-toolbar-filter {
+    flex: 1 1 100%;
+  }
+
+  .visual-map-toolbar .visual-filter {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .visual-map-toolbar .visual-filter-categories {
+    flex: 1 1 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .visual-map-toolbar .visual-filter-categories::-webkit-scrollbar {
+    display: none;
+  }
+
+  .visual-map-toolbar .visual-project-dropdown {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .visual-map-toolbar .visual-project-select {
+    width: 100%;
+  }
+}
+
+/* Motion */
+
+@keyframes visualCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes visualDropdownEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes visualDotPulse {
+  50% {
+    box-shadow: 0 0 0 4px rgba(22,163,106,.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .visual-map-control-card,
+  .visual-map-control-card *,
+  .visual-map-control-card::before {
+    animation: none !important;
+    transition: none !important;
   }
 }

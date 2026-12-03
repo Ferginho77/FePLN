@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from "react";
 import {
   Map as MapIcon,
@@ -37,36 +36,20 @@ export default function VisualisasiMaps() {
         ...project,
         category: normalizeCategory(project.Jenis),
       })),
-    []
+    [],
   );
 
-  const categoryProjects = useMemo(() => {
-    return projects.filter((project) => {
-      const categoryMatch =
-        category === "Semua Proyek" ||
-        project.category === category;
-
-      const searchMatch = project.NamaProyek
-        ?.toLowerCase()
-        .includes(search.toLowerCase());
-
-      return categoryMatch && searchMatch;
-    });
-  }, [projects, category, search]);
-
   const selectedProject = projects.find(
-    (project) => project.ProyekId === projectId
+    (project) => project.ProyekId === projectId,
   );
 
   const visibleFeatures = useMemo(() => {
     return Object.values(projectFiles)
       .filter((file) => {
         const categoryMatch =
-          category === "Semua Proyek" ||
-          file.category === category;
+          category === "Semua Proyek" || file.category === category;
 
-        const projectMatch =
-          !projectId || file.projectId === projectId;
+        const projectMatch = !projectId || file.projectId === projectId;
 
         return categoryMatch && projectMatch;
       })
@@ -76,20 +59,20 @@ export default function VisualisasiMaps() {
           projectId: file.projectId,
           projectName: file.projectName,
           category: file.category,
-        }))
+        })),
       );
   }, [projectFiles, category, projectId]);
 
   const pointCount = visibleFeatures.filter(
-    (feature) => feature.type === "Point"
+    (feature) => feature.type === "Point",
   ).length;
 
   const lineCount = visibleFeatures.filter(
-    (feature) => feature.type === "LineString"
+    (feature) => feature.type === "LineString",
   ).length;
 
   const polygonCount = visibleFeatures.filter(
-    (feature) => feature.type === "Polygon"
+    (feature) => feature.type === "Polygon",
   ).length;
 
   const handleUpload = (result) => {
@@ -131,37 +114,43 @@ export default function VisualisasiMaps() {
 
   return (
     <div className="visual-map-page">
-      {/* HEADER FLOATING */}
-      <div className="visual-map-topbar">
-        <div className="visual-map-brand">
-          <div className="visual-map-brand-icon">
-            <MapIcon size={17} />
+      {/* SATU CARD UTAMA: JUDUL DAN FILTER */}
+
+      {/* COMPACT VISUALIZATION TOOLBAR */}
+      <section className="visual-map-control-card">
+        <div className="visual-map-toolbar">
+          {/* JUDUL */}
+          <div className="visual-map-brand">
+            <div className="visual-map-brand-icon">
+              <MapIcon size={16} />
+            </div>
+
+            <div className="visual-map-brand-text">
+              <h1>Visualisasi Proyek</h1>
+              <p>Monitoring jalur dan lokasi infrastruktur</p>
+            </div>
           </div>
 
-          <div className="visual-map-brand-text">
-            <h1>Visualisasi Proyek</h1>
-            <p>Monitoring jalur dan lokasi infrastruktur</p>
+          {/* KATEGORI DAN DROPDOWN PROYEK */}
+          <div className="visual-map-toolbar-filter">
+            <FilterProyek
+              projects={projects}
+              category={category}
+              setCategory={handleCategoryChange}
+              projectId={projectId}
+              setProjectId={handleProjectChange}
+              search={search}
+              setSearch={setSearch}
+            />
+          </div>
+
+          {/* JUMLAH OBJEK */}
+          <div className="visual-map-object-count">
+            <span className="visual-count-dot" />
+            <span>{visibleFeatures.length} Objek</span>
           </div>
         </div>
-
-        <div className="visual-map-object-count">
-          <span className="visual-count-dot" />
-          <span>{visibleFeatures.length} Objek Peta</span>
-        </div>
-      </div>
-
-      {/* FILTER KATEGORI DAN PROYEK */}
-      <div className="visual-map-filter-panel">
-        <FilterProyek
-          projects={projects}
-          category={category}
-          setCategory={handleCategoryChange}
-          projectId={projectId}
-          setProjectId={handleProjectChange}
-          search={search}
-          setSearch={setSearch}
-        />
-      </div>
+      </section>
 
       {/* PETA */}
       <div className="visual-leaflet-map">
@@ -185,6 +174,7 @@ export default function VisualisasiMaps() {
 
           <div className="visual-map-coordinate-content">
             <span>KOORDINAT TERPILIH</span>
+
             <strong>
               {selectedCoordinate.latitude.toFixed(6)},{" "}
               {selectedCoordinate.longitude.toFixed(6)}
@@ -237,25 +227,18 @@ export default function VisualisasiMaps() {
         {!panelCollapsed && (
           <div className="visual-map-panel-body">
             <div className="visual-map-selected-project">
-              <span className="visual-map-overline">
-                PROYEK TERPILIH
-              </span>
+              <span className="visual-map-overline">PROYEK TERPILIH</span>
 
               <strong>
-                {selectedProject?.NamaProyek ||
-                  "Belum ada proyek dipilih"}
+                {selectedProject?.NamaProyek || "Belum ada proyek dipilih"}
               </strong>
 
               <span className="visual-map-project-category">
-                {selectedProject?.category ||
-                  "Pilih proyek untuk melanjutkan"}
+                {selectedProject?.category || "Pilih proyek untuk melanjutkan"}
               </span>
             </div>
 
-            <UploaderKMZ
-              project={selectedProject}
-              onUpload={handleUpload}
-            />
+            <UploaderKMZ project={selectedProject} onUpload={handleUpload} />
 
             <div className="visual-map-statistics">
               <div className="visual-map-stat-heading">
