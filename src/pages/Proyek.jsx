@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Trash,
   Pencil,
@@ -11,125 +12,121 @@ import {
   AlertCircle,
   Layers,
   FileText,
-} from 'lucide-react';
-import { GetProject, CreateProject, DeleteProject, UpdateProject } from '../api/ProjectService';
+} from "lucide-react";
+import { useProjectData } from "../context/ProjectDataContext";
 
 const PERIZINAN_OPTIONS = [
-  'KKPR',
-  'Penetapan Lokasi',
-  'Lingkungan',
-  'PPKH',
-  'PBG',
+  "KKPR",
+  "Penetapan Lokasi",
+  "Lingkungan",
+  "PPKH",
+  "PBG",
 ];
 
 const JENIS_OPTIONS = [
-  { value: 'SUTT', label: 'SUTT (Saluran Udara Tegangan Tinggi)' },
-  { value: 'GI', label: 'GI (Gardu Induk)' },
+  { value: "SUTT", label: "SUTT (Saluran Udara Tegangan Tinggi)" },
+  { value: "GI", label: "GI (Gardu Induk)" },
 ];
 
 const INITIAL_FORM = {
-  NamaProyek: '',
-  Jenis: '',
-  Perizinan: '',
+  NamaProyek: "",
+  Jenis: "",
+  Perizinan: "",
 };
 
 export default function Proyek() {
-  const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const {
+    projects,
+    registerProject,
+    updateProjectMetadata,
+    deleteProject,
+  } = useProjectData();
+
+  const [error, setError] = useState("");
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalMode, setModalMode] = useState('create'); // 'create' | 'edit'
+  const [modalMode, setModalMode] = useState("create");
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [submitting, setSubmitting] = useState(false);
-  const [modalError, setModalError] = useState('');
+  const [modalError, setModalError] = useState("");
 
-  const fetchProjects = async () => {
-    setLoading(true);
-    try {
-      const response = await GetProject();
-      setProjects(response.data || response || []);
-    } catch (err) {
-      console.error('Error fetching projects:', err);
-      setError('Gagal memuat daftar proyek. Pastikan server API aktif.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // Handle ESC key to close modal.
   useEffect(() => {
-    fetchProjects();
-  }, []);
-
-  // Handle ESC key to close modal
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && isModalOpen) {
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape" && isModalOpen) {
         handleCloseModal();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isModalOpen]);
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isModalOpen, submitting]);
 
   const handleOpenAddModal = () => {
-    setModalMode('create');
+    setModalMode("create");
     setEditingId(null);
     setFormData(INITIAL_FORM);
-    setModalError('');
+    setModalError("");
+    setError("");
     setIsModalOpen(true);
   };
 
   const handleOpenEditModal = (project) => {
-    setModalMode('edit');
+    setModalMode("edit");
     setEditingId(project.ProyekId || project.id);
     setFormData({
-      NamaProyek: project.NamaProyek || '',
-      Jenis: project.Jenis || '',
-      Perizinan: project.Perizinan || '',
+      NamaProyek: project.NamaProyek || "",
+      Jenis: project.Jenis || "",
+      Perizinan: project.Perizinan || "",
     });
-    setModalError('');
+    setModalError("");
+    setError("");
     setIsModalOpen(true);
   };
 
   const handleCloseModal = () => {
     if (submitting) return;
+
     setIsModalOpen(false);
     setEditingId(null);
-    setModalError('');
+    setModalError("");
   };
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
+  const handleInputChange = (event) => {
+    const { name, value } = event.target;
+
     setFormData((prev) => ({
       ...prev,
       [name]: value,
     }));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = (event) => {
+    event.preventDefault();
 
     if (!formData.NamaProyek.trim()) {
-      setModalError('Nama proyek wajib diisi.');
+      setModalError("Nama proyek wajib diisi.");
       return;
     }
 
     if (!formData.Jenis) {
-      setModalError('Pilih jenis proyek.');
+      setModalError("Pilih jenis proyek.");
       return;
     }
 
-    // Pastikan nilai perizinan sesuai dengan daftar enum
     if (!PERIZINAN_OPTIONS.includes(formData.Perizinan)) {
-      setModalError('Status perizinan tidak valid.');
+      setModalError("Status perizinan tidak valid.");
       return;
     }
 
     setSubmitting(true);
-    setModalError('');
+    setModalError("");
+    setError("");
 
     try {
       const payload = {
@@ -138,33 +135,56 @@ export default function Proyek() {
         Perizinan: formData.Perizinan,
       };
 
-      if (modalMode === 'edit') {
-        await UpdateProject(editingId, payload);
+      if (modalMode === "edit") {
+        if (!editingId) {
+          throw new Error("ID proyek yang akan diperbarui tidak ditemukan.");
+        }
+
+        updateProjectMetadata(editingId, payload);
       } else {
-        await CreateProject(payload);
+        const projectId = `GARIS-${Date.now()}`;
+
+        registerProject({
+          ProyekId: projectId,
+          ...payload,
+        });
       }
 
-      // Refresh data proyek setelah berhasil disimpan
-      await fetchProjects();
-      handleCloseModal();
+      setIsModalOpen(false);
+      setEditingId(null);
+      setFormData(INITIAL_FORM);
+      setModalError("");
     } catch (err) {
-      console.error(modalMode === 'edit' ? 'Error updating project:' : 'Error creating project:', err);
+      console.error(
+        modalMode === "edit"
+          ? "Error updating project:"
+          : "Error creating project:",
+        err
+      );
+
       setModalError(
-        err.message || `Gagal ${modalMode === 'edit' ? 'memperbarui' : 'menyimpan'} proyek. Silakan coba kembali.`
+        err.message ||
+          `Gagal ${
+            modalMode === "edit" ? "memperbarui" : "menyimpan"
+          } proyek. Silakan coba kembali.`
       );
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleDeleteProyek = async (id) => {
-    if (!window.confirm('Apakah Anda yakin ingin menghapus proyek ini?')) return;
+  const handleDeleteProyek = (id) => {
+    if (!id) {
+      setError("ID proyek tidak ditemukan.");
+      return;
+    }
+
     try {
-      await DeleteProject(id);
-      fetchProjects();
-    } catch (error) {
-      console.error('Error deleting project:', error);
-      setError('Gagal menghapus proyek. Silakan coba kembali.');
+      deleteProject(id);
+      setError("");
+    } catch (err) {
+      console.error("Error deleting project:", err);
+      setError("Gagal menghapus proyek. Silakan coba kembali.");
     }
   };
 
@@ -176,9 +196,11 @@ export default function Proyek() {
           <p className="mb-2 text-[0.7rem] font-bold tracking-[0.14em] text-green-700 dark:text-green-400 uppercase">
             MONITORING INFRASTRUKTUR
           </p>
+
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight leading-[1.15]">
             Daftar Proyek
           </h1>
+
           <p className="mt-[0.6rem] max-w-lg text-[0.85rem] sm:text-[0.925rem] leading-relaxed text-slate-500 dark:text-slate-400">
             Informasi ringkas progres pembangunan SUTT dan gardu induk.
           </p>
@@ -196,7 +218,7 @@ export default function Proyek() {
         </div>
       </header>
 
-      {/* Pesan Error Fetch */}
+      {/* Pesan Error */}
       {error && (
         <div
           role="alert"
@@ -206,12 +228,13 @@ export default function Proyek() {
             <AlertCircle size={18} />
             <span>{error}</span>
           </div>
+
           <button
             type="button"
-            onClick={fetchProjects}
+            onClick={() => setError("")}
             className="font-medium underline hover:text-red-900 dark:hover:text-red-100"
           >
-            Coba lagi
+            Tutup
           </button>
         </div>
       )}
@@ -221,19 +244,20 @@ export default function Proyek() {
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
         aria-label="Daftar informasi proyek"
       >
-        {loading && projects.length === 0 ? (
-          <div className="col-span-full py-16 flex flex-col items-center justify-center text-slate-400">
-            <Loader2 className="animate-spin mb-3 text-green-600" size={32} />
-            <p className="text-sm font-medium">Memuat data proyek...</p>
-          </div>
-        ) : projects.length === 0 ? (
+        {projects.length === 0 ? (
           <div className="col-span-full py-16 flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-slate-400">
-            <UtilityPole size={40} className="mb-2 stroke-1 text-slate-400" />
+            <UtilityPole
+              size={40}
+              className="mb-2 stroke-1 text-slate-400"
+            />
+
             <p className="font-semibold text-slate-600 dark:text-slate-300">
               Belum ada proyek terdaftar
             </p>
+
             <p className="text-xs text-slate-400 mt-1">
-              Klik tombol &ldquo;Tambah Proyek&rdquo; untuk menambahkan proyek baru.
+              Klik tombol &ldquo;Tambah Proyek&rdquo; untuk menambahkan
+              proyek baru.
             </p>
           </div>
         ) : (
@@ -255,7 +279,7 @@ export default function Proyek() {
 
                 <div className="min-w-0 flex-1">
                   <span className="inline-block text-[0.68rem] font-semibold uppercase tracking-wider text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-950/50 px-2 py-0.5 rounded-md">
-                    {project.Jenis || 'PROYEK'}
+                    {project.Jenis || "PROYEK"}
                   </span>
 
                   <h2 className="mt-1 text-[0.95rem] font-semibold leading-[1.45] text-slate-800 dark:text-slate-100">
@@ -266,22 +290,25 @@ export default function Proyek() {
                 <div className="flex items-center gap-1 flex-shrink-0">
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleOpenEditModal(project);
-                    }}
+                    onClick={() => handleOpenEditModal(project)}
                     className="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 dark:hover:text-amber-400 transition-colors"
                     title="Edit Proyek"
                     aria-label={`Edit ${project.NamaProyek}`}
                   >
                     <Pencil size={15} />
                   </button>
+
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if(window.confirm(`Apakah anda yakin ingin menghapus ${project.NamaProyek}?`)){
-                        handleDeleteProyek(project.ProyekId || project.id);
+                    onClick={() => {
+                      const id = project.ProyekId || project.id;
+
+                      if (
+                        window.confirm(
+                          `Apakah anda yakin ingin menghapus ${project.NamaProyek}? Seluruh data bidang proyek ini juga akan dihapus.`
+                        )
+                      ) {
+                        handleDeleteProyek(id);
                       }
                     }}
                     className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 dark:hover:text-red-400 transition-colors"
@@ -295,8 +322,13 @@ export default function Proyek() {
 
               <div className="grid gap-[0.65rem] border-y border-slate-100 dark:border-slate-700/60 py-[0.875rem]">
                 <span className="inline-flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                  <MapPin size={15} className="text-slate-400 flex-shrink-0" />
-                  <span className="truncate">{project.Perizinan || '—'}</span>
+                  <MapPin
+                    size={15}
+                    className="text-slate-400 flex-shrink-0"
+                  />
+                  <span className="truncate">
+                    {project.Perizinan || "—"}
+                  </span>
                 </span>
               </div>
             </motion.article>
@@ -334,19 +366,27 @@ export default function Proyek() {
               <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-700">
                 <div className="flex items-center gap-2.5">
                   <div className="grid h-9 w-9 place-items-center rounded-xl bg-green-50 dark:bg-green-950/50 text-green-700 dark:text-green-400">
-                    {modalMode === 'edit' ? <Pencil size={18} /> : <UtilityPole size={20} />}
+                    {modalMode === "edit" ? (
+                      <Pencil size={18} />
+                    ) : (
+                      <UtilityPole size={20} />
+                    )}
                   </div>
+
                   <div>
                     <h3
                       id="modal-title"
                       className="text-lg font-bold text-slate-900 dark:text-slate-50 leading-tight"
                     >
-                      {modalMode === 'edit' ? 'Edit Proyek' : 'Tambah Proyek Baru'}
+                      {modalMode === "edit"
+                        ? "Edit Proyek"
+                        : "Tambah Proyek Baru"}
                     </h3>
+
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {modalMode === 'edit'
-                        ? 'Perbarui informasi data proyek di bawah ini'
-                        : 'Lengkapi data proyek di bawah ini'}
+                      {modalMode === "edit"
+                        ? "Perbarui informasi data proyek di bawah ini"
+                        : "Lengkapi data proyek di bawah ini"}
                     </p>
                   </div>
                 </div>
@@ -380,6 +420,7 @@ export default function Proyek() {
                   >
                     Nama Proyek <span className="text-red-500">*</span>
                   </label>
+
                   <input
                     id="NamaProyek"
                     name="NamaProyek"
@@ -404,6 +445,7 @@ export default function Proyek() {
                       Jenis Proyek <span className="text-red-500">*</span>
                     </span>
                   </label>
+
                   <select
                     id="Jenis"
                     name="Jenis"
@@ -414,9 +456,10 @@ export default function Proyek() {
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 px-3.5 py-2.5 text-sm text-slate-800 dark:text-slate-100 outline-none transition focus:border-green-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-green-500/10"
                   >
                     <option value="">Pilih Jenis Proyek</option>
-                    {JENIS_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
+
+                    {JENIS_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
                       </option>
                     ))}
                   </select>
@@ -430,10 +473,12 @@ export default function Proyek() {
                   >
                     <span className="flex items-center gap-1.5">
                       <FileText size={14} className="text-slate-400" />
-                      Status / Keterangan Perizinan <span className="text-red-500">*</span>
+                      Status / Keterangan Perizinan{" "}
+                      <span className="text-red-500">*</span>
                     </span>
                   </label>
-                  <select   
+
+                  <select
                     id="Perizinan"
                     name="Perizinan"
                     required
@@ -443,14 +488,17 @@ export default function Proyek() {
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 px-3.5 py-2.5 text-sm text-slate-800 dark:text-slate-100 outline-none transition focus:border-green-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-green-500/10"
                   >
                     <option value="">Pilih Status Perizinan</option>
-                    {PERIZINAN_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
+
+                    {PERIZINAN_OPTIONS.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
                       </option>
                     ))}
                   </select>
+
                   <p className="mt-1 text-[11px] text-slate-400">
-                    Keterangan status perizinan atau lokasi administrasi proyek.
+                    Keterangan status perizinan atau lokasi administrasi
+                    proyek.
                   </p>
                 </div>
 
@@ -470,15 +518,18 @@ export default function Proyek() {
                     disabled={submitting}
                     className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold text-white bg-green-600 hover:bg-green-700 active:bg-green-800 disabled:opacity-60 disabled:cursor-not-allowed shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 dark:focus:ring-offset-slate-800"
                   >
-                    {submitting && <Loader2 size={16} className="animate-spin" />}
+                    {submitting && (
+                      <Loader2 size={16} className="animate-spin" />
+                    )}
+
                     <span>
                       {submitting
-                        ? modalMode === 'edit'
-                          ? 'Memperbarui...'
-                          : 'Menyimpan...'
-                        : modalMode === 'edit'
-                        ? 'Simpan Perubahan'
-                        : 'Simpan Proyek'}
+                        ? modalMode === "edit"
+                          ? "Memperbarui..."
+                          : "Menyimpan..."
+                        : modalMode === "edit"
+                          ? "Simpan Perubahan"
+                          : "Simpan Proyek"}
                     </span>
                   </button>
                 </div>

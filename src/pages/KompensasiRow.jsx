@@ -17,8 +17,7 @@ import Timeline from "../components/kompensasi-row/Timeline";
 import UpdateMingguan from "../components/kompensasi-row/UpdateMingguan";
 import EditKompensasiROW from "../components/kompensasi-row/EditKompensasiROW";
 
-// Data
-import { dataDumyProyek } from "../data-dumy/datadumyproyek";
+// Context data proyek
 import { useProjectData } from "../context/ProjectDataContext";
 
 const TAB_INFORMATION = {
@@ -60,6 +59,7 @@ export default function KompensasiRow() {
 
   // Setiap proyek memiliki penyimpanan data masing-masing.
   const {
+    projects,
     rowByProject,
     updateRowProject,
     getStatusArsipProject,
@@ -67,7 +67,7 @@ export default function KompensasiRow() {
   } = useProjectData();
 
   // FILTER PROYEK AKTIF KOMPENSASI ROW
-  const activeProjects = dataDumyProyek.filter((project) => {
+  const activeProjects = projects.filter((project) => {
     const projectId = project.ProyekId;
 
     return (
@@ -96,7 +96,7 @@ export default function KompensasiRow() {
 
     if (!projectData) {
       console.error(
-        `Data Kompensasi ROW untuk proyek ${project.ProyekId} belum tersedia.`,
+        `Data Kompensasi ROW untuk proyek ${project.ProyekId} belum tersedia.`
       );
       return;
     }
@@ -109,7 +109,6 @@ export default function KompensasiRow() {
   // ====================================================
   // NAVIGASI DARI HALAMAN ARSIP
   // ====================================================
-
   useEffect(() => {
     const navigation = location.state;
 
@@ -121,14 +120,14 @@ export default function KompensasiRow() {
       return;
     }
 
-    const project = dataDumyProyek.find(
+    const project = projects.find(
       (item) =>
-        String(item.ProyekId) === String(navigation.projectId),
+        String(item.ProyekId) === String(navigation.projectId)
     );
 
     if (!project) {
       console.error(
-        `Proyek ROW dengan ID ${navigation.projectId} tidak ditemukan.`,
+        `Proyek ROW dengan ID ${navigation.projectId} tidak ditemukan.`
       );
       return;
     }
@@ -137,7 +136,7 @@ export default function KompensasiRow() {
 
     if (!projectData) {
       console.error(
-        `Data Kompensasi ROW untuk proyek ${project.ProyekId} belum tersedia.`,
+        `Data Kompensasi ROW untuk proyek ${project.ProyekId} belum tersedia.`
       );
       return;
     }
@@ -159,6 +158,7 @@ export default function KompensasiRow() {
     location.pathname,
     location.state,
     navigate,
+    projects,
     rowByProject,
   ]);
 
@@ -219,7 +219,7 @@ export default function KompensasiRow() {
     updateSelectedProjectData((prev) => ({
       ...prev,
       tahapan: prev.tahapan.map((item) =>
-        item.id === tahapanId ? { ...item, eviden: nextEviden } : item,
+        item.id === tahapanId ? { ...item, eviden: nextEviden } : item
       ),
     }));
   };
@@ -240,7 +240,7 @@ export default function KompensasiRow() {
     updateSelectedProjectData((prev) => ({
       ...prev,
       tahapan: prev.tahapan.map((item) =>
-        item.id === tahapanId ? { ...item, ...perubahan } : item,
+        item.id === tahapanId ? { ...item, ...perubahan } : item
       ),
     }));
   };
@@ -313,7 +313,7 @@ export default function KompensasiRow() {
                 bidang: rowData.bidang?.length || 0,
                 eviden: (rowData.tahapan || []).reduce(
                   (total, tahap) => total + (tahap.eviden?.length || 0),
-                  0,
+                  0
                 ),
               }}
             />

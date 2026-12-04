@@ -15,7 +15,6 @@ import UpdateMingguan from "../components/sertifikasi/UpdateMingguan";
 import EditSertifikasi from "../components/sertifikasi/EditSertifikasi";
 
 import KonfirmasiPerubahan from "../components/notifikasi/KonfirmasiPerubahan";
-import { dataDumyProyek } from "../data-dumy/datadumyproyek";
 import { useProjectData } from "../context/ProjectDataContext";
 
 const TAB_INFORMATION = {
@@ -58,6 +57,7 @@ export default function Sertifikasi() {
   const [pendingNavigation, setPendingNavigation] = useState(null);
 
   const {
+    projects,
     sertifikasiByProject,
     getPersilProject,
     updateStatusPersil,
@@ -67,7 +67,7 @@ export default function Sertifikasi() {
   } = useProjectData();
 
   // FILTER PROYEK AKTIF SERTIFIKASI
-  const activeProjects = dataDumyProyek.filter((project) => {
+  const activeProjects = projects.filter((project) => {
     const projectId = project.ProyekId;
 
     return (
@@ -118,7 +118,7 @@ export default function Sertifikasi() {
       return;
     }
 
-    const project = dataDumyProyek.find(
+    const project = projects.find(
       (item) =>
         String(item.ProyekId) === String(navigation.projectId),
     );
@@ -156,6 +156,7 @@ export default function Sertifikasi() {
     location.pathname,
     location.state,
     navigate,
+    projects,
     sertifikasiByProject,
   ]);
 

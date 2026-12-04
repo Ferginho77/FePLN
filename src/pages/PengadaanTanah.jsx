@@ -15,7 +15,6 @@ import Timeline from "../components/pengadaan-tanah/Timeline";
 import UpdateMingguan from "../components/pengadaan-tanah/UpdateMingguan";
 import EditPengadaanTanah from "../components/pengadaan-tanah/EditPengadaanTanah";
 
-import { dataDumyProyek } from "../data-dumy/datadumyproyek";
 import { useProjectData } from "../context/ProjectDataContext";
 
 const TAB_INFORMATION = {
@@ -58,6 +57,7 @@ export default function PengadaanTanah() {
   const [pendingNavigation, setPendingNavigation] = useState(null);
 
   const {
+    projects,
     pengadaanByProject,
     updatePengadaanProject,
     getStatusArsipProject,
@@ -65,7 +65,7 @@ export default function PengadaanTanah() {
   } = useProjectData();
 
   // FILTER PROYEK AKTIF PENGADAAN TANAH
-  const activeProjects = dataDumyProyek.filter((project) => {
+  const activeProjects = projects.filter((project) => {
     const projectId = project.ProyekId;
 
     return (
@@ -88,7 +88,7 @@ export default function PengadaanTanah() {
   const handleSelectProject = (project) => {
     if (!pengadaanByProject[project.ProyekId]) {
       console.error(
-        `Data Pengadaan Tanah untuk proyek ${project.ProyekId} belum tersedia.`,
+        `Data Pengadaan Tanah untuk proyek ${project.ProyekId} belum tersedia.`
       );
       return;
     }
@@ -112,9 +112,9 @@ export default function PengadaanTanah() {
       return;
     }
 
-    const project = dataDumyProyek.find(
+    const project = projects.find(
       (item) =>
-        String(item.ProyekId) === String(navigation.projectId),
+        String(item.ProyekId) === String(navigation.projectId)
     );
 
     if (!project) {
@@ -130,7 +130,7 @@ export default function PengadaanTanah() {
     // Pastikan data proyek tersedia sebelum membuka workspace.
     if (!projectData) {
       console.error(
-        `Data Pengadaan Tanah untuk proyek ${project.ProyekId} belum tersedia.`,
+        `Data Pengadaan Tanah untuk proyek ${project.ProyekId} belum tersedia.`
       );
 
       navigate(location.pathname, {
@@ -157,6 +157,7 @@ export default function PengadaanTanah() {
     location.state,
     location.pathname,
     navigate,
+    projects,
     pengadaanByProject,
   ]);
 
@@ -215,7 +216,7 @@ export default function PengadaanTanah() {
     updateSelectedProjectData((prev) => ({
       ...prev,
       tahapan: prev.tahapan.map((item) =>
-        item.id === tahapanId ? { ...item, eviden: nextEviden } : item,
+        item.id === tahapanId ? { ...item, eviden: nextEviden } : item
       ),
     }));
   };
@@ -234,7 +235,7 @@ export default function PengadaanTanah() {
     updateSelectedProjectData((prev) => ({
       ...prev,
       tahapan: prev.tahapan.map((item) =>
-        item.id === tahapanId ? { ...item, ...perubahan } : item,
+        item.id === tahapanId ? { ...item, ...perubahan } : item
       ),
     }));
   };
@@ -302,7 +303,7 @@ export default function PengadaanTanah() {
                 bidang: pengadaanData.bidang.length,
                 eviden: pengadaanData.tahapan.reduce(
                   (total, tahap) => total + tahap.eviden.length,
-                  0,
+                  0
                 ),
               }}
             />

@@ -18,7 +18,6 @@ import UpdateMingguan from "../components/perizinan/UpdateMingguan";
 import Timeline from "../components/perizinan/Timeline";
 import EditPerizinan from "../components/perizinan/EditPerizinan";
 
-import { dataDumyProyek } from "../data-dumy/datadumyproyek";
 import { useProjectData } from "../context/ProjectDataContext";
 
 import {
@@ -72,6 +71,7 @@ export default function Perizinan() {
   const [pendingNavigation, setPendingNavigation] = useState(null);
 
   const {
+    projects,
     perizinanByProject,
     updatePerizinanProject,
     getStatusArsipProject,
@@ -80,7 +80,7 @@ export default function Perizinan() {
 
   // Hanya menampilkan proyek yang belum diarsipkan
   // dan bidang Perizinannya masih aktif.
-  const activeProjects = dataDumyProyek.filter((project) => {
+  const activeProjects = projects.filter((project) => {
     const projectId = project.ProyekId;
 
     return (
@@ -201,7 +201,7 @@ export default function Perizinan() {
       return;
     }
 
-    const project = dataDumyProyek.find(
+    const project = projects.find(
       (item) =>
         String(item.ProyekId) === String(navigation.projectId),
     );
@@ -228,7 +228,7 @@ export default function Perizinan() {
       replace: true,
       state: null,
     });
-  }, [location.state, location.pathname, navigate]);
+  }, [location.state, location.pathname, navigate, projects]);
 
   const handleChangeIzin = (nextIzin) => {
     updateSelectedProjectData((prev) => ({
