@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -10,7 +11,6 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-import { dataDumyProyek } from "../data-dumy/datadumyproyek";
 import { izinSudahSelesai } from "../data-dumy/datadumyperizinan";
 import { useProjectData } from "../context/ProjectDataContext";
 
@@ -48,7 +48,13 @@ const klasifikasiJenisProyek = (jenis = "") => {
 // HITUNG KATEGORI PEKERJAAN
 // ======================================================
 
-const hitungKategori = (projectId, kategori, data, getStatusArsipBidang) => {
+const hitungKategori = (
+  projectId,
+  kategori,
+  data,
+  getStatusArsipBidang,
+  proyekDiarsipkanManual = false,
+) => {
   const pengadaan = data.pengadaanByProject?.[projectId];
   const row = data.rowByProject?.[projectId];
 
@@ -60,6 +66,9 @@ const hitungKategori = (projectId, kategori, data, getStatusArsipBidang) => {
     metadata?.status === "aktif" && metadata?.sumber === "manual";
 
   const tentukanStatus = (complete) => {
+    // Pengarsipan manual berlaku untuk seluruh bidang dalam proyek.
+    if (proyekDiarsipkanManual) return "selesai";
+
     if (statusArsip === "arsip") return "selesai";
 
     if (complete && !dibukaKembaliManual) {
@@ -74,11 +83,16 @@ const hitungKategori = (projectId, kategori, data, getStatusArsipBidang) => {
   // ----------------------------------------------------
 
   if (kategori === "pengadaan") {
-    const records = Array.isArray(pengadaan?.bidang) ? pengadaan.bidang : [];
+    const records = Array.isArray(pengadaan?.bidang)
+      ? pengadaan.bidang
+      : [];
 
-    const selesai = records.filter((item) => item?.Status === "Bebas").length;
+    const selesai = records.filter(
+      (item) => item?.Status === "Bebas",
+    ).length;
 
-    const complete = records.length > 0 && selesai === records.length;
+    const complete =
+      records.length > 0 && selesai === records.length;
 
     return {
       id: kategori,
@@ -94,11 +108,16 @@ const hitungKategori = (projectId, kategori, data, getStatusArsipBidang) => {
   // ----------------------------------------------------
 
   if (kategori === "row") {
-    const records = Array.isArray(row?.bidang) ? row.bidang : [];
+    const records = Array.isArray(row?.bidang)
+      ? row.bidang
+      : [];
 
-    const selesai = records.filter((item) => item?.Status === "Bebas").length;
+    const selesai = records.filter(
+      (item) => item?.Status === "Bebas",
+    ).length;
 
-    const complete = records.length > 0 && selesai === records.length;
+    const complete =
+      records.length > 0 && selesai === records.length;
 
     return {
       id: kategori,
@@ -114,16 +133,22 @@ const hitungKategori = (projectId, kategori, data, getStatusArsipBidang) => {
   // ----------------------------------------------------
 
   if (kategori === "sertifikasi") {
-    const bidang = Array.isArray(pengadaan?.bidang) ? pengadaan.bidang : [];
+    const bidang = Array.isArray(pengadaan?.bidang)
+      ? pengadaan.bidang
+      : [];
 
-    const records = bidang.filter((item) => item?.Status === "Bebas");
+    const records = bidang.filter(
+      (item) => item?.Status === "Bebas",
+    );
 
     const selesai = records.filter(
       (item) =>
-        item?.SertiStatus === "Selesai" || item?.SertiStatus === "selesai",
+        item?.SertiStatus === "Selesai" ||
+        item?.SertiStatus === "selesai",
     ).length;
 
-    const complete = records.length > 0 && selesai === records.length;
+    const complete =
+      records.length > 0 && selesai === records.length;
 
     return {
       id: kategori,
@@ -145,9 +170,12 @@ const hitungKategori = (projectId, kategori, data, getStatusArsipBidang) => {
       ? data.perizinanByProject[projectId].daftarIzin
       : [];
 
-    const selesai = records.filter((izin) => izinSudahSelesai(izin)).length;
+    const selesai = records.filter(
+      (izin) => izinSudahSelesai(izin),
+    ).length;
 
-    const complete = records.length > 0 && selesai === records.length;
+    const complete =
+      records.length > 0 && selesai === records.length;
 
     return {
       id: kategori,
@@ -176,6 +204,8 @@ export default function Arsip() {
   const location = useLocation();
 
   const {
+    projects: projectData = [],
+
     pengadaanByProject,
     rowByProject,
     sertifikasiByProject,
@@ -256,18 +286,59 @@ export default function Arsip() {
   );
 
   // ====================================================
-  // SUSUN DATA PROYEK
+  // SUSUN DATA PROYEK DARI PROJECT DATA CONTEXT
   // ====================================================
 
   const projects = useMemo(() => {
-    return dataDumyProyek.map((project) => {
-      const projectId = String(project.ProyekId);
-      const jenisData = klasifikasiJenisProyek(project.Jenis);
+    return projectData.map((project) => {
+      const projectId = String(
+        project.ProyekId || project.id || "",
+      );
+
+      const jenisData = klasifikasiJenisProyek(
+        project.Jenis || project.jenis || "",
+      );
+
+      // Status pengarsipan utama proyek.
+      const statusArsip = getStatusArsipProject(projectId);
+
+      const metadataArsip =
+        data.arsipByProject?.[projectId]?.proyek || null;
+
+      // Pengarsipan manual berlaku untuk keseluruhan proyek.
+      const proyekDiarsipkanManual =
+        metadataArsip?.sumber === "manual" &&
+        metadataArsip?.status === "arsip";
+
       const kategori = [
-        hitungKategori(projectId, "perizinan", data, getStatusArsipBidang),
-        hitungKategori(projectId, "pengadaan", data, getStatusArsipBidang),
-        hitungKategori(projectId, "row", data, getStatusArsipBidang),
-        hitungKategori(projectId, "sertifikasi", data, getStatusArsipBidang),
+        hitungKategori(
+          projectId,
+          "perizinan",
+          data,
+          getStatusArsipBidang,
+          proyekDiarsipkanManual,
+        ),
+        hitungKategori(
+          projectId,
+          "pengadaan",
+          data,
+          getStatusArsipBidang,
+          proyekDiarsipkanManual,
+        ),
+        hitungKategori(
+          projectId,
+          "row",
+          data,
+          getStatusArsipBidang,
+          proyekDiarsipkanManual,
+        ),
+        hitungKategori(
+          projectId,
+          "sertifikasi",
+          data,
+          getStatusArsipBidang,
+          proyekDiarsipkanManual,
+        ),
       ];
 
       const jumlahKategoriSelesai = kategori.filter(
@@ -278,12 +349,9 @@ export default function Arsip() {
         (item) => item.status === "aktif",
       ).length;
 
-      const metadataArsip = data.arsipByProject?.[projectId]?.proyek || null;
-
-      const statusArsip = getStatusArsipProject(projectId);
-
       return {
         ...project,
+        ProyekId: projectId,
         jenisKey: jenisData.key,
         jenisLabel: jenisData.label,
         kategori,
@@ -293,7 +361,12 @@ export default function Arsip() {
         metadataArsip,
       };
     });
-  }, [data, getStatusArsipBidang, getStatusArsipProject]);
+  }, [
+    projectData,
+    data,
+    getStatusArsipBidang,
+    getStatusArsipProject,
+  ]);
 
   // ====================================================
   // STATISTIK
@@ -317,10 +390,13 @@ export default function Arsip() {
     return projects.filter((project) => {
       const cocokStatus =
         filterStatus === "semua" ||
-        (filterStatus === "aktif" && project.statusArsip !== "arsip") ||
-        (filterStatus === "selesai" && project.statusArsip === "arsip");
+        (filterStatus === "aktif" &&
+          project.statusArsip !== "arsip") ||
+        (filterStatus === "selesai" &&
+          project.statusArsip === "arsip");
 
-      const cocokJenis = jenis === "semua" || project.jenisKey === jenis;
+      const cocokJenis =
+        jenis === "semua" || project.jenisKey === jenis;
 
       const teksPencarian = [
         project.NamaProyek,
@@ -332,7 +408,8 @@ export default function Arsip() {
         .join(" ")
         .toLowerCase();
 
-      const cocokSearch = !keyword || teksPencarian.includes(keyword);
+      const cocokSearch =
+        !keyword || teksPencarian.includes(keyword);
 
       return cocokStatus && cocokJenis && cocokSearch;
     });
@@ -344,7 +421,9 @@ export default function Arsip() {
 
   const selectedProject =
     projects.find(
-      (project) => String(project.ProyekId) === String(selectedProjectId),
+      (project) =>
+        String(project.ProyekId) ===
+        String(selectedProjectId),
     ) || null;
 
   // Jika proyek tidak lagi termasuk filter, lepaskan pilihan.
@@ -352,7 +431,9 @@ export default function Arsip() {
     if (
       selectedProjectId &&
       !hasilFilter.some(
-        (project) => String(project.ProyekId) === String(selectedProjectId),
+        (project) =>
+          String(project.ProyekId) ===
+          String(selectedProjectId),
       )
     ) {
       setSelectedProjectId(null);
@@ -404,13 +485,16 @@ export default function Arsip() {
             : "Proyek berhasil dibuka kembali.",
       });
 
-      setFilterStatus(action === "arsip" ? "selesai" : "aktif");
+      setFilterStatus(
+        action === "arsip" ? "selesai" : "aktif",
+      );
 
       setSelectedProjectId(null);
     } else {
       setToast({
         type: "error",
-        message: "Tindakan tidak dapat diproses. Periksa status proyek.",
+        message:
+          "Tindakan tidak dapat diproses. Periksa status proyek.",
       });
     }
 
@@ -594,7 +678,9 @@ export default function Arsip() {
 
             <span
               className={`flex-1 text-xs font-semibold ${
-                toast.type === "success" ? "text-slate-700" : "text-red-700"
+                toast.type === "success"
+                  ? "text-slate-700"
+                  : "text-red-700"
               }`}
             >
               {toast.message}
