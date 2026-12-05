@@ -1,6 +1,6 @@
-
 import { NavLink, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+
 import {
   Award,
   Coins,
@@ -60,6 +60,10 @@ function NavigationGroup({ title, items, collapsed, onNavigate }) {
   );
 }
 
+// =====================================================
+// MENU PROYEK
+// =====================================================
+
 function ProjectNavigation({ collapsed, onNavigate }) {
   return (
     <div className="sidebar-group">
@@ -81,23 +85,27 @@ function ProjectNavigation({ collapsed, onNavigate }) {
         <span className="nav-label">Semua Proyek</span>
       </NavLink>
 
-      <div className="nav-submenu">
-        <NavLink
-          to="/visual"
-          title={collapsed ? "Visualisasi Proyek" : undefined}
-          aria-label={collapsed ? "Visualisasi Proyek" : undefined}
-          className={({ isActive }) =>
-            `nav-link nav-sublink ${isActive ? "active" : ""}`
-          }
-          onClick={onNavigate}
-        >
-          <UtilityPole className="nav-icon" aria-hidden="true" />
-          <span className="nav-label">Visualisasi Proyek</span>
-        </NavLink>
-      </div>
+      {/* VISUALISASI PROYEK - LEVEL YANG SAMA */}
+
+      <NavLink
+        to="/visual"
+        title={collapsed ? "Visualisasi Proyek" : undefined}
+        aria-label={collapsed ? "Visualisasi Proyek" : undefined}
+        className={({ isActive }) =>
+          `nav-link ${isActive ? "active" : ""}`
+        }
+        onClick={onNavigate}
+      >
+        <UtilityPole className="nav-icon" aria-hidden="true" />
+        <span className="nav-label">Visualisasi Proyek</span>
+      </NavLink>
     </div>
   );
 }
+
+// =====================================================
+// SIDEBAR CONTENT
+// =====================================================
 
 function SidebarContent({ collapsed = false, onNavigate }) {
   return (
@@ -159,6 +167,10 @@ function SidebarContent({ collapsed = false, onNavigate }) {
     </>
   );
 }
+
+// =====================================================
+// SIDEBAR UTAMA
+// =====================================================
 
 export default function Sidebar({
   mobileMenuOpen,

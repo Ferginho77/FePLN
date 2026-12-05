@@ -15,7 +15,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-import { dataDumyProyek } from "../data-dumy/datadumyproyek.js";
+import { useProjectData } from "../context/ProjectDataContext";
 
 import FilterProyek, {
   normalizeCategory,
@@ -31,6 +31,12 @@ import {
 } from "../utils/visualisasi-proyek/kmzStorage.js";
 
 export default function VisualisasiMaps() {
+  // =====================================================
+  // DATA PROYEK DARI PROJECT DATA CONTEXT
+  // =====================================================
+
+  const { projects: projectData = [] } = useProjectData();
+
   const [category, setCategory] = useState("Semua Proyek");
   const [projectId, setProjectId] = useState("");
   const [search, setSearch] = useState("");
@@ -45,16 +51,17 @@ export default function VisualisasiMaps() {
   const [storageError, setStorageError] = useState("");
 
   // =====================================================
-  // DATA PROYEK
+  // NORMALISASI DATA PROYEK
   // =====================================================
 
   const projects = useMemo(
     () =>
-      dataDumyProyek.map((project) => ({
+      projectData.map((project) => ({
         ...project,
+        ProyekId: String(project.ProyekId || project.id || "").trim(),
         category: normalizeCategory(project.Jenis),
       })),
-    [],
+    [projectData],
   );
 
   const selectedProject = projects.find(
@@ -79,7 +86,7 @@ export default function VisualisasiMaps() {
         savedProjects.forEach((record) => {
           const { fileBlob, ...projectData } = record;
 
-          restoredData[record.projectId] = projectData;
+          restoredData[String(record.projectId)] = projectData;
         });
 
         setProjectFiles(restoredData);
@@ -186,7 +193,7 @@ export default function VisualisasiMaps() {
     // Perbarui React State setelah penyimpanan berhasil.
     setProjectFiles((previous) => ({
       ...previous,
-      [result.projectId]: projectData,
+      [String(result.projectId)]: projectData,
     }));
 
     setSelectedCoordinate(null);
@@ -205,7 +212,7 @@ export default function VisualisasiMaps() {
   };
 
   const handleProjectChange = (value) => {
-    setProjectId(value);
+    setProjectId(String(value || ""));
     setSelectedCoordinate(null);
   };
 
