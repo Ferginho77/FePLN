@@ -1,3 +1,4 @@
+
 import { NavLink, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -13,92 +14,111 @@ import {
   UtilityPole,
 } from "lucide-react";
 
-const mainItems = [
-  { path: "/dashboard", name: "Dashboard", icon: LayoutDashboard },
+import {
+  ROUTE_PATHS,
+  getNavigationRoutes,
+} from "../../routes/appRoutes";
+
+// =====================================================
+// KONFIGURASI IKON MENU
+// =====================================================
+
+const navigationIcons = {
+  dashboard: LayoutDashboard,
+  projects: Locate,
+  visualization: UtilityPole,
+  budget: Banknote,
+  perizinan: FileText,
+  pengadaan: Map,
+  row: Coins,
+  sertifikasi: Award,
+  archive: Archive,
+};
+
+// =====================================================
+// KELOMPOK NAVIGASI
+// =====================================================
+
+const navigationGroups = [
+  {
+    key: "main",
+    title: null,
+  },
+  {
+    key: "projects",
+    title: "Menu Proyek",
+  },
+  {
+    key: "finance",
+    title: "Keuangan",
+  },
+  {
+    key: "work",
+    title: "Bidang Pekerjaan",
+  },
+  {
+    key: "documentation",
+    title: "Dokumentasi",
+  },
 ];
 
-const financeItems = [
-  { path: "/anggaran", name: "Anggaran", icon: Banknote },
-];
+// =====================================================
+// KOMPONEN KELOMPOK MENU
+// =====================================================
 
-const workItems = [
-  { path: "/perizinan", name: "Perizinan", icon: FileText },
-  { path: "/pengadaan", name: "Pengadaan Tanah", icon: Map },
-  { path: "/row", name: "Kompensasi ROW", icon: Coins },
-  { path: "/sertifikasi", name: "Sertifikasi", icon: Award },
-];
+function NavigationGroup({
+  group,
+  collapsed,
+  onNavigate,
+}) {
+  const items = getNavigationRoutes(group.key);
 
-const archiveItems = [
-  { path: "/arsip", name: "Arsip", icon: Archive },
-];
+  if (!items.length) return null;
 
-function NavigationGroup({ title, items, collapsed, onNavigate }) {
   return (
     <div className="sidebar-group">
-      {title && (
+      {group.title && (
         <div className="sidebar-group-title">
-          <span>{title}</span>
+          <span>{group.title}</span>
         </div>
       )}
 
-      {items.map(({ path, name, icon: Icon }) => (
-        <NavLink
-          key={path}
-          to={path}
-          title={collapsed ? name : undefined}
-          aria-label={collapsed ? name : undefined}
-          className={({ isActive }) =>
-            `nav-link ${isActive ? "active" : ""}`
-          }
-          onClick={onNavigate}
-        >
-          <Icon className="nav-icon" aria-hidden="true" />
-          <span className="nav-label">{name}</span>
-        </NavLink>
-      ))}
-    </div>
-  );
-}
+      {items.map((route) => {
+        const Icon = navigationIcons[route.key];
 
-// =====================================================
-// MENU PROYEK
-// =====================================================
+        if (!Icon) return null;
 
-function ProjectNavigation({ collapsed, onNavigate }) {
-  return (
-    <div className="sidebar-group">
-      <div className="sidebar-group-title">
-        <span>Menu Proyek</span>
-      </div>
+        return (
+          <NavLink
+            key={route.key}
+            to={route.path}
+            end={route.key === "projects"}
+            title={
+              collapsed
+                ? route.navigation.label
+                : undefined
+            }
+            aria-label={
+              collapsed
+                ? route.navigation.label
+                : undefined
+            }
+            className={({ isActive }) =>
+              `nav-link ${isActive ? "active" : ""}`
+            }
+            onClick={onNavigate}
+          >
+            <Icon
+              className="nav-icon"
+              aria-hidden="true"
+            />
 
-      <NavLink
-        to="/proyek"
-        end
-        title={collapsed ? "Semua Proyek" : undefined}
-        aria-label={collapsed ? "Semua Proyek" : undefined}
-        className={({ isActive }) =>
-          `nav-link ${isActive ? "active" : ""}`
-        }
-        onClick={onNavigate}
-      >
-        <Locate className="nav-icon" aria-hidden="true" />
-        <span className="nav-label">Semua Proyek</span>
-      </NavLink>
-
-      {/* VISUALISASI PROYEK - LEVEL YANG SAMA */}
-
-      <NavLink
-        to="/visual"
-        title={collapsed ? "Visualisasi Proyek" : undefined}
-        aria-label={collapsed ? "Visualisasi Proyek" : undefined}
-        className={({ isActive }) =>
-          `nav-link ${isActive ? "active" : ""}`
-        }
-        onClick={onNavigate}
-      >
-        <UtilityPole className="nav-icon" aria-hidden="true" />
-        <span className="nav-label">Visualisasi Proyek</span>
-      </NavLink>
+            <span className="nav-label">
+              {route.navigation.label}
+            </span>
+          </NavLink>
+        );
+      })}
     </div>
   );
 }
@@ -107,62 +127,56 @@ function ProjectNavigation({ collapsed, onNavigate }) {
 // SIDEBAR CONTENT
 // =====================================================
 
-function SidebarContent({ collapsed = false, onNavigate }) {
+function SidebarContent({
+  collapsed = false,
+  onNavigate,
+}) {
   return (
     <>
       <div className="sidebar-header">
         <Link
-          to="/dashboard"
+          to={ROUTE_PATHS.DASHBOARD}
           className="sidebar-brand"
           aria-label="GARIS - Dashboard"
           onClick={onNavigate}
         >
-          <img src="/icon.png" alt="PLN" className="logo-image" />
+          <img
+            src="/icon.png"
+            alt="PLN"
+            className="logo-image"
+          />
 
           <span className="sidebar-brand-text">
             <strong>GARIS</strong>
-            <small>Monitoring Proyek SUTT &amp; GI</small>
+            <small>
+              Monitoring Proyek SUTT &amp; GI
+            </small>
           </span>
         </Link>
       </div>
 
-      <nav className="sidebar-nav" aria-label="Navigasi utama">
-        <NavigationGroup
-          items={mainItems}
-          collapsed={collapsed}
-          onNavigate={onNavigate}
-        />
-
-        <ProjectNavigation
-          collapsed={collapsed}
-          onNavigate={onNavigate}
-        />
-
-        <NavigationGroup
-          title="Keuangan"
-          items={financeItems}
-          collapsed={collapsed}
-          onNavigate={onNavigate}
-        />
-
-        <NavigationGroup
-          title="Bidang Pekerjaan"
-          items={workItems}
-          collapsed={collapsed}
-          onNavigate={onNavigate}
-        />
-
-        <NavigationGroup
-          title="Dokumentasi"
-          items={archiveItems}
-          collapsed={collapsed}
-          onNavigate={onNavigate}
-        />
+      <nav
+        className="sidebar-nav"
+        aria-label="Navigasi utama"
+      >
+        {navigationGroups.map((group) => (
+          <NavigationGroup
+            key={group.key}
+            group={group}
+            collapsed={collapsed}
+            onNavigate={onNavigate}
+          />
+        ))}
       </nav>
 
       <div className="sidebar-footer">
-        <span className="sidebar-footer-label">GARIS</span>
-        <span className="sidebar-footer-version">Project Monitoring</span>
+        <span className="sidebar-footer-label">
+          GARIS
+        </span>
+
+        <span className="sidebar-footer-version">
+          Project Monitoring
+        </span>
       </div>
     </>
   );
@@ -219,7 +233,9 @@ export default function Sidebar({
         }`}
         aria-label="Navigasi desktop"
       >
-        <SidebarContent collapsed={!desktopSidebarOpen} />
+        <SidebarContent
+          collapsed={!desktopSidebarOpen}
+        />
       </aside>
     </>
   );

@@ -8,6 +8,8 @@ import Sidebar from "../components/layout/Sidebar";
 import { ProjectDataProvider } from "../context/ProjectDataContext";
 import { NotifikasiProvider } from "../components/notifikasi/NotifikasiProvider";
 
+import { isVisualizationRoute } from "../routes/appRoutes";
+
 import "../components/notifikasi/Notifikasi.css";
 import "./TataLetak.css";
 
@@ -17,7 +19,8 @@ export default function TataLetak() {
 
   const location = useLocation();
 
-  const isVisualPage = location.pathname === "/visual";
+  // Pemeriksaan halaman Visualisasi menggunakan appRoutes.js.
+  const isVisualPage = isVisualizationRoute(location.pathname);
 
   const effectiveSidebarOpen = isVisualPage
     ? false
