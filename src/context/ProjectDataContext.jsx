@@ -1,3 +1,4 @@
+
 import {
   createContext,
   useCallback,
@@ -64,6 +65,7 @@ const normalisasiStatusSertifikasi = (status) => {
 
 const isPengadaanComplete = (projectData) => {
   const bidang = projectData?.bidang;
+
   return (
     Array.isArray(bidang) &&
     bidang.length > 0 &&
@@ -73,6 +75,7 @@ const isPengadaanComplete = (projectData) => {
 
 const isROWComplete = (projectData) => {
   const bidang = projectData?.bidang;
+
   return (
     Array.isArray(bidang) &&
     bidang.length > 0 &&
@@ -82,6 +85,7 @@ const isROWComplete = (projectData) => {
 
 const isSertifikasiComplete = (pengadaanProject) => {
   const bidang = pengadaanProject?.bidang || [];
+
   const persilEligible = bidang.filter(
     (item) => item?.Status === "Bebas"
   );
@@ -97,6 +101,7 @@ const isSertifikasiComplete = (pengadaanProject) => {
 
 const isPerizinanComplete = (projectData) => {
   const daftarIzin = projectData?.daftarIzin;
+
   return (
     Array.isArray(daftarIzin) &&
     daftarIzin.length > 0 &&
@@ -121,7 +126,9 @@ const hitungStatusArsipProject = (data) => {
       pengadaan: isPengadaanComplete(pengadaanProject),
       row: isROWComplete(data.rowByProject?.[projectId]),
       sertifikasi: isSertifikasiComplete(pengadaanProject),
-      perizinan: isPerizinanComplete(data.perizinanByProject?.[projectId]),
+      perizinan: isPerizinanComplete(
+        data.perizinanByProject?.[projectId]
+      ),
     };
   });
 
@@ -307,6 +314,7 @@ const buatDataPerizinanBaru = (projectId) => {
   };
 };
 
+// Membuat data awal dari file dummy.
 const buatDataAwal = () => {
   const pengadaanByProject = cloneData(dataDumyPengadaanTanah);
 
@@ -322,6 +330,7 @@ const buatDataAwal = () => {
 
   return {
     version: STORAGE_VERSION,
+    deletedProjectIds: [],
     projects: cloneData(dataDumyProyek),
     pengadaanByProject,
     rowByProject: cloneData(dataDumyKompensasiROW),
@@ -331,16 +340,24 @@ const buatDataAwal = () => {
   };
 };
 
-const gabungkanProjects = (projectsAwal = [], projectsTersimpan = []) => {
+// Menggabungkan proyek awal dan proyek tersimpan.
+const gabungkanProjects = (
+  projectsAwal = [],
+  projectsTersimpan = []
+) => {
   const hasil = new Map();
 
   projectsAwal.forEach((project) => {
     const id = String(project.ProyekId || project.id || "");
-    if (id) hasil.set(id, project);
+
+    if (id) {
+      hasil.set(id, project);
+    }
   });
 
   projectsTersimpan.forEach((project) => {
     const id = String(project.ProyekId || project.id || "");
+
     if (id) {
       hasil.set(id, {
         ...hasil.get(id),
@@ -353,14 +370,41 @@ const gabungkanProjects = (projectsAwal = [], projectsTersimpan = []) => {
   return Array.from(hasil.values());
 };
 
+// Menggabungkan data awal dan LocalStorage tanpa menghidupkan kembali
+// data milik proyek yang sudah dihapus.
+const gabungkanDataByProject = (
+  dataAwal = {},
+  dataTersimpan = {},
+  deletedProjectIds = []
+) => {
+  const idTerhapus = new Set(deletedProjectIds.map(String));
+
+  const hasil = {
+    ...dataAwal,
+    ...dataTersimpan,
+  };
+
+  idTerhapus.forEach((id) => {
+    delete hasil[id];
+  });
+
+  return hasil;
+};
+
+// Membaca data dari LocalStorage.
 const bacaDataTersimpan = () => {
   const dataAwal = buatDataAwal();
 
-  if (typeof window === "undefined") return dataAwal;
+  if (typeof window === "undefined") {
+    return dataAwal;
+  }
 
   try {
     const dataTersimpan = localStorage.getItem(STORAGE_KEY);
-    if (!dataTersimpan) return dataAwal;
+
+    if (!dataTersimpan) {
+      return dataAwal;
+    }
 
     const parsedData = JSON.parse(dataTersimpan);
 
@@ -368,40 +412,69 @@ const bacaDataTersimpan = () => {
       console.warn(
         "Versi LocalStorage GARIS tidak sesuai. Menggunakan data awal."
       );
+
       return dataAwal;
     }
+
+    const deletedProjectIds = Array.from(
+      new Set(
+        (
+          Array.isArray(parsedData.deletedProjectIds)
+            ? parsedData.deletedProjectIds
+            : []
+        )
+          .map((id) => String(id || "").trim())
+          .filter(Boolean)
+      )
+    );
+
+    const idTerhapus = new Set(deletedProjectIds);
+
+    const projectsGabungan = gabungkanProjects(
+      dataAwal.projects,
+      parsedData.projects || []
+    ).filter((project) => {
+      const id = String(project.ProyekId || project.id || "");
+      return id && !idTerhapus.has(id);
+    });
 
     return {
       ...dataAwal,
       ...parsedData,
       version: STORAGE_VERSION,
+      deletedProjectIds,
 
-      projects: gabungkanProjects(
-        dataAwal.projects,
-        parsedData.projects || []
+      projects: projectsGabungan,
+
+      pengadaanByProject: gabungkanDataByProject(
+        dataAwal.pengadaanByProject,
+        parsedData.pengadaanByProject || {},
+        deletedProjectIds
       ),
 
-      pengadaanByProject: {
-        ...dataAwal.pengadaanByProject,
-        ...(parsedData.pengadaanByProject || {}),
-      },
+      rowByProject: gabungkanDataByProject(
+        dataAwal.rowByProject,
+        parsedData.rowByProject || {},
+        deletedProjectIds
+      ),
 
-      rowByProject: {
-        ...dataAwal.rowByProject,
-        ...(parsedData.rowByProject || {}),
-      },
+      sertifikasiByProject: gabungkanDataByProject(
+        dataAwal.sertifikasiByProject,
+        parsedData.sertifikasiByProject || {},
+        deletedProjectIds
+      ),
 
-      sertifikasiByProject: {
-        ...dataAwal.sertifikasiByProject,
-        ...(parsedData.sertifikasiByProject || {}),
-      },
+      perizinanByProject: gabungkanDataByProject(
+        dataAwal.perizinanByProject,
+        parsedData.perizinanByProject || {},
+        deletedProjectIds
+      ),
 
-      perizinanByProject: {
-        ...dataAwal.perizinanByProject,
-        ...(parsedData.perizinanByProject || {}),
-      },
-
-      arsipByProject: parsedData.arsipByProject || {},
+      arsipByProject: gabungkanDataByProject(
+        {},
+        parsedData.arsipByProject || {},
+        deletedProjectIds
+      ),
     };
   } catch (error) {
     console.error("Gagal membaca LocalStorage GARIS:", error);
@@ -471,8 +544,7 @@ export function ProjectDataProvider({ children }) {
 
     setData((prev) => {
       const sudahAda = prev.projects.some(
-        (item) =>
-          String(item.ProyekId || item.id) === id
+        (item) => String(item.ProyekId || item.id) === id
       );
 
       if (sudahAda) {
@@ -498,19 +570,29 @@ export function ProjectDataProvider({ children }) {
 
       return {
         ...prev,
+
+        // Menghapus tombstone jika ID yang sama didaftarkan kembali.
+        deletedProjectIds: (prev.deletedProjectIds || []).filter(
+          (deletedId) => String(deletedId) !== id
+        ),
+
         projects: [...prev.projects, proyekBaru],
+
         pengadaanByProject: {
           ...prev.pengadaanByProject,
           [id]: pengadaanBaru,
         },
+
         rowByProject: {
           ...prev.rowByProject,
           [id]: buatDataROWBaru(),
         },
+
         sertifikasiByProject: {
           ...prev.sertifikasiByProject,
           [id]: sertifikasiBaru,
         },
+
         perizinanByProject: {
           ...prev.perizinanByProject,
           [id]: buatDataPerizinanBaru(id),
@@ -536,53 +618,78 @@ export function ProjectDataProvider({ children }) {
   }, []);
 
   // Menghapus proyek beserta seluruh data bidang dan arsipnya.
+  // Tombstone disimpan agar proyek dummy tidak muncul kembali saat refresh.
   const deleteProject = useCallback((projectId) => {
-    const id = String(projectId);
+    const id = String(projectId || "").trim();
+
+    if (!id) {
+      console.warn(
+        "Penghapusan proyek dibatalkan: ID proyek tidak valid."
+      );
+
+      return false;
+    }
 
     setData((prev) => {
       const hapusId = (obj) => {
-        const hasil = { ...obj };
+        const hasil = { ...(obj || {}) };
         delete hasil[id];
         return hasil;
       };
 
+      const deletedProjectIds = Array.from(
+        new Set([...(prev.deletedProjectIds || []).map(String), id])
+      );
+
       return {
         ...prev,
-        projects: prev.projects.filter(
-          (project) => String(project.ProyekId || project.id) !== id
+        deletedProjectIds,
+
+        projects: (prev.projects || []).filter(
+          (project) =>
+            String(project.ProyekId || project.id || "") !== id
         ),
-        pengadaanByProject: hapusId(prev.pengadaanByProject || {}),
-        rowByProject: hapusId(prev.rowByProject || {}),
-        sertifikasiByProject: hapusId(prev.sertifikasiByProject || {}),
-        perizinanByProject: hapusId(prev.perizinanByProject || {}),
-        arsipByProject: hapusId(prev.arsipByProject || {}),
+
+        pengadaanByProject: hapusId(prev.pengadaanByProject),
+        rowByProject: hapusId(prev.rowByProject),
+        sertifikasiByProject: hapusId(prev.sertifikasiByProject),
+        perizinanByProject: hapusId(prev.perizinanByProject),
+        arsipByProject: hapusId(prev.arsipByProject),
       };
     });
+
+    return true;
   }, []);
 
-  const updateProjectData = useCallback((dataKey, projectId, updater) => {
-    const id = String(projectId);
+  // Fungsi umum untuk memperbarui data bidang berdasarkan ID proyek.
+  const updateProjectData = useCallback(
+    (dataKey, projectId, updater) => {
+      const id = String(projectId);
 
-    setData((prev) => {
-      const daftarProject = prev[dataKey];
-      const current = daftarProject?.[id];
+      setData((prev) => {
+        const daftarProject = prev[dataKey];
+        const current = daftarProject?.[id];
 
-      if (!current) return prev;
+        if (!current) return prev;
 
-      const nextData =
-        typeof updater === "function" ? updater(current) : updater;
+        const nextData =
+          typeof updater === "function"
+            ? updater(current)
+            : updater;
 
-      if (nextData === current) return prev;
+        if (nextData === current) return prev;
 
-      return {
-        ...prev,
-        [dataKey]: {
-          ...daftarProject,
-          [id]: nextData,
-        },
-      };
-    });
-  }, []);
+        return {
+          ...prev,
+          [dataKey]: {
+            ...daftarProject,
+            [id]: nextData,
+          },
+        };
+      });
+    },
+    []
+  );
 
   const updatePengadaanProject = useCallback(
     (projectId, updater) =>
@@ -608,6 +715,7 @@ export function ProjectDataProvider({ children }) {
     [updateProjectData]
   );
 
+  // Mengambil persil yang sudah bebas dari Pengadaan Tanah.
   const getPersilProject = useCallback(
     (projectId) => {
       const bidang = pengadaanByProject[projectId]?.bidang || [];
@@ -622,12 +730,14 @@ export function ProjectDataProvider({ children }) {
     [pengadaanByProject]
   );
 
+  // Memperbarui status sertifikasi persil.
   const updateStatusPersil = useCallback(
     (projectId, bidangId, nextStatus) => {
       const id = String(projectId);
 
       setData((prev) => {
         const projectData = prev.pengadaanByProject?.[id];
+
         if (!projectData) return prev;
 
         const bidangBaru = (projectData.bidang || []).map((item) =>
@@ -651,11 +761,13 @@ export function ProjectDataProvider({ children }) {
     []
   );
 
+  // Mengarsipkan seluruh proyek secara manual.
   const arsipkanProject = useCallback(
     (projectId) => {
       if (!projectId) return false;
 
       const id = String(projectId);
+
       const proyekTersedia = [
         pengadaanByProject,
         rowByProject,
@@ -672,6 +784,7 @@ export function ProjectDataProvider({ children }) {
       setData((prev) => {
         const arsipLama = prev.arsipByProject?.[id] || {};
         const metadataLama = arsipLama.proyek || {};
+
         const riwayatLama = Array.isArray(metadataLama.riwayat)
           ? metadataLama.riwayat
           : [];
@@ -697,7 +810,10 @@ export function ProjectDataProvider({ children }) {
                 tanggalBukaKembali: null,
                 riwayat: [
                   ...riwayatLama,
-                  { aksi: "arsipkan", tanggal: sekarang },
+                  {
+                    aksi: "arsipkan",
+                    tanggal: sekarang,
+                  },
                 ],
               },
             },
@@ -715,6 +831,7 @@ export function ProjectDataProvider({ children }) {
     ]
   );
 
+  // Membuka kembali proyek yang diarsipkan secara manual.
   const bukaKembaliProject = useCallback(
     (projectId) => {
       if (!projectId) return false;
@@ -722,7 +839,9 @@ export function ProjectDataProvider({ children }) {
       const id = String(projectId);
       const metadataLama = arsipByProject?.[id]?.proyek;
 
-      if (!metadataLama || metadataLama.status !== "arsip") return false;
+      if (!metadataLama || metadataLama.status !== "arsip") {
+        return false;
+      }
 
       const sekarang = new Date().toISOString();
 
@@ -751,7 +870,10 @@ export function ProjectDataProvider({ children }) {
                 tanggalBukaKembali: sekarang,
                 riwayat: [
                   ...riwayatLama,
-                  { aksi: "buka-kembali", tanggal: sekarang },
+                  {
+                    aksi: "buka-kembali",
+                    tanggal: sekarang,
+                  },
                 ],
               },
             },
@@ -764,14 +886,19 @@ export function ProjectDataProvider({ children }) {
     [arsipByProject]
   );
 
+  // Membuka kembali satu bidang.
   const bukaKembaliBidang = useCallback(
     (projectId, bidangKey) => {
-      if (!projectId || !DAFTAR_BIDANG.includes(bidangKey)) return false;
+      if (!projectId || !DAFTAR_BIDANG.includes(bidangKey)) {
+        return false;
+      }
 
       const id = String(projectId);
       const metadataLama = arsipByProject?.[id]?.[bidangKey];
 
-      if (!metadataLama || metadataLama.status !== "arsip") return false;
+      if (!metadataLama || metadataLama.status !== "arsip") {
+        return false;
+      }
 
       const sekarang = new Date().toISOString();
 
@@ -806,9 +933,11 @@ export function ProjectDataProvider({ children }) {
     [arsipByProject]
   );
 
+  // Mendapatkan status arsip bidang.
   const getStatusArsipBidang = useCallback(
     (projectId, bidangKey) => {
       const id = String(projectId);
+
       return arsipByProject?.[id]?.[bidangKey]?.status === "arsip"
         ? "arsip"
         : "aktif";
@@ -816,6 +945,7 @@ export function ProjectDataProvider({ children }) {
     [arsipByProject]
   );
 
+  // Mendapatkan status arsip seluruh proyek.
   const getStatusArsipProject = useCallback(
     (projectId) => {
       const id = String(projectId);
@@ -838,6 +968,7 @@ export function ProjectDataProvider({ children }) {
     [arsipByProject, getStatusArsipBidang]
   );
 
+  // Mendapatkan ringkasan arsip proyek.
   const getRingkasanArsipProject = useCallback(
     (projectId) => {
       const id = String(projectId);
@@ -860,7 +991,8 @@ export function ProjectDataProvider({ children }) {
         metadataProject?.sumber === "manual" &&
         metadataProject?.status === "arsip";
 
-      const semuaBidangSelesai = jumlahSelesai === DAFTAR_BIDANG.length;
+      const semuaBidangSelesai =
+        jumlahSelesai === DAFTAR_BIDANG.length;
 
       return {
         bidang: daftarStatus,
