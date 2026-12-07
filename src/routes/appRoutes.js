@@ -13,7 +13,7 @@ import Visualisasi from "../pages/VisualisasiMaps";
  * =====================================================
  * CENTRAL ROUTE PATHS
  * =====================================================
-**/
+ */
 
 export const ROUTE_PATHS = Object.freeze({
   ROOT: "/",
@@ -30,6 +30,12 @@ export const ROUTE_PATHS = Object.freeze({
   VISUALIZATION: "/visual",
 });
 
+/**
+ * =====================================================
+ * CENTRAL APPLICATION ROUTES
+ * =====================================================
+ */
+
 export const APP_ROUTES = Object.freeze([
   {
     key: "dashboard",
@@ -42,7 +48,6 @@ export const APP_ROUTES = Object.freeze([
       label: "Dashboard",
     },
   },
-
   {
     key: "projects",
     path: ROUTE_PATHS.PROJECTS,
@@ -54,7 +59,6 @@ export const APP_ROUTES = Object.freeze([
       label: "Semua Proyek",
     },
   },
-
   {
     key: "visualization",
     path: ROUTE_PATHS.VISUALIZATION,
@@ -67,10 +71,8 @@ export const APP_ROUTES = Object.freeze([
     },
     layout: {
       fullWidth: true,
-      hideSidebar: true,
     },
   },
-
   {
     key: "budget",
     path: ROUTE_PATHS.BUDGET,
@@ -82,7 +84,6 @@ export const APP_ROUTES = Object.freeze([
       label: "Anggaran",
     },
   },
-
   {
     key: "perizinan",
     path: ROUTE_PATHS.PERIZINAN,
@@ -94,7 +95,6 @@ export const APP_ROUTES = Object.freeze([
       label: "Perizinan",
     },
   },
-
   {
     key: "pengadaan",
     path: ROUTE_PATHS.PENGADAAN,
@@ -106,7 +106,6 @@ export const APP_ROUTES = Object.freeze([
       label: "Pengadaan Tanah",
     },
   },
-
   {
     key: "row",
     path: ROUTE_PATHS.ROW,
@@ -118,7 +117,6 @@ export const APP_ROUTES = Object.freeze([
       label: "Kompensasi ROW",
     },
   },
-
   {
     key: "sertifikasi",
     path: ROUTE_PATHS.SERTIFIKASI,
@@ -130,7 +128,6 @@ export const APP_ROUTES = Object.freeze([
       label: "Sertifikasi",
     },
   },
-
   {
     key: "archive",
     path: ROUTE_PATHS.ARCHIVE,
@@ -151,7 +148,9 @@ export const APP_ROUTES = Object.freeze([
  */
 
 export const normalizePath = (pathname = "/") => {
-  const cleanPath = String(pathname).split("?")[0].split("#")[0];
+  const cleanPath = String(pathname)
+    .split("?")[0]
+    .split("#")[0];
 
   if (!cleanPath || cleanPath === "/") {
     return "/";
@@ -166,9 +165,11 @@ export const normalizePath = (pathname = "/") => {
 export const getRouteByPath = (pathname) => {
   const normalizedPath = normalizePath(pathname);
 
-  return APP_ROUTES.find(
-    (route) => normalizePath(route.path) === normalizedPath,
-  ) || null;
+  return (
+    APP_ROUTES.find(
+      (route) => normalizePath(route.path) === normalizedPath,
+    ) || null
+  );
 };
 
 /**
@@ -181,13 +182,23 @@ export const getRouteTitle = (pathname) => {
 };
 
 /**
+ * Mengambil konfigurasi layout berdasarkan pathname.
+ */
+export const getRouteLayout = (pathname) => {
+  const route = getRouteByPath(pathname);
+
+  return {
+    fullWidth: route?.layout?.fullWidth === true,
+    hideSidebar: route?.layout?.hideSidebar === true,
+  };
+};
+
+/**
  * Memeriksa apakah halaman yang sedang dibuka
  * merupakan halaman Visualisasi Proyek.
  */
 export const isVisualizationRoute = (pathname) => {
-  return (
-    normalizePath(pathname) === ROUTE_PATHS.VISUALIZATION
-  );
+  return normalizePath(pathname) === ROUTE_PATHS.VISUALIZATION;
 };
 
 /**

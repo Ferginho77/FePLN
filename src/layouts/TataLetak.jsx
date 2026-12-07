@@ -8,7 +8,7 @@ import Sidebar from "../components/layout/Sidebar";
 import { ProjectDataProvider } from "../context/ProjectDataContext";
 import { NotifikasiProvider } from "../components/notifikasi/NotifikasiProvider";
 
-import { isVisualizationRoute } from "../routes/appRoutes";
+import { getRouteLayout } from "../routes/appRoutes";
 
 import "../components/notifikasi/Notifikasi.css";
 import "./TataLetak.css";
@@ -19,13 +19,23 @@ export default function TataLetak() {
 
   const location = useLocation();
 
-  // Pemeriksaan halaman Visualisasi menggunakan appRoutes.js.
-  const isVisualPage = isVisualizationRoute(location.pathname);
+  const routeLayout = getRouteLayout(location.pathname);
+  const isFullWidthPage = routeLayout.fullWidth;
 
-  const effectiveSidebarOpen = isVisualPage
-    ? false
-    : desktopSidebarOpen;
+  // Tutup drawer mobile saat pengguna berpindah halaman.
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
 
+  // Saat masuk Visualisasi, ciutkan Sidebar,
+  // tetapi jangan menghilangkannya.
+  useEffect(() => {
+    if (isFullWidthPage) {
+      setDesktopSidebarOpen(false);
+    }
+  }, [location.pathname, isFullWidthPage]);
+
+  // Tutup drawer mobile dengan tombol Escape.
   useEffect(() => {
     const handleEscape = (event) => {
       if (event.key === "Escape") {
@@ -40,42 +50,41 @@ export default function TataLetak() {
     };
   }, []);
 
-  useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [location.pathname]);
-
   return (
     <ProjectDataProvider>
       <NotifikasiProvider>
         <div
           className={[
             "layout-container",
-            effectiveSidebarOpen
+            desktopSidebarOpen
               ? "sidebar-expanded"
               : "sidebar-collapsed",
-            isVisualPage ? "visual-map-layout" : "",
-          ].join(" ")}
+            isFullWidthPage ? "visual-map-layout" : "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
         >
           <Sidebar
             mobileMenuOpen={mobileMenuOpen}
             setMobileMenuOpen={setMobileMenuOpen}
-            desktopSidebarOpen={effectiveSidebarOpen}
+            desktopSidebarOpen={desktopSidebarOpen}
           />
 
           <div className="main-content">
             <Header
               mobileMenuOpen={mobileMenuOpen}
               setMobileMenuOpen={setMobileMenuOpen}
-              desktopSidebarOpen={effectiveSidebarOpen}
+              desktopSidebarOpen={desktopSidebarOpen}
               setDesktopSidebarOpen={setDesktopSidebarOpen}
             />
 
             <main
-              className={
-                isVisualPage
-                  ? "content-area visual-map-content"
-                  : "content-area"
-              }
+              className={[
+                "content-area",
+                isFullWidthPage ? "visual-map-content" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
             >
               <Outlet />
             </main>

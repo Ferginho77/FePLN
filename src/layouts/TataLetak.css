@@ -3963,3 +3963,36 @@
   color: #7C9A88;
   font-size: 9px;
 }
+
+
+
+
+
+/* =====================================================
+   ROUTE LAYOUT CONFIGURATION
+   Pengaturan layout berdasarkan appRoutes.js
+===================================================== */
+
+@media (min-width: 768px) {
+  /* Menyembunyikan sidebar desktop jika route memintanya */
+  .sidebar-hidden-layout > .sidebar.desktop {
+    display: none;
+  }
+
+  /* Memastikan konten menggunakan seluruh lebar tersedia */
+  .sidebar-hidden-layout > .main-content {
+    flex: 1 1 0%;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* Layout full width */
+.visual-map-layout > .main-content {
+  flex: 1 1 0%;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
