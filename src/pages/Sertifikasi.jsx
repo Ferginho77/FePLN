@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import ProjectSelector from "../components/sertifikasi/navigasi/ProjectSelector";
@@ -16,6 +16,16 @@ import EditSertifikasi from "../components/sertifikasi/EditSertifikasi";
 
 import KonfirmasiPerubahan from "../components/notifikasi/KonfirmasiPerubahan";
 import { useProjectData } from "../context/ProjectDataContext";
+
+// Adapter Anggaran Operasional
+import {
+  angkaAman,
+  buatKeyTimeline,
+  ambilBaselineTimeline,
+  ambilPersekotTahapan,
+  inisialisasiBaselineTimeline,
+  hitungAnggaranTahapan,
+} from "../utils/timelinePersekotAdapter";
 
 const TAB_INFORMATION = {
   persil: {
@@ -62,6 +72,8 @@ export default function Sertifikasi() {
     getPersilProject,
     updateStatusPersil,
     updateSertifikasiProject,
+    anggaranOperasional,
+    updateAnggaranOperasional,
     getStatusArsipProject,
     getStatusArsipBidang,
   } = useProjectData();
@@ -76,20 +88,83 @@ export default function Sertifikasi() {
     );
   });
 
-  const projectId = selectedProject?.ProyekId;
+  // DATA PROYEK SERTIFIKASI YANG DIPILIH
+  const projectId = selectedProject?.ProyekId
+    ? String(selectedProject.ProyekId)
+    : "";
 
-  const sertifikasiData = projectId
-    ? sertifikasiByProject[projectId]
+  const sertifikasiData = selectedProject
+    ? sertifikasiByProject[selectedProject.ProyekId]
     : null;
 
-  const persil = projectId ? getPersilProject(projectId) : [];
+  const persil = selectedProject
+    ? getPersilProject(selectedProject.ProyekId)
+    : [];
 
+  // DATA ANGGARAN OPERASIONAL
+  const baselineTimeline =
+    anggaranOperasional?.timelineBudgetBase || [];
+
+  const persekotEntries =
+    anggaranOperasional?.persekotEntries || [];
+
+  // INISIALISASI BASELINE ANGGARAN MANUAL SERTIFIKASI
+  // Setiap tahapan memiliki baseline tersendiri.
+  // Identitas tahapan menggunakan projectId + sertifikasi + stageId.
+  useEffect(() => {
+    if (!projectId || !sertifikasiData?.tahapan?.length) return;
+
+    updateAnggaranOperasional((prev) => {
+      const baselineLama = prev.timelineBudgetBase || [];
+
+      const baselineBaru = inisialisasiBaselineTimeline({
+        projectId,
+        bidangKey: "sertifikasi",
+        tahapan: sertifikasiData.tahapan,
+        baselineByKey: baselineLama,
+      });
+
+      if (baselineBaru === baselineLama) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        timelineBudgetBase: baselineBaru,
+      };
+    });
+  }, [
+    projectId,
+    sertifikasiData?.tahapan,
+    updateAnggaranOperasional,
+  ]);
+
+  // MENGGABUNGKAN ANGGARAN MANUAL DENGAN KONTRIBUSI PERSEKOT DINAS
+  const timelineTahapan = useMemo(() => {
+    if (!projectId || !sertifikasiData?.tahapan) return [];
+
+    return hitungAnggaranTahapan({
+      projectId,
+      bidangKey: "sertifikasi",
+      tahapan: sertifikasiData.tahapan,
+      baselineByKey: baselineTimeline,
+      persekotEntries,
+    });
+  }, [
+    projectId,
+    sertifikasiData?.tahapan,
+    baselineTimeline,
+    persekotEntries,
+  ]);
+
+  // UPDATE DATA PROYEK SERTIFIKASI
   const updateSelectedProject = (updater) => {
     if (!projectId) return;
 
     updateSertifikasiProject(projectId, updater);
   };
 
+  // MEMILIH PROYEK
   const handleSelectProject = (project) => {
     if (!sertifikasiByProject[project.ProyekId]) {
       console.error(
@@ -160,6 +235,7 @@ export default function Sertifikasi() {
     sertifikasiByProject,
   ]);
 
+  // KEMBALI KE DAFTAR PROYEK
   const handleChangeProject = () => {
     if (timelineDirty) {
       setPendingNavigation({ type: "project" });
@@ -171,6 +247,7 @@ export default function Sertifikasi() {
     setActiveTab("persil");
   };
 
+  // PERPINDAHAN TAB
   const handleChangeTab = (nextTab) => {
     if (activeTab === "timeline" && timelineDirty) {
       setPendingNavigation({ type: "tab", tab: nextTab });
@@ -181,6 +258,7 @@ export default function Sertifikasi() {
     setActiveTab(nextTab);
   };
 
+  // AKSI MODAL KONFIRMASI
   const handleCancelNavigation = () => {
     setShowConfirm(false);
     setPendingNavigation(null);
@@ -204,19 +282,30 @@ export default function Sertifikasi() {
     setPendingNavigation(null);
   };
 
+  // PERUBAHAN STATUS PERSIL
   const handleChangeStatusPersil = (bidangId, nextStatus) => {
-    updateStatusPersil(projectId, bidangId, nextStatus);
+    if (!selectedProject) return;
+
+    updateStatusPersil(
+      selectedProject.ProyekId,
+      bidangId,
+      nextStatus,
+    );
   };
 
+  // PERUBAHAN EVIDEN
   const handleChangeEviden = (tahapanId, nextEviden) => {
     updateSelectedProject((prev) => ({
       ...prev,
       tahapan: prev.tahapan.map((item) =>
-        item.id === tahapanId ? { ...item, eviden: nextEviden } : item,
+        item.id === tahapanId
+          ? { ...item, eviden: nextEviden }
+          : item,
       ),
     }));
   };
 
+  // PERUBAHAN TANGGAL MULAI
   const handleChangeTanggalMulai = (tanggalMulai) => {
     updateSelectedProject((prev) => ({
       ...prev,
@@ -227,15 +316,181 @@ export default function Sertifikasi() {
     }));
   };
 
+  // PERUBAHAN TIMELINE
+  // Nilai anggaran yang diterima dari Timeline merupakan gabungan:
+  // baseline manual + kontribusi Persekot Dinas.
+  //
+  // Yang disimpan sebagai baseline tetap hanya bagian manual.
   const handleChangeTimeline = (tahapanId, perubahan) => {
+    if (!projectId) return;
+
+    const perubahanAnggaran =
+      Object.prototype.hasOwnProperty.call(
+        perubahan,
+        "anggaranRencana",
+      ) ||
+      Object.prototype.hasOwnProperty.call(
+        perubahan,
+        "anggaranRealisasi",
+      );
+
+    let nilaiManual = {};
+
+    if (perubahanAnggaran) {
+      const tahapSaatIni = sertifikasiData?.tahapan?.find(
+        (item) => String(item.id) === String(tahapanId),
+      );
+
+      // Ambil seluruh transaksi PD yang terhubung dengan
+      // tahapan Sertifikasi yang sedang diubah.
+      const transaksiPD = ambilPersekotTahapan({
+        persekotEntries,
+        projectId,
+        bidangKey: "sertifikasi",
+        stageId: tahapanId,
+      });
+
+      const totalPD = transaksiPD.reduce(
+        (total, entry) => ({
+          budget:
+            total.budget + angkaAman(entry.budgetAmount),
+          realization:
+            total.realization +
+            angkaAman(entry.realizationAmount),
+        }),
+        {
+          budget: 0,
+          realization: 0,
+        },
+      );
+
+      // Ambil baseline manual yang tersimpan.
+      const baselineSaatIni = ambilBaselineTimeline({
+        projectId,
+        bidangKey: "sertifikasi",
+        stageId: tahapanId,
+        baselineByKey: baselineTimeline,
+        tahap: tahapSaatIni,
+      });
+
+      // Pisahkan nilai manual dari kontribusi Persekot Dinas.
+      nilaiManual = {
+        manualBudget: Object.prototype.hasOwnProperty.call(
+          perubahan,
+          "anggaranRencana",
+        )
+          ? Math.max(
+              0,
+              angkaAman(perubahan.anggaranRencana) -
+                totalPD.budget,
+            )
+          : baselineSaatIni.manualBudget,
+
+        manualRealization: Object.prototype.hasOwnProperty.call(
+          perubahan,
+          "anggaranRealisasi",
+        )
+          ? Math.max(
+              0,
+              angkaAman(perubahan.anggaranRealisasi) -
+                totalPD.realization,
+            )
+          : baselineSaatIni.manualRealization,
+      };
+    }
+
+    // SIMPAN PERUBAHAN TAHAPAN
+    // Durasi tetap disimpan pada data Sertifikasi.
+    // Anggaran mentah menyimpan bagian manual saja.
     updateSelectedProject((prev) => ({
       ...prev,
-      tahapan: prev.tahapan.map((item) =>
-        item.id === tahapanId ? { ...item, ...perubahan } : item,
-      ),
+      tahapan: prev.tahapan.map((item) => {
+        if (String(item.id) !== String(tahapanId)) {
+          return item;
+        }
+
+        const nextItem = { ...item };
+
+        if (
+          Object.prototype.hasOwnProperty.call(
+            perubahan,
+            "durasiHari",
+          )
+        ) {
+          nextItem.durasiHari = perubahan.durasiHari;
+        }
+
+        if (
+          Object.prototype.hasOwnProperty.call(
+            perubahan,
+            "anggaranRencana",
+          )
+        ) {
+          nextItem.anggaranRencana =
+            nilaiManual.manualBudget;
+        }
+
+        if (
+          Object.prototype.hasOwnProperty.call(
+            perubahan,
+            "anggaranRealisasi",
+          )
+        ) {
+          nextItem.anggaranRealisasi =
+            nilaiManual.manualRealization;
+        }
+
+        return nextItem;
+      }),
     }));
+
+    // SIMPAN BASELINE MANUAL SECARA TERPISAH
+    if (perubahanAnggaran) {
+      updateAnggaranOperasional((prev) => {
+        const key = buatKeyTimeline({
+          projectId,
+          bidangKey: "sertifikasi",
+          stageId: tahapanId,
+        });
+
+        const baselineLama =
+          prev.timelineBudgetBase || [];
+
+        const index = baselineLama.findIndex(
+          (item) => item?.key === key,
+        );
+
+        const dataBaseline = {
+          key,
+          projectId: String(projectId),
+          bidangKey: "sertifikasi",
+          permitId: null,
+          stageId: tahapanId,
+          manualBudget: nilaiManual.manualBudget,
+          manualRealization:
+            nilaiManual.manualRealization,
+          createdAt:
+            index >= 0
+              ? baselineLama[index].createdAt
+              : new Date().toISOString(),
+        };
+
+        const baselineBaru =
+          index >= 0
+            ? baselineLama.map((item, i) =>
+                i === index ? dataBaseline : item,
+              )
+            : [...baselineLama, dataBaseline];
+
+        return {
+          ...prev,
+          timelineBudgetBase: baselineBaru,
+        };
+      });
+    }
   };
 
+  // PERUBAHAN RIWAYAT DAN STATUS TAHAPAN
   const handleChangeRiwayat = (nextRiwayat, tahapId) => {
     updateSelectedProject((prev) => ({
       ...prev,
@@ -258,6 +513,7 @@ export default function Sertifikasi() {
     }));
   };
 
+  // PERUBAHAN PENGATURAN SERTIFIKASI
   const handleChangePengaturan = (nextPengaturan) => {
     updateSelectedProject((prev) => ({
       ...prev,
@@ -265,6 +521,7 @@ export default function Sertifikasi() {
     }));
   };
 
+  // TAMPILAN PEMILIHAN PROYEK
   if (!selectedProject) {
     return (
       <main className="mx-auto w-full max-w-[1440px] space-y-5 pb-8">
@@ -281,7 +538,8 @@ export default function Sertifikasi() {
   const currentTab = TAB_INFORMATION[activeTab];
 
   const jumlahEviden = sertifikasiData.tahapan.reduce(
-    (total, tahap) => total + (tahap.eviden?.length || 0),
+    (total, tahap) =>
+      total + (tahap.eviden?.length || 0),
     0,
   );
 
@@ -337,8 +595,10 @@ export default function Sertifikasi() {
 
             {activeTab === "timeline" && (
               <Timeline
-                tahapan={sertifikasiData.tahapan}
-                tanggalMulai={sertifikasiData.pengaturan.tanggalMulai}
+                tahapan={timelineTahapan}
+                tanggalMulai={
+                  sertifikasiData.pengaturan.tanggalMulai
+                }
                 onChange={handleChangeTimeline}
                 onChangeTanggalMulai={handleChangeTanggalMulai}
                 onDirtyChange={setTimelineDirty}
