@@ -131,12 +131,6 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
   // =====================================
   // SINKRONISASI DATA DARI PARENT
   // =====================================
-  // 1. Izin baru atau Timeline disimpan:
-  //    sinkronkan seluruh data.
-  //
-  // 2. Kontribusi Persekot berubah:
-  //    perbarui anggaran saja dengan metode merge.
-  //    Draft durasi dan perubahan PIC tetap dipertahankan.
 
   useEffect(() => {
     if (!izin) {
@@ -238,16 +232,23 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
   // =====================================
   // PERHITUNGAN TIMELINE
   // =====================================
+  // Tanggal mulai tahapan dihitung dari:
+  // Tanggal Mulai izin + akumulasi durasi sebelumnya.
+  //
+  // Durasi 0 tidak memutus rantai tanggal.
+  // Tahapan berikutnya tetap menggunakan akumulasi
+  // durasi yang sudah berjalan.
 
   const timelineData = useMemo(() => {
-    let tanggalBerikutnya = parseTanggal(draftTanggalMulai);
-    let rantaiTanggalValid = Boolean(tanggalBerikutnya);
+    const tanggalMulaiIzin = parseTanggal(draftTanggalMulai);
+
+    let akumulasiDurasi = 0;
 
     return draftTahapan.map((item) => {
       const durasi = Math.max(0, Number(item.durasiHari) || 0);
 
-      const tanggalAwal = rantaiTanggalValid
-        ? new Date(tanggalBerikutnya)
+      const tanggalAwal = tanggalMulaiIzin
+        ? tambahHari(tanggalMulaiIzin, akumulasiDurasi)
         : null;
 
       const tanggalAkhir =
@@ -255,13 +256,10 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
           ? tambahHari(tanggalAwal, durasi - 1)
           : null;
 
-      if (tanggalAkhir && durasi > 0) {
-        tanggalBerikutnya = tambahHari(tanggalAkhir, 1);
-        rantaiTanggalValid = true;
-      } else {
-        tanggalBerikutnya = null;
-        rantaiTanggalValid = false;
-      }
+      // Durasi tetap ditambahkan ke akumulasi.
+      // Jika durasi 0, tanggal tahapan berikutnya
+      // tetap berada pada tanggal yang sama.
+      akumulasiDurasi += durasi;
 
       const rencana = Number(item.anggaranRencana) || 0;
       const realisasi = Number(item.anggaranRealisasi) || 0;
@@ -298,18 +296,22 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
       0,
     );
 
-    const tahapanTerakhir = [...timelineData]
-      .reverse()
-      .find((item) => item.tanggalAkhir);
+    // Mengikuti rumus mockup:
+    // Tanggal Mulai + total durasi seluruh tahapan.
+    const tanggalMulaiIzin = parseTanggal(draftTanggalMulai);
+
+    const estimasiSelesai = tanggalMulaiIzin
+      ? tambahHari(tanggalMulaiIzin, totalDurasi)
+      : null;
 
     return {
       totalDurasi,
       totalRencana,
       totalRealisasi,
       selisih: totalRencana - totalRealisasi,
-      estimasiSelesai: tahapanTerakhir?.tanggalAkhir || null,
+      estimasiSelesai,
     };
-  }, [timelineData]);
+  }, [timelineData, draftTanggalMulai]);
 
   const dataAwal = (izin?.tahapan || []).map((item) => ({
     ...item,
@@ -350,7 +352,12 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
   // =====================================
 
   const handleSimpan = () => {
-    if (!izin || !adaPerubahan || !draftTanggalMulai) return;
+    if (!izin || !adaPerubahan) return;
+
+    // Tanggal Mulai wajib diisi.
+    if (!draftTanggalMulai) {
+      return;
+    }
 
     const tahapanTersimpan = timelineData.map((item) => ({
       ...item,
@@ -382,7 +389,6 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
       updatedAt: new Date().toISOString(),
     });
 
-    // Tampilkan notifikasi sukses.
     tampilkanNotifikasi("simpan");
   };
 
@@ -437,13 +443,15 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
               htmlFor="timeline-tanggal-mulai"
               className="text-[10px] text-slate-400"
             >
-              Tanggal Mulai
+              Tanggal Mulai <span className="text-red-500">*</span>
             </label>
           </div>
 
           <input
             id="timeline-tanggal-mulai"
             type="date"
+            required
+            aria-required="true"
             value={draftTanggalMulai}
             onChange={(event) =>
               setDraftTanggalMulai(event.target.value)
@@ -454,7 +462,7 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
           <p className="mt-1 text-[10px] font-medium text-slate-500">
             {draftTanggalMulai
               ? formatTanggal(parseTanggal(draftTanggalMulai))
-              : "Belum ditentukan PIC"}
+              : "Wajib diisi sebelum menyimpan"}
           </p>
         </div>
 
@@ -479,8 +487,8 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
           />
 
           <p className="text-[11px] leading-relaxed text-amber-800">
-            Tanggal mulai belum ditentukan. Isi tanggal mulai pada
-            ringkasan di atas agar jadwal tahapan dapat dihitung.
+            Tanggal Mulai wajib diisi karena menjadi dasar
+            perhitungan jadwal seluruh tahapan izin.
           </p>
         </div>
       )}
@@ -764,12 +772,6 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
                     />
                   </div>
                 </div>
-
-                {!item.tanggalAwal && draftTanggalMulai && (
-                  <p className="text-[10px] text-amber-600">
-                    Tanggal menunggu durasi tahap sebelumnya.
-                  </p>
-                )}
               </article>
             );
           })}
@@ -779,7 +781,8 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50 px-3 py-2">
           <p className="text-[10px] text-slate-400">
-            Tanggal dihitung otomatis berdasarkan durasi.
+            Tanggal tahapan dihitung otomatis berdasarkan
+            akumulasi durasi.
           </p>
 
           <p className="text-[10px] font-semibold text-slate-600">
