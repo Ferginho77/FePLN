@@ -1,5 +1,12 @@
+
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Clock3, CalendarCheck, AlertCircle, Save } from "lucide-react";
+import {
+  CalendarDays,
+  Clock3,
+  CalendarCheck,
+  AlertCircle,
+  Save,
+} from "lucide-react";
 
 import { faseKompensasiROW } from "../../data-dumy/datadumykompensasirow";
 import { useNotifikasi } from "../notifikasi/NotifikasiProvider";
@@ -110,10 +117,11 @@ export default function Timeline({
 
   // Draft perubahan Timeline sebelum disimpan.
   const [draftTahapan, setDraftTahapan] = useState(() =>
-    JSON.parse(JSON.stringify(tahapan)),
+    JSON.parse(JSON.stringify(tahapan))
   );
+
   const [draftTanggalMulai, setDraftTanggalMulai] = useState(
-    tanggalMulai || "",
+    tanggalMulai || ""
   );
 
   // Sinkronisasi draft jika data utama berubah dari luar Timeline.
@@ -122,7 +130,7 @@ export default function Timeline({
     setDraftTanggalMulai(tanggalMulai || "");
   }, [tahapan, tanggalMulai]);
 
-  // Memeriksa apakah ada perubahan yang belum disimpan.
+  // Memeriksa perubahan yang belum disimpan.
   const adaPerubahan =
     JSON.stringify(draftTahapan) !== JSON.stringify(tahapan) ||
     draftTanggalMulai !== (tanggalMulai || "");
@@ -131,22 +139,27 @@ export default function Timeline({
     onDirtyChange?.(adaPerubahan);
   }, [adaPerubahan, onDirtyChange]);
 
-  // Menghitung tanggal setiap tahapan secara berurutan.
+  // Menghitung tanggal setiap tahapan.
+  // Durasi nol tidak memutus rangkaian tanggal tahapan berikutnya.
   const timelineData = useMemo(() => {
-    let tanggalBerikutnya = parseTanggal(draftTanggalMulai);
+    const tanggalDasar = parseTanggal(draftTanggalMulai);
+    let akumulasiDurasi = 0;
 
     return draftTahapan.map((item) => {
       const durasi = Math.max(0, Number(item.durasiHari) || 0);
 
-      const tanggalAwal = tanggalBerikutnya
-        ? new Date(tanggalBerikutnya)
+      const tanggalAwal = tanggalDasar
+        ? tambahHari(tanggalDasar, akumulasiDurasi)
         : null;
 
       const tanggalAkhir =
-        tanggalAwal && durasi > 0 ? tambahHari(tanggalAwal, durasi - 1) : null;
+        tanggalAwal && durasi > 0
+          ? tambahHari(tanggalAwal, durasi - 1)
+          : null;
 
-      tanggalBerikutnya =
-        tanggalAkhir && durasi > 0 ? tambahHari(tanggalAkhir, 1) : null;
+      // Durasi nol tidak menambah akumulasi,
+      // sehingga tahapan berikutnya tetap memiliki tanggal.
+      akumulasiDurasi += durasi;
 
       const rencana = Number(item.anggaranRencana) || 0;
       const realisasi = Number(item.anggaranRealisasi) || 0;
@@ -167,36 +180,45 @@ export default function Timeline({
   const ringkasan = useMemo(() => {
     const totalDurasi = timelineData.reduce(
       (total, item) => total + item.durasi,
-      0,
+      0
     );
 
     const totalRencana = timelineData.reduce(
       (total, item) => total + item.rencana,
-      0,
+      0
     );
 
     const totalRealisasi = timelineData.reduce(
       (total, item) => total + item.realisasi,
-      0,
+      0
     );
 
-    const tahapanTerakhir = timelineData[timelineData.length - 1];
+    const tanggalDasar = parseTanggal(draftTanggalMulai);
+
+    // Estimasi selesai mengikuti tanggal mulai + total durasi.
+    // Bukan tanggal akhir tahapan terakhir.
+    const estimasiSelesai = tanggalDasar
+      ? tambahHari(tanggalDasar, totalDurasi)
+      : null;
 
     return {
       totalDurasi,
       totalRencana,
       totalRealisasi,
       selisih: totalRencana - totalRealisasi,
-      estimasiSelesai: tahapanTerakhir?.tanggalAkhir ?? null,
+      estimasiSelesai,
     };
-  }, [timelineData]);
+  }, [timelineData, draftTanggalMulai]);
 
   // Pembagian 21 tahapan berdasarkan 4 fase ROW.
   const groupedStages = useMemo(() => {
     let cursor = 0;
 
     return faseKompensasiROW.map((fase) => {
-      const stages = timelineData.slice(cursor, cursor + fase.jumlahTahapan);
+      const stages = timelineData.slice(
+        cursor,
+        cursor + fase.jumlahTahapan
+      );
 
       cursor += fase.jumlahTahapan;
 
@@ -207,23 +229,28 @@ export default function Timeline({
     });
   }, [timelineData]);
 
-  // Nilai kosong dikirim sebagai null dan disimpan sementara di draft.
+  // Nilai kosong dikirim sebagai null dan disimpan di draft.
   const handleChange = (tahapanId, field, value) => {
     const numericValue =
-      value === "" || value === null ? null : Math.max(0, Number(value) || 0);
+      value === "" || value === null
+        ? null
+        : Math.max(0, Number(value) || 0);
 
     setDraftTahapan((prev) =>
       prev.map((item) =>
         item.id === tahapanId
           ? { ...item, [field]: numericValue }
-          : item,
-      ),
+          : item
+      )
     );
   };
 
   // Menerapkan seluruh perubahan draft ke data utama.
   const handleSimpan = () => {
     if (!adaPerubahan) return;
+
+    // Tanggal mulai wajib diisi.
+    if (!parseTanggal(draftTanggalMulai)) return;
 
     const fieldTimeline = [
       "durasiHari",
@@ -232,7 +259,9 @@ export default function Timeline({
     ];
 
     draftTahapan.forEach((draft) => {
-      const dataAwal = tahapan.find((item) => item.id === draft.id);
+      const dataAwal = tahapan.find(
+        (item) => item.id === draft.id
+      );
 
       if (!dataAwal) return;
 
@@ -250,7 +279,7 @@ export default function Timeline({
     });
 
     if (draftTanggalMulai !== (tanggalMulai || "")) {
-      onChangeTanggalMulai?.(draftTanggalMulai || null);
+      onChangeTanggalMulai?.(draftTanggalMulai);
     }
 
     tampilkanNotifikasi("simpan");
@@ -274,19 +303,16 @@ export default function Timeline({
 
   return (
     <div className="space-y-3">
-      {/* =====================================
-          RINGKASAN SINGKAT
-      ====================================== */}
-
+      {/* RINGKASAN SINGKAT */}
       <section className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        {/* Tanggal Mulai */}
         <div className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2">
           <div className="mb-1.5 flex items-center gap-2">
             <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-sky-50 text-sky-700">
               <CalendarDays size={15} />
             </div>
+
             <label
-              htmlFor="timeline-tanggal-mulai"
+              htmlFor="timeline-row-tanggal-mulai"
               className="text-[9px] text-slate-400"
             >
               Tanggal Mulai
@@ -294,19 +320,20 @@ export default function Timeline({
           </div>
 
           <input
-            id="timeline-tanggal-mulai"
+            id="timeline-row-tanggal-mulai"
             type="date"
             value={draftTanggalMulai}
             onChange={(event) =>
               setDraftTanggalMulai(event.target.value)
             }
+            required
             className="w-full min-w-0 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-700 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
           />
 
           <p className="mt-1 text-[10px] font-medium text-slate-500">
             {draftTanggalMulai
               ? formatTanggal(parseTanggal(draftTanggalMulai))
-              : "Belum ditentukan PIC"}
+              : "Wajib ditentukan PIC"}
           </p>
         </div>
 
@@ -327,10 +354,7 @@ export default function Timeline({
         />
       </section>
 
-      {/* =====================================
-          RINGKASAN ANGGARAN
-      ====================================== */}
-
+      {/* RINGKASAN ANGGARAN */}
       <section className="grid grid-cols-3 gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5">
         <BudgetItem
           label="Anggaran Rencana"
@@ -357,10 +381,7 @@ export default function Timeline({
         />
       </section>
 
-      {/* =====================================
-          PANEL TIMELINE
-      ====================================== */}
-
+      {/* PANEL TIMELINE */}
       <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
         {/* Header */}
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2.5">
@@ -380,24 +401,27 @@ export default function Timeline({
         {/* Peringatan tanggal mulai */}
         {!parseTanggal(draftTanggalMulai) && (
           <div className="mx-3 mt-2 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2">
-            <AlertCircle size={14} className="mt-0.5 shrink-0 text-amber-600" />
+            <AlertCircle
+              size={14}
+              className="mt-0.5 shrink-0 text-amber-600"
+            />
 
             <p className="text-[11px] leading-relaxed text-amber-800">
-              Tanggal mulai belum diisi. PIC perlu menentukan tanggal mulai di
-              atas agar tanggal setiap tahapan dapat dihitung.
+              Tanggal mulai wajib diisi. PIC perlu menentukan
+              tanggal mulai agar tanggal setiap tahapan dan
+              estimasi selesai dapat dihitung.
             </p>
           </div>
         )}
 
-        {/* =====================================
-            TABEL DESKTOP
-        ====================================== */}
-
+        {/* TABEL DESKTOP */}
         <div className="hidden xl:block">
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50">
-                <TableHead className="w-10 text-center">No</TableHead>
+                <TableHead className="w-10 text-center">
+                  No
+                </TableHead>
                 <TableHead>Tahapan</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Tanggal Mulai</TableHead>
@@ -405,13 +429,14 @@ export default function Timeline({
                 <TableHead>Durasi</TableHead>
                 <TableHead>Anggaran Rencana</TableHead>
                 <TableHead>Anggaran Realisasi</TableHead>
-                <TableHead className="text-right">Selisih</TableHead>
+                <TableHead className="text-right">
+                  Selisih
+                </TableHead>
               </tr>
             </thead>
 
             {groupedStages.map((fase) => (
               <tbody key={fase.id}>
-                {/* Pemisah fase */}
                 <tr className="border-b border-slate-100 bg-slate-50/80">
                   <td colSpan={9} className="px-3 py-2">
                     <div className="flex items-center justify-between gap-2">
@@ -422,7 +447,8 @@ export default function Timeline({
                       <span className="text-[10px] font-medium text-slate-400">
                         {
                           fase.tahapan.filter(
-                            (item) => item.status === "completed",
+                            (item) =>
+                              item.status === "completed"
                           ).length
                         }
                         /{fase.jumlahTahapan} selesai
@@ -433,7 +459,7 @@ export default function Timeline({
 
                 {fase.tahapan.map((item) => {
                   const index = timelineData.findIndex(
-                    (data) => data.id === item.id,
+                    (data) => data.id === item.id
                   );
 
                   const status = getStatusTahapan(item.status);
@@ -470,7 +496,11 @@ export default function Timeline({
                           value={item.durasiHari}
                           suffix="Hari"
                           onChange={(value) =>
-                            handleChange(item.id, "durasiHari", value)
+                            handleChange(
+                              item.id,
+                              "durasiHari",
+                              value
+                            )
                           }
                         />
                       </td>
@@ -481,7 +511,11 @@ export default function Timeline({
                           prefix="Rp"
                           currency
                           onChange={(value) =>
-                            handleChange(item.id, "anggaranRencana", value)
+                            handleChange(
+                              item.id,
+                              "anggaranRencana",
+                              value
+                            )
                           }
                         />
                       </td>
@@ -492,7 +526,11 @@ export default function Timeline({
                           prefix="Rp"
                           currency
                           onChange={(value) =>
-                            handleChange(item.id, "anggaranRealisasi", value)
+                            handleChange(
+                              item.id,
+                              "anggaranRealisasi",
+                              value
+                            )
                           }
                         />
                       </td>
@@ -518,14 +556,10 @@ export default function Timeline({
           </table>
         </div>
 
-        {/* =====================================
-            TAMPILAN TABLET DAN MOBILE
-        ====================================== */}
-
+        {/* TAMPILAN TABLET DAN MOBILE */}
         <div className="divide-y divide-slate-100 xl:hidden">
           {groupedStages.map((fase) => (
             <div key={fase.id}>
-              {/* Header fase */}
               <div className="flex items-center justify-between gap-2 bg-slate-50 px-3 py-2">
                 <span className="text-[10px] font-bold uppercase tracking-wide text-slate-600">
                   {fase.label}
@@ -533,8 +567,9 @@ export default function Timeline({
 
                 <span className="text-[10px] font-medium text-slate-400">
                   {
-                    fase.tahapan.filter((item) => item.status === "completed")
-                      .length
+                    fase.tahapan.filter(
+                      (item) => item.status === "completed"
+                    ).length
                   }
                   /{fase.jumlahTahapan} selesai
                 </span>
@@ -542,7 +577,7 @@ export default function Timeline({
 
               {fase.tahapan.map((item) => {
                 const index = timelineData.findIndex(
-                  (data) => data.id === item.id,
+                  (data) => data.id === item.id
                 );
 
                 const status = getStatusTahapan(item.status);
@@ -552,7 +587,6 @@ export default function Timeline({
                     key={item.id ?? index}
                     className="space-y-2.5 px-3 py-3"
                   >
-                    {/* Nama tahapan dan status */}
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex min-w-0 items-start gap-2">
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-slate-100 text-[10px] font-semibold text-slate-500">
@@ -567,9 +601,6 @@ export default function Timeline({
                       <StatusBadge status={status} />
                     </div>
 
-                    
-
-                    {/* Input */}
                     <div className="grid grid-cols-3 gap-2">
                       <div className="min-w-0">
                         <InputLabel>Durasi</InputLabel>
@@ -578,7 +609,11 @@ export default function Timeline({
                           value={item.durasiHari}
                           suffix="Hari"
                           onChange={(value) =>
-                            handleChange(item.id, "durasiHari", value)
+                            handleChange(
+                              item.id,
+                              "durasiHari",
+                              value
+                            )
                           }
                         />
                       </div>
@@ -591,7 +626,11 @@ export default function Timeline({
                           prefix="Rp"
                           currency
                           onChange={(value) =>
-                            handleChange(item.id, "anggaranRencana", value)
+                            handleChange(
+                              item.id,
+                              "anggaranRencana",
+                              value
+                            )
                           }
                         />
                       </div>
@@ -604,13 +643,16 @@ export default function Timeline({
                           prefix="Rp"
                           currency
                           onChange={(value) =>
-                            handleChange(item.id, "anggaranRealisasi", value)
+                            handleChange(
+                              item.id,
+                              "anggaranRealisasi",
+                              value
+                            )
                           }
                         />
                       </div>
                     </div>
 
-                    {/* Selisih */}
                     <div className="flex items-center justify-between border-t border-dashed border-slate-100 pt-2">
                       <span className="text-[10px] text-slate-400">
                         Selisih Anggaran
@@ -635,10 +677,7 @@ export default function Timeline({
           ))}
         </div>
 
-        {/* =====================================
-            FOOTER
-        ====================================== */}
-
+        {/* FOOTER */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50 px-3 py-2">
           <p className="text-[10px] text-slate-400">
             Tanggal dihitung otomatis berdasarkan durasi.
@@ -655,7 +694,7 @@ export default function Timeline({
         <button
           type="button"
           onClick={handleSimpan}
-          disabled={!adaPerubahan}
+          disabled={!adaPerubahan || !parseTanggal(draftTanggalMulai)}
           className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0875D1] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
         >
           <Save size={14} />
@@ -678,7 +717,9 @@ function SummaryItem({ icon, label, value }) {
       </div>
 
       <div className="min-w-0">
-        <p className="truncate text-[9px] text-slate-400">{label}</p>
+        <p className="truncate text-[9px] text-slate-400">
+          {label}
+        </p>
 
         <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-700">
           {value}
@@ -695,7 +736,9 @@ function SummaryItem({ icon, label, value }) {
 function BudgetItem({ label, value, color }) {
   return (
     <div className="min-w-0">
-      <p className="truncate text-[10px] text-slate-400">{label}</p>
+      <p className="truncate text-[10px] text-slate-400">
+        {label}
+      </p>
 
       <p className={`mt-1 truncate text-xs font-semibold ${color}`}>
         {formatRupiah(value)}
@@ -727,7 +770,9 @@ function StatusBadge({ status }) {
     <span
       className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[9px] font-medium ${status.className}`}
     >
-      <span className={`h-1.5 w-1.5 rounded-full ${status.dotClass}`} />
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${status.dotClass}`}
+      />
       {status.label}
     </span>
   );
@@ -749,26 +794,40 @@ function InputLabel({ children }) {
 // KOMPONEN INPUT ANGKA
 // =====================================
 
-function CompactInput({ value, prefix, suffix, currency = false, onChange }) {
+function CompactInput({
+  value,
+  prefix,
+  suffix,
+  currency = false,
+  onChange,
+}) {
   const [displayValue, setDisplayValue] = useState(() =>
-    currency ? formatInputRupiah(value) : formatInputAngka(value),
+    currency
+      ? formatInputRupiah(value)
+      : formatInputAngka(value)
   );
 
   // Sinkronisasi jika nilai berubah dari luar komponen.
   useEffect(() => {
     setDisplayValue(
-      currency ? formatInputRupiah(value) : formatInputAngka(value),
+      currency
+        ? formatInputRupiah(value)
+        : formatInputAngka(value)
     );
   }, [value, currency]);
 
   const handleInputChange = (event) => {
     const rawValue = event.target.value.replace(/\D/g, "");
 
-    const formattedValue = currency ? formatInputRupiah(rawValue) : rawValue;
+    const formattedValue = currency
+      ? formatInputRupiah(rawValue)
+      : rawValue;
 
     setDisplayValue(formattedValue);
 
-    onChange?.(rawValue === "" ? "" : Number(rawValue));
+    onChange?.(
+      rawValue === "" ? "" : Number(rawValue)
+    );
   };
 
   return (

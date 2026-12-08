@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import ProjectSelector from "../components/pengadaan-tanah/navigasi/ProjectSelector";
@@ -16,6 +16,15 @@ import UpdateMingguan from "../components/pengadaan-tanah/UpdateMingguan";
 import EditPengadaanTanah from "../components/pengadaan-tanah/EditPengadaanTanah";
 
 import { useProjectData } from "../context/ProjectDataContext";
+
+import {
+  angkaAman,
+  buatKeyTimeline,
+  ambilBaselineTimeline,
+  ambilPersekotTahapan,
+  hitungAnggaranTahapan,
+  inisialisasiBaselineTimeline,
+} from "../utils/timelinePersekotAdapter";
 
 const TAB_INFORMATION = {
   bidang: {
@@ -60,30 +69,135 @@ export default function PengadaanTanah() {
     projects,
     pengadaanByProject,
     updatePengadaanProject,
+    anggaranOperasional,
+    updateAnggaranOperasional,
     getStatusArsipProject,
     getStatusArsipBidang,
   } = useProjectData();
 
+  const projectId = selectedProject?.ProyekId;
+
+  const pengadaanData = projectId
+    ? pengadaanByProject[projectId]
+    : null;
+
+  const baselineByKey = Array.isArray(
+    anggaranOperasional?.timelineBudgetBase
+  )
+    ? anggaranOperasional.timelineBudgetBase
+    : [];
+
+  const persekotEntries = Array.isArray(
+    anggaranOperasional?.persekotEntries
+  )
+    ? anggaranOperasional.persekotEntries
+    : [];
+
+  // ====================================================
   // FILTER PROYEK AKTIF PENGADAAN TANAH
+  // ====================================================
+
   const activeProjects = projects.filter((project) => {
-    const projectId = project.ProyekId;
+    const id = project.ProyekId;
 
     return (
-      getStatusArsipProject(projectId) !== "arsip" &&
-      getStatusArsipBidang(projectId, "pengadaan") !== "arsip"
+      getStatusArsipProject(id) !== "arsip" &&
+      getStatusArsipBidang(id, "pengadaan") !== "arsip"
     );
   });
 
-  const pengadaanData = selectedProject
-    ? pengadaanByProject[selectedProject.ProyekId]
-    : null;
+  // ====================================================
+  // INISIALISASI BASELINE TIMELINE
+  // ====================================================
+
+  useEffect(() => {
+    if (!projectId || !pengadaanData?.tahapan?.length) {
+      return;
+    }
+
+    const baselineSaatIni = Array.isArray(
+      anggaranOperasional?.timelineBudgetBase
+    )
+      ? anggaranOperasional.timelineBudgetBase
+      : [];
+
+    const baselineBaru = inisialisasiBaselineTimeline({
+      projectId,
+      bidangKey: "pengadaan",
+      tahapan: pengadaanData.tahapan,
+      baselineByKey: baselineSaatIni,
+    });
+
+    if (baselineBaru === baselineSaatIni) {
+      return;
+    }
+
+    updateAnggaranOperasional((prev) => {
+      const baselineTerbaru = Array.isArray(
+        prev.timelineBudgetBase
+      )
+        ? prev.timelineBudgetBase
+        : [];
+
+      const hasil = inisialisasiBaselineTimeline({
+        projectId,
+        bidangKey: "pengadaan",
+        tahapan: pengadaanData.tahapan,
+        baselineByKey: baselineTerbaru,
+      });
+
+      if (hasil === baselineTerbaru) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        timelineBudgetBase: hasil,
+      };
+    });
+  }, [
+    projectId,
+    pengadaanData?.tahapan,
+    anggaranOperasional?.timelineBudgetBase,
+    updateAnggaranOperasional,
+  ]);
+
+  // ====================================================
+  // DATA TIMELINE HASIL PENGGABUNGAN PERSEKOT
+  // ====================================================
+
+  const timelineTahapan = useMemo(() => {
+    if (!projectId || !pengadaanData?.tahapan) {
+      return [];
+    }
+
+    return hitungAnggaranTahapan({
+      projectId,
+      bidangKey: "pengadaan",
+      tahapan: pengadaanData.tahapan,
+      baselineByKey,
+      persekotEntries,
+    });
+  }, [
+    projectId,
+    pengadaanData?.tahapan,
+    baselineByKey,
+    persekotEntries,
+  ]);
+
+  // ====================================================
+  // HELPER UPDATE DATA PROYEK
+  // ====================================================
 
   const updateSelectedProjectData = (updater) => {
-    const projectId = selectedProject?.ProyekId;
     if (!projectId) return;
 
     updatePengadaanProject(projectId, updater);
   };
+
+  // ====================================================
+  // PILIH PROYEK
+  // ====================================================
 
   const handleSelectProject = (project) => {
     if (!pengadaanByProject[project.ProyekId]) {
@@ -101,6 +215,7 @@ export default function PengadaanTanah() {
   // ====================================================
   // NAVIGASI DARI HALAMAN ARSIP
   // ====================================================
+
   useEffect(() => {
     const navigation = location.state;
 
@@ -127,7 +242,6 @@ export default function PengadaanTanah() {
 
     const projectData = pengadaanByProject[project.ProyekId];
 
-    // Pastikan data proyek tersedia sebelum membuka workspace.
     if (!projectData) {
       console.error(
         `Data Pengadaan Tanah untuk proyek ${project.ProyekId} belum tersedia.`
@@ -140,15 +254,12 @@ export default function PengadaanTanah() {
       return;
     }
 
-    // Proyek dari Arsip tetap dapat dibuka walaupun
-    // tidak masuk ke daftar proyek aktif.
     setSelectedProject(project);
     setActiveTab("bidang");
     setTimelineDirty(false);
     setPendingNavigation(null);
     setShowConfirm(false);
 
-    // Hapus state navigasi agar tidak diproses berulang.
     navigate(location.pathname, {
       replace: true,
       state: null,
@@ -161,9 +272,17 @@ export default function PengadaanTanah() {
     pengadaanByProject,
   ]);
 
+  // ====================================================
+  // NAVIGASI TAB DAN PROYEK
+  // ====================================================
+
   const handleChangeTab = (nextTab) => {
     if (activeTab === "timeline" && timelineDirty) {
-      setPendingNavigation({ type: "tab", tab: nextTab });
+      setPendingNavigation({
+        type: "tab",
+        tab: nextTab,
+      });
+
       setShowConfirm(true);
       return;
     }
@@ -173,7 +292,10 @@ export default function PengadaanTanah() {
 
   const handleChangeProject = () => {
     if (timelineDirty) {
-      setPendingNavigation({ type: "project" });
+      setPendingNavigation({
+        type: "project",
+      });
+
       setShowConfirm(true);
       return;
     }
@@ -205,6 +327,10 @@ export default function PengadaanTanah() {
     setPendingNavigation(null);
   };
 
+  // ====================================================
+  // DATA BIDANG
+  // ====================================================
+
   const handleChangeBidang = (nextBidang) => {
     updateSelectedProjectData((prev) => ({
       ...prev,
@@ -212,14 +338,24 @@ export default function PengadaanTanah() {
     }));
   };
 
+  // ====================================================
+  // EVIDEN
+  // ====================================================
+
   const handleChangeEviden = (tahapanId, nextEviden) => {
     updateSelectedProjectData((prev) => ({
       ...prev,
       tahapan: prev.tahapan.map((item) =>
-        item.id === tahapanId ? { ...item, eviden: nextEviden } : item
+        item.id === tahapanId
+          ? { ...item, eviden: nextEviden }
+          : item
       ),
     }));
   };
+
+  // ====================================================
+  // TANGGAL MULAI TIMELINE
+  // ====================================================
 
   const handleChangeTanggalMulai = (tanggalMulai) => {
     updateSelectedProjectData((prev) => ({
@@ -231,14 +367,151 @@ export default function PengadaanTanah() {
     }));
   };
 
+  // ====================================================
+  // PERUBAHAN TIMELINE DAN BASELINE PERSEKOT
+  // ====================================================
+
   const handleChangeTimeline = (tahapanId, perubahan) => {
+    if (!projectId || !pengadaanData) return;
+
+    const tahapAsli = pengadaanData.tahapan.find(
+      (item) => item.id === tahapanId
+    );
+
+    if (!tahapAsli) return;
+
+    const key = buatKeyTimeline({
+      projectId,
+      bidangKey: "pengadaan",
+      stageId: tahapanId,
+    });
+
+    const baselineSaatIni = ambilBaselineTimeline({
+      projectId,
+      bidangKey: "pengadaan",
+      stageId: tahapanId,
+      baselineByKey,
+      tahap: tahapAsli,
+    });
+
+    const transaksiTahapan = ambilPersekotTahapan({
+      persekotEntries,
+      projectId,
+      bidangKey: "pengadaan",
+      stageId: tahapanId,
+    });
+
+    const kontribusiRencana = transaksiTahapan.reduce(
+      (total, entry) =>
+        total + angkaAman(entry.budgetAmount),
+      0
+    );
+
+    const kontribusiRealisasi = transaksiTahapan.reduce(
+      (total, entry) =>
+        total + angkaAman(entry.realizationAmount),
+      0
+    );
+
+    const adaPerubahanRencana = Object.prototype.hasOwnProperty.call(
+      perubahan,
+      "anggaranRencana"
+    );
+
+    const adaPerubahanRealisasi = Object.prototype.hasOwnProperty.call(
+      perubahan,
+      "anggaranRealisasi"
+    );
+
+    // Nilai yang diedit pengguna merupakan nilai tampilan total.
+    // Kontribusi Persekot dipisahkan agar baseline manual tetap independen.
+    const manualBudget = adaPerubahanRencana
+      ? Math.max(
+          0,
+          angkaAman(perubahan.anggaranRencana) - kontribusiRencana
+        )
+      : baselineSaatIni.manualBudget;
+
+    const manualRealization = adaPerubahanRealisasi
+      ? Math.max(
+          0,
+          angkaAman(perubahan.anggaranRealisasi) - kontribusiRealisasi
+        )
+      : baselineSaatIni.manualRealization;
+
+    // Durasi tetap disimpan pada data tahapan Pengadaan Tanah.
+    // Nilai anggaran mentah menyimpan baseline manual, bukan total PD.
     updateSelectedProjectData((prev) => ({
       ...prev,
-      tahapan: prev.tahapan.map((item) =>
-        item.id === tahapanId ? { ...item, ...perubahan } : item
-      ),
+      tahapan: prev.tahapan.map((item) => {
+        if (item.id !== tahapanId) return item;
+
+        return {
+          ...item,
+          ...(Object.prototype.hasOwnProperty.call(
+            perubahan,
+            "durasiHari"
+          )
+            ? { durasiHari: perubahan.durasiHari }
+            : {}),
+          ...(adaPerubahanRencana
+            ? { anggaranRencana: manualBudget }
+            : {}),
+          ...(adaPerubahanRealisasi
+            ? { anggaranRealisasi: manualRealization }
+            : {}),
+        };
+      }),
     }));
+
+    // Simpan baseline manual ke penyimpanan Anggaran Operasional.
+    if (adaPerubahanRencana || adaPerubahanRealisasi) {
+      updateAnggaranOperasional((prev) => {
+        const daftarBaseline = Array.isArray(
+          prev.timelineBudgetBase
+        )
+          ? [...prev.timelineBudgetBase]
+          : [];
+
+        const index = daftarBaseline.findIndex(
+          (item) => item?.key === key
+        );
+
+        const baselineLama =
+          index >= 0 ? daftarBaseline[index] : null;
+
+        const baselineBaru = {
+          ...(baselineLama || {}),
+          key,
+          projectId: String(projectId),
+          bidangKey: "pengadaan",
+          permitId: null,
+          stageId: tahapanId,
+          manualBudget,
+          manualRealization,
+          createdAt:
+            baselineLama?.createdAt ||
+            new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+
+        if (index >= 0) {
+          daftarBaseline[index] = baselineBaru;
+        } else {
+          daftarBaseline.push(baselineBaru);
+        }
+
+        return {
+          ...prev,
+          timelineBudgetBase: daftarBaseline,
+        };
+      });
+    }
   };
+
+  // ====================================================
+  // UPDATE MINGGUAN
+  // ====================================================
 
   const handleChangeRiwayat = (nextRiwayat, tahapId) => {
     updateSelectedProjectData((prev) => ({
@@ -250,17 +523,30 @@ export default function PengadaanTanah() {
         const tahapAktif = Number(tahapId);
 
         if (nomorTahap < tahapAktif) {
-          return { ...item, status: "completed" };
+          return {
+            ...item,
+            status: "completed",
+          };
         }
 
         if (nomorTahap === tahapAktif) {
-          return { ...item, status: "in-progress" };
+          return {
+            ...item,
+            status: "in-progress",
+          };
         }
 
-        return { ...item, status: "pending" };
+        return {
+          ...item,
+          status: "pending",
+        };
       }),
     }));
   };
+
+  // ====================================================
+  // PENGATURAN PENGADAAN TANAH
+  // ====================================================
 
   const handleChangePengaturan = (nextPengaturan) => {
     updateSelectedProjectData((prev) => ({
@@ -302,7 +588,8 @@ export default function PengadaanTanah() {
               counts={{
                 bidang: pengadaanData.bidang.length,
                 eviden: pengadaanData.tahapan.reduce(
-                  (total, tahap) => total + tahap.eviden.length,
+                  (total, tahap) =>
+                    total + tahap.eviden.length,
                   0
                 ),
               }}
@@ -335,8 +622,10 @@ export default function PengadaanTanah() {
 
               {activeTab === "timeline" && (
                 <Timeline
-                  tahapan={pengadaanData.tahapan}
-                  tanggalMulai={pengadaanData.pengaturan.tanggalMulai}
+                  tahapan={timelineTahapan}
+                  tanggalMulai={
+                    pengadaanData.pengaturan?.tanggalMulai || null
+                  }
                   onChange={handleChangeTimeline}
                   onChangeTanggalMulai={handleChangeTanggalMulai}
                   onDirtyChange={setTimelineDirty}
