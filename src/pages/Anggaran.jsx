@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Wallet,
   CalendarRange,
@@ -8,7 +8,13 @@ import {
   Clock3,
   Banknote,
 } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  useMotionValue,
+  useTransform,
+} from "framer-motion";
 
 import { useProjectData } from "../context/ProjectDataContext";
 import AnggaranOperasionalTabs from "../components/anggaran/persekot-dinas/AnggaranOperasionalTabs";
@@ -23,6 +29,9 @@ const numberFormatter = new Intl.NumberFormat("id-ID");
 
 const formatRupiah = (value) =>
   currencyFormatter.format(Number(value) || 0);
+
+const formatJumlah = (value) =>
+  Math.round(value).toLocaleString("id-ID");
 
 const formatBulan = (month, year) => {
   if (!month || !year) return "—";
@@ -60,9 +69,31 @@ const contentTransition = {
   ease: "easeInOut",
 };
 
+// Animasi angka mengikuti ProgressOverview Pengadaan Tanah.
+function AnimatedNumber({ value, formatter, delay = 0 }) {
+  const count = useMotionValue(0);
+
+  const displayedValue = useTransform(count, (latest) =>
+    formatter(latest)
+  );
+
+  useEffect(() => {
+    const controls = animate(count, Number(value) || 0, {
+      duration: 0.75,
+      delay,
+      ease: "easeOut",
+    });
+
+    return () => controls.stop();
+  }, [count, value, delay]);
+
+  return <motion.span>{displayedValue}</motion.span>;
+}
+
 function SummaryCard({
   title,
-  value,
+  numericValue,
+  formatter = formatJumlah,
   description,
   icon: Icon,
   color = "blue",
@@ -97,7 +128,11 @@ function SummaryCard({
           </p>
 
           <p className="mt-2 truncate text-xl font-bold tracking-tight text-slate-800 dark:text-slate-100">
-            {value}
+            <AnimatedNumber
+              value={numericValue}
+              formatter={formatter}
+              delay={index * 0.07}
+            />
           </p>
 
           <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
@@ -250,7 +285,7 @@ function PersekotOverview({ entries }) {
       <SummaryGrid>
         <SummaryCard
           title="Total Persekot Aktif"
-          value={numberFormatter.format(activeEntries.length)}
+          numericValue={activeEntries.length}
           description="Transaksi PD aktif"
           icon={Wallet}
           color="blue"
@@ -259,7 +294,7 @@ function PersekotOverview({ entries }) {
 
         <SummaryCard
           title="Menunggu Persetujuan"
-          value={numberFormatter.format(waitingEntries.length)}
+          numericValue={waitingEntries.length}
           description="Menunggu pemeriksaan Admin"
           icon={Clock3}
           color="orange"
@@ -268,7 +303,7 @@ function PersekotOverview({ entries }) {
 
         <SummaryCard
           title="Telah Disetujui"
-          value={numberFormatter.format(approvedEntries.length)}
+          numericValue={approvedEntries.length}
           description="Transaksi disetujui Admin"
           icon={CircleCheck}
           color="green"
@@ -277,7 +312,8 @@ function PersekotOverview({ entries }) {
 
         <SummaryCard
           title="Total Anggaran PD"
-          value={formatRupiah(totalBudget)}
+          numericValue={totalBudget}
+          formatter={formatRupiah}
           description={`Realisasi ${formatRupiah(totalRealization)}`}
           icon={Banknote}
           color="violet"
@@ -420,7 +456,7 @@ function RencanaAnggaranOverview({ plans, items }) {
       <SummaryGrid>
         <SummaryCard
           title="Total Rencana Anggaran"
-          value={numberFormatter.format(plans.length)}
+          numericValue={plans.length}
           description="Rencana bulanan tercatat"
           icon={CalendarRange}
           color="blue"
@@ -429,7 +465,7 @@ function RencanaAnggaranOverview({ plans, items }) {
 
         <SummaryCard
           title="Rencana Dikonfirmasi"
-          value={numberFormatter.format(confirmedPlans.length)}
+          numericValue={confirmedPlans.length}
           description="Telah dikonfirmasi"
           icon={CircleCheck}
           color="green"
@@ -438,7 +474,7 @@ function RencanaAnggaranOverview({ plans, items }) {
 
         <SummaryCard
           title="Total Aktivitas"
-          value={numberFormatter.format(items.length)}
+          numericValue={items.length}
           description="Aktivitas dari seluruh rencana"
           icon={ClipboardList}
           color="orange"
@@ -447,9 +483,10 @@ function RencanaAnggaranOverview({ plans, items }) {
 
         <SummaryCard
           title="Estimasi Rencana Terbaru"
-          value={formatRupiah(
+          numericValue={
             latestPlan?.totalEstimatedBudget ?? totalEstimasi
-          )}
+          }
+          formatter={formatRupiah}
           description={
             latestPlan
               ? formatBulan(latestPlan.month, latestPlan.year)
