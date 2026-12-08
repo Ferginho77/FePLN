@@ -17,6 +17,14 @@ import {
   buatTahapanIzin,
   izinSudahSelesai,
 } from "../data-dumy/datadumyperizinan";
+import {
+  MONTHLY_BUDGET_PLANS,
+  MONTHLY_BUDGET_ITEMS,
+  PERSEKOT_ENTRIES,
+  TIMELINE_BUDGET_BASE,
+  PERSEKOT_APPROVAL_HISTORY,
+  PERSEKOT_AUDIT_LOGS,
+} from "../data-dumy/datadummyanggaranoperasional";
 
 const ProjectDataContext = createContext(null);
 
@@ -56,6 +64,43 @@ export const TAHAPAN_SERTIFIKASI = [
 ];
 
 const cloneData = (data) => JSON.parse(JSON.stringify(data));
+
+// Data awal Anggaran Operasional disimpan terpusat bersama data proyek.
+const buatDataAnggaranOperasionalAwal = () => ({
+  monthlyPlans: cloneData(MONTHLY_BUDGET_PLANS),
+  monthlyItems: cloneData(MONTHLY_BUDGET_ITEMS),
+  persekotEntries: cloneData(PERSEKOT_ENTRIES),
+  timelineBudgetBase: cloneData(TIMELINE_BUDGET_BASE),
+  approvalHistory: cloneData(PERSEKOT_APPROVAL_HISTORY),
+  auditLogs: cloneData(PERSEKOT_AUDIT_LOGS),
+});
+
+// Menjaga data Anggaran lama tetap terbaca jika properti belum tersedia.
+const normalisasiAnggaranOperasional = (dataTersimpan) => {
+  const dataAwal = buatDataAnggaranOperasionalAwal();
+  const sumber = dataTersimpan || {};
+
+  return {
+    monthlyPlans: Array.isArray(sumber.monthlyPlans)
+      ? sumber.monthlyPlans
+      : dataAwal.monthlyPlans,
+    monthlyItems: Array.isArray(sumber.monthlyItems)
+      ? sumber.monthlyItems
+      : dataAwal.monthlyItems,
+    persekotEntries: Array.isArray(sumber.persekotEntries)
+      ? sumber.persekotEntries
+      : dataAwal.persekotEntries,
+    timelineBudgetBase: Array.isArray(sumber.timelineBudgetBase)
+      ? sumber.timelineBudgetBase
+      : dataAwal.timelineBudgetBase,
+    approvalHistory: Array.isArray(sumber.approvalHistory)
+      ? sumber.approvalHistory
+      : dataAwal.approvalHistory,
+    auditLogs: Array.isArray(sumber.auditLogs)
+      ? sumber.auditLogs
+      : dataAwal.auditLogs,
+  };
+};
 
 const normalisasiStatusSertifikasi = (status) => {
   if (status === "Selesai" || status === "selesai") return "Selesai";
@@ -336,6 +381,7 @@ const buatDataAwal = () => {
     rowByProject: cloneData(dataDumyKompensasiROW),
     sertifikasiByProject: buatDataSertifikasiAwal(pengadaanByProject),
     perizinanByProject,
+    anggaranOperasional: buatDataAnggaranOperasionalAwal(),
     arsipByProject: {},
   };
 };
@@ -475,6 +521,10 @@ const bacaDataTersimpan = () => {
         parsedData.arsipByProject || {},
         deletedProjectIds
       ),
+
+      anggaranOperasional: normalisasiAnggaranOperasional(
+        parsedData.anggaranOperasional
+      ),
     };
   } catch (error) {
     console.error("Gagal membaca LocalStorage GARIS:", error);
@@ -491,6 +541,7 @@ export function ProjectDataProvider({ children }) {
     rowByProject,
     sertifikasiByProject,
     perizinanByProject,
+    anggaranOperasional,
     arsipByProject,
   } = data;
 
@@ -714,6 +765,24 @@ export function ProjectDataProvider({ children }) {
       updateProjectData("perizinanByProject", projectId, updater),
     [updateProjectData]
   );
+
+  // Memperbarui seluruh data Anggaran Operasional secara terpusat.
+  const updateAnggaranOperasional = useCallback((updater) => {
+    setData((prev) => {
+      const current =
+        prev.anggaranOperasional || buatDataAnggaranOperasionalAwal();
+
+      const nextData =
+        typeof updater === "function" ? updater(current) : updater;
+
+      if (!nextData || nextData === current) return prev;
+
+      return {
+        ...prev,
+        anggaranOperasional: nextData,
+      };
+    });
+  }, []);
 
   // Mengambil persil yang sudah bebas dari Pengadaan Tanah.
   const getPersilProject = useCallback(
@@ -1026,9 +1095,11 @@ export function ProjectDataProvider({ children }) {
       rowByProject,
       sertifikasiByProject,
       perizinanByProject,
+      anggaranOperasional,
       arsipByProject,
 
       updatePengadaanProject,
+      updateAnggaranOperasional,
       updateRowProject,
       updateSertifikasiProject,
       updatePerizinanProject,
@@ -1054,9 +1125,11 @@ export function ProjectDataProvider({ children }) {
       rowByProject,
       sertifikasiByProject,
       perizinanByProject,
+      anggaranOperasional,
       arsipByProject,
 
       updatePengadaanProject,
+      updateAnggaranOperasional,
       updateRowProject,
       updateSertifikasiProject,
       updatePerizinanProject,
