@@ -1,13 +1,7 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import {
-  FileCheck2,
-  CheckCircle2,
-  FolderOpen,
-  CircleDot,
-} from "lucide-react";
+import { FileCheck2, CheckCircle2, FolderOpen, CircleDot } from "lucide-react";
 
 import ProjectSelector from "../components/perizinan/navigasi/ProjectSelector";
 import PerizinanTabs from "../components/perizinan/navigasi/PerizinanTabs";
@@ -142,11 +136,9 @@ export default function Perizinan() {
   // DATA ANGGARAN OPERASIONAL
   // ====================================================
 
-  const timelineBudgetBase =
-    anggaranOperasional?.timelineBudgetBase || [];
+  const timelineBudgetBase = anggaranOperasional?.timelineBudgetBase || [];
 
-  const persekotEntries =
-    anggaranOperasional?.persekotEntries || [];
+  const persekotEntries = anggaranOperasional?.persekotEntries || [];
 
   // ====================================================
   // INISIALISASI BASELINE TIMELINE PERIZINAN
@@ -159,8 +151,7 @@ export default function Perizinan() {
     if (!projectId || !daftarIzin.length) return;
 
     updateAnggaranOperasional((current) => {
-      let baselineBerikutnya =
-        current.timelineBudgetBase || [];
+      let baselineBerikutnya = current.timelineBudgetBase || [];
 
       let adaPerubahan = false;
 
@@ -188,11 +179,7 @@ export default function Perizinan() {
         timelineBudgetBase: baselineBerikutnya,
       };
     });
-  }, [
-    projectId,
-    daftarIzin,
-    updateAnggaranOperasional,
-  ]);
+  }, [projectId, daftarIzin, updateAnggaranOperasional]);
 
   // ====================================================
   // DATA TIMELINE YANG SUDAH DIGABUNG DENGAN PERSEKOT
@@ -220,12 +207,7 @@ export default function Perizinan() {
       digunakan: izinDigunakan,
       tahapan: tahapanDenganAnggaran,
     };
-  }, [
-    izinTerpilih,
-    projectId,
-    timelineBudgetBase,
-    persekotEntries,
-  ]);
+  }, [izinTerpilih, projectId, timelineBudgetBase, persekotEntries]);
 
   // ====================================================
   // HELPER UPDATE DATA PROYEK
@@ -311,8 +293,7 @@ export default function Perizinan() {
     }
 
     const project = projects.find(
-      (item) =>
-        String(item.ProyekId) === String(navigation.projectId),
+      (item) => String(item.ProyekId) === String(navigation.projectId),
     );
 
     if (!project) {
@@ -367,22 +348,15 @@ export default function Perizinan() {
 
     const izinDigunakan = nextIzin.digunakan !== false;
 
-    const tahapanTanpaMetadata = (nextIzin.tahapan || []).map(
-      (tahap) => {
-        const {
-          kontribusiPersekot,
-          ...tahapBersih
-        } = tahap;
+    const tahapanTanpaMetadata = (nextIzin.tahapan || []).map((tahap) => {
+      const { kontribusiPersekot, ...tahapBersih } = tahap;
 
-        return tahapBersih;
-      },
-    );
+      return tahapBersih;
+    });
 
     // Perbarui baseline manual untuk setiap tahapan.
     updateAnggaranOperasional((current) => {
-      let baselineBerikutnya = [
-        ...(current.timelineBudgetBase || []),
-      ];
+      let baselineBerikutnya = [...(current.timelineBudgetBase || [])];
 
       tahapanTanpaMetadata.forEach((tahap) => {
         const key = buatKeyTimeline({
@@ -404,25 +378,24 @@ export default function Perizinan() {
           : [];
 
         const totalKontribusiRencana = kontribusi.reduce(
-          (total, entry) =>
-            total + angkaAman(entry.budgetAmount),
+          (total, entry) => total + angkaAman(entry.budgetAmount),
           0,
         );
 
         const totalKontribusiRealisasi = kontribusi.reduce(
-          (total, entry) =>
-            total + angkaAman(entry.realizationAmount),
+          (total, entry) => total + angkaAman(entry.realizationAmount),
           0,
         );
 
-        const manualBudget =
-          angkaAman(tahap.anggaranRencana) -
-          totalKontribusiRencana;
+        const manualBudget = Math.max(
+          0,
+          angkaAman(tahap.anggaranRencana) - totalKontribusiRencana,
+        );
 
-        const manualRealization =
-          angkaAman(tahap.anggaranRealisasi) -
-          totalKontribusiRealisasi;
-
+        const manualRealization = Math.max(
+          0,
+          angkaAman(tahap.anggaranRealisasi) - totalKontribusiRealisasi,
+        );
         const indexBaseline = baselineBerikutnya.findIndex(
           (item) => item?.key === key,
         );
