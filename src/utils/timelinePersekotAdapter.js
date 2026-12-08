@@ -25,15 +25,12 @@ const normalisasiBidangKey = (bidangKey) => {
   const alias = {
     pengadaan: "pengadaan",
     pengadaanbyproject: "pengadaan",
-
     row: "row",
     kompensasi: "row",
     "kompensasi-row": "row",
     rowbyproject: "row",
-
     sertifikasi: "sertifikasi",
     sertifikasibyproject: "sertifikasi",
-
     perizinan: "perizinan",
     perizinanbyproject: "perizinan",
   };
@@ -49,14 +46,13 @@ export const buatKeyTimeline = ({
   bidangKey,
   permitId = null,
   stageId,
-}) => {
-  return JSON.stringify([
+}) =>
+  JSON.stringify([
     normalisasiId(projectId),
     normalisasiBidangKey(bidangKey),
     normalisasiId(permitId),
     normalisasiId(stageId),
   ]);
-};
 
 export const inisialisasiBaselineTimeline = ({
   projectId,
@@ -162,8 +158,9 @@ export const isPersekotAktif = (entry) => {
   ].includes(status);
 };
 
+// Data lama tanpa properti digunakan tetap dianggap digunakan.
 export const isIzinDigunakan = (izin) =>
-  izin?.digunakan === true;
+  izin?.digunakan !== false;
 
 export const ambilPersekotTahapan = ({
   persekotEntries = [],
@@ -177,7 +174,7 @@ export const ambilPersekotTahapan = ({
 
   if (
     bidangCanonical === "perizinan" &&
-    izinDigunakan !== true
+    izinDigunakan === false
   ) {
     return [];
   }
@@ -187,27 +184,15 @@ export const ambilPersekotTahapan = ({
   ).filter((entry) => {
     if (!isPersekotAktif(entry)) return false;
 
-    const projectSama =
-      normalisasiId(entry.projectId) ===
-      normalisasiId(projectId);
-
-    const bidangSama =
-      normalisasiBidangKey(entry.bidangKey) ===
-      bidangCanonical;
-
-    const tahapanSama =
-      normalisasiId(entry.stageId) ===
-      normalisasiId(stageId);
-
-    const izinSama =
-      normalisasiId(entry.permitId) ===
-      normalisasiId(permitId);
-
     return (
-      projectSama &&
-      bidangSama &&
-      tahapanSama &&
-      izinSama
+      normalisasiId(entry.projectId) ===
+        normalisasiId(projectId) &&
+      normalisasiBidangKey(entry.bidangKey) ===
+        bidangCanonical &&
+      normalisasiId(entry.stageId) ===
+        normalisasiId(stageId) &&
+      normalisasiId(entry.permitId) ===
+        normalisasiId(permitId)
     );
   });
 };
@@ -225,7 +210,7 @@ export const hitungAnggaranTahapan = ({
 
   const bolehHitungPersekot =
     bidangCanonical !== "perizinan" ||
-    izinDigunakan === true;
+    izinDigunakan !== false;
 
   return (Array.isArray(tahapan) ? tahapan : []).map(
     (tahap) => {
@@ -238,7 +223,7 @@ export const hitungAnggaranTahapan = ({
         tahap,
       });
 
-      const persekotTahapan = bolehHitungPersekot
+      const transaksi = bolehHitungPersekot
         ? ambilPersekotTahapan({
             persekotEntries,
             projectId,
@@ -249,18 +234,17 @@ export const hitungAnggaranTahapan = ({
           })
         : [];
 
-      const totalBudgetPersekot = persekotTahapan.reduce(
+      const totalBudgetPersekot = transaksi.reduce(
         (total, entry) =>
           total + angkaAman(entry.budgetAmount),
         0
       );
 
-      const totalRealisasiPersekot =
-        persekotTahapan.reduce(
-          (total, entry) =>
-            total + angkaAman(entry.realizationAmount),
-          0
-        );
+      const totalRealisasiPersekot = transaksi.reduce(
+        (total, entry) =>
+          total + angkaAman(entry.realizationAmount),
+        0
+      );
 
       const anggaranRencana =
         baseline.manualBudget + totalBudgetPersekot;
@@ -276,7 +260,7 @@ export const hitungAnggaranTahapan = ({
         kontribusiPersekot: {
           budgetAmount: totalBudgetPersekot,
           realizationAmount: totalRealisasiPersekot,
-          jumlahTransaksi: persekotTahapan.length,
+          jumlahTransaksi: transaksi.length,
         },
         selisih: anggaranRencana - anggaranRealisasi,
       };
@@ -284,25 +268,8 @@ export const hitungAnggaranTahapan = ({
   );
 };
 
-export const hitungAnggaranSeluruhTahapan = ({
-  projectId,
-  bidangKey,
-  permitId = null,
-  tahapan = [],
-  baselineByKey = [],
-  persekotEntries = [],
-  izinDigunakan = true,
-}) => {
-  return hitungAnggaranTahapan({
-    projectId,
-    bidangKey,
-    permitId,
-    tahapan,
-    baselineByKey,
-    persekotEntries,
-    izinDigunakan,
-  });
-};
+export const hitungAnggaranSeluruhTahapan = (args) =>
+  hitungAnggaranTahapan(args);
 
 export const hitungRingkasanAnggaranTimeline = ({
   tahapan = [],

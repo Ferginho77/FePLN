@@ -27,6 +27,15 @@ import {
 
 import { hitungProgresIzin } from "../data-dumy/datadumyperizinan";
 
+import {
+  TIMELINE_BIDANG_KEY,
+  buatKeyTimeline,
+  inisialisasiBaselineTimeline,
+  ambilPersekotTahapan,
+  hitungAnggaranTahapan,
+  angkaAman,
+} from "../utils/timelinePersekotAdapter";
+
 const TAB_INFORMATION = {
   eviden: {
     title: "Dokumen dan Eviden Perizinan",
@@ -74,6 +83,8 @@ export default function Perizinan() {
     projects,
     perizinanByProject,
     updatePerizinanProject,
+    anggaranOperasional,
+    updateAnggaranOperasional,
     getStatusArsipProject,
     getStatusArsipBidang,
   } = useProjectData();
@@ -127,6 +138,99 @@ export default function Perizinan() {
     0,
   );
 
+  // ====================================================
+  // DATA ANGGARAN OPERASIONAL
+  // ====================================================
+
+  const timelineBudgetBase =
+    anggaranOperasional?.timelineBudgetBase || [];
+
+  const persekotEntries =
+    anggaranOperasional?.persekotEntries || [];
+
+  // ====================================================
+  // INISIALISASI BASELINE TIMELINE PERIZINAN
+  // ====================================================
+  // Baseline hanya dibuat ketika key belum tersedia.
+  // Nilai awal diambil dari data Timeline asli sebelum
+  // ditambahkan kontribusi Persekot.
+
+  useEffect(() => {
+    if (!projectId || !daftarIzin.length) return;
+
+    updateAnggaranOperasional((current) => {
+      let baselineBerikutnya =
+        current.timelineBudgetBase || [];
+
+      let adaPerubahan = false;
+
+      daftarIzin.forEach((izin) => {
+        const baselineSebelum = baselineBerikutnya;
+
+        const baselineSesudah = inisialisasiBaselineTimeline({
+          projectId,
+          bidangKey: TIMELINE_BIDANG_KEY.PERIZINAN,
+          permitId: izin.id,
+          tahapan: izin.tahapan || [],
+          baselineByKey: baselineBerikutnya,
+        });
+
+        if (baselineSesudah !== baselineSebelum) {
+          baselineBerikutnya = baselineSesudah;
+          adaPerubahan = true;
+        }
+      });
+
+      if (!adaPerubahan) return current;
+
+      return {
+        ...current,
+        timelineBudgetBase: baselineBerikutnya,
+      };
+    });
+  }, [
+    projectId,
+    daftarIzin,
+    updateAnggaranOperasional,
+  ]);
+
+  // ====================================================
+  // DATA TIMELINE YANG SUDAH DIGABUNG DENGAN PERSEKOT
+  // ====================================================
+
+  const izinTerpilihTimeline = useMemo(() => {
+    if (!izinTerpilih || !projectId) return null;
+
+    // Data lama yang belum mempunyai properti digunakan
+    // tetap dianggap digunakan secara default.
+    const izinDigunakan = izinTerpilih.digunakan !== false;
+
+    const tahapanDenganAnggaran = hitungAnggaranTahapan({
+      projectId,
+      bidangKey: TIMELINE_BIDANG_KEY.PERIZINAN,
+      permitId: izinTerpilih.id,
+      tahapan: izinTerpilih.tahapan || [],
+      baselineByKey: timelineBudgetBase,
+      persekotEntries,
+      izinDigunakan,
+    });
+
+    return {
+      ...izinTerpilih,
+      digunakan: izinDigunakan,
+      tahapan: tahapanDenganAnggaran,
+    };
+  }, [
+    izinTerpilih,
+    projectId,
+    timelineBudgetBase,
+    persekotEntries,
+  ]);
+
+  // ====================================================
+  // HELPER UPDATE DATA PROYEK
+  // ====================================================
+
   const updateSelectedProjectData = (updater) => {
     if (!projectId) return;
 
@@ -134,6 +238,10 @@ export default function Perizinan() {
       return updater(currentData);
     });
   };
+
+  // ====================================================
+  // NAVIGASI
+  // ====================================================
 
   const jalankanNavigasi = (navigation) => {
     if (!navigation) return;
@@ -190,6 +298,7 @@ export default function Perizinan() {
   // ====================================================
   // NAVIGASI DARI HALAMAN ARSIP
   // ====================================================
+
   useEffect(() => {
     const navigation = location.state;
 
@@ -230,11 +339,133 @@ export default function Perizinan() {
     });
   }, [location.state, location.pathname, navigate, projects]);
 
+  // ====================================================
+  // UPDATE IZIN UMUM
+  // ====================================================
+
   const handleChangeIzin = (nextIzin) => {
     updateSelectedProjectData((prev) => ({
       ...prev,
       daftarIzin: prev.daftarIzin.map((izin) =>
         izin.id === nextIzin.id ? nextIzin : izin,
+      ),
+    }));
+  };
+
+  // ====================================================
+  // UPDATE TIMELINE DAN BASELINE ANGGARAN
+  // ====================================================
+  // Nilai yang diterima dari Timeline merupakan nilai
+  // total yang terlihat oleh PIC:
+  // baseline manual + kontribusi Persekot.
+  //
+  // Karena itu, sebelum disimpan sebagai baseline,
+  // kontribusi Persekot harus dikurangi terlebih dahulu.
+
+  const handleChangeTimelineIzin = (nextIzin) => {
+    if (!projectId || !nextIzin) return;
+
+    const izinDigunakan = nextIzin.digunakan !== false;
+
+    const tahapanTanpaMetadata = (nextIzin.tahapan || []).map(
+      (tahap) => {
+        const {
+          kontribusiPersekot,
+          ...tahapBersih
+        } = tahap;
+
+        return tahapBersih;
+      },
+    );
+
+    // Perbarui baseline manual untuk setiap tahapan.
+    updateAnggaranOperasional((current) => {
+      let baselineBerikutnya = [
+        ...(current.timelineBudgetBase || []),
+      ];
+
+      tahapanTanpaMetadata.forEach((tahap) => {
+        const key = buatKeyTimeline({
+          projectId,
+          bidangKey: TIMELINE_BIDANG_KEY.PERIZINAN,
+          permitId: nextIzin.id,
+          stageId: tahap.id,
+        });
+
+        const kontribusi = izinDigunakan
+          ? ambilPersekotTahapan({
+              persekotEntries: current.persekotEntries || [],
+              projectId,
+              bidangKey: TIMELINE_BIDANG_KEY.PERIZINAN,
+              permitId: nextIzin.id,
+              stageId: tahap.id,
+              izinDigunakan,
+            })
+          : [];
+
+        const totalKontribusiRencana = kontribusi.reduce(
+          (total, entry) =>
+            total + angkaAman(entry.budgetAmount),
+          0,
+        );
+
+        const totalKontribusiRealisasi = kontribusi.reduce(
+          (total, entry) =>
+            total + angkaAman(entry.realizationAmount),
+          0,
+        );
+
+        const manualBudget =
+          angkaAman(tahap.anggaranRencana) -
+          totalKontribusiRencana;
+
+        const manualRealization =
+          angkaAman(tahap.anggaranRealisasi) -
+          totalKontribusiRealisasi;
+
+        const indexBaseline = baselineBerikutnya.findIndex(
+          (item) => item?.key === key,
+        );
+
+        const baselineBaru = {
+          key,
+          projectId: String(projectId),
+          bidangKey: "perizinan",
+          permitId: String(nextIzin.id),
+          stageId: tahap.id,
+          manualBudget,
+          manualRealization,
+          createdAt:
+            indexBaseline >= 0
+              ? baselineBerikutnya[indexBaseline].createdAt
+              : new Date().toISOString(),
+        };
+
+        if (indexBaseline >= 0) {
+          baselineBerikutnya[indexBaseline] = baselineBaru;
+        } else {
+          baselineBerikutnya.push(baselineBaru);
+        }
+      });
+
+      return {
+        ...current,
+        timelineBudgetBase: baselineBerikutnya,
+      };
+    });
+
+    // Simpan perubahan Timeline ke data izin.
+    // Metadata kontribusi Persekot tidak disimpan sebagai
+    // data mentah karena dihitung kembali oleh adapter.
+    updateSelectedProjectData((prev) => ({
+      ...prev,
+      daftarIzin: prev.daftarIzin.map((izin) =>
+        izin.id === nextIzin.id
+          ? {
+              ...nextIzin,
+              tahapan: tahapanTanpaMetadata,
+            }
+          : izin,
       ),
     }));
   };
@@ -517,11 +748,11 @@ export default function Perizinan() {
                   ))}
 
                 {activeTab === "timeline" &&
-                  (izinTerpilih ? (
+                  (izinTerpilihTimeline ? (
                     <Timeline
-                      key={izinTerpilih.id}
-                      izin={izinTerpilih}
-                      onChangeIzin={handleChangeIzin}
+                      key={izinTerpilihTimeline.id}
+                      izin={izinTerpilihTimeline}
+                      onChangeIzin={handleChangeTimelineIzin}
                       onDirtyChange={setTimelineDirty}
                     />
                   ) : (

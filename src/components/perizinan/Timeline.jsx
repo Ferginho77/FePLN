@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
   Clock3,
@@ -120,26 +120,120 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
   const [draftTanggalMulai, setDraftTanggalMulai] = useState("");
   const [draftTahapan, setDraftTahapan] = useState([]);
 
-  // Sinkronisasi data saat jenis izin yang dipilih berubah
-  // atau data izin berhasil diperbarui dari parent.
+  // Menyimpan props Timeline sebelumnya untuk membedakan
+  // perubahan dari Persekot dengan perubahan dari PIC.
+  const previousIzinRef = useRef({
+    id: null,
+    updatedAt: null,
+    tahapan: [],
+  });
+
+  // =====================================
+  // SINKRONISASI DATA DARI PARENT
+  // =====================================
+  // 1. Izin baru atau Timeline disimpan:
+  //    sinkronkan seluruh data.
+  //
+  // 2. Kontribusi Persekot berubah:
+  //    perbarui anggaran saja dengan metode merge.
+  //    Draft durasi dan perubahan PIC tetap dipertahankan.
+
   useEffect(() => {
     if (!izin) {
       setDraftTanggalMulai("");
       setDraftTahapan([]);
+
+      previousIzinRef.current = {
+        id: null,
+        updatedAt: null,
+        tahapan: [],
+      };
+
       return;
     }
 
-    setDraftTanggalMulai(izin.tanggalMulai || "");
+    const previous = previousIzinRef.current;
 
-    setDraftTahapan(
-      (izin.tahapan || []).map((item) => ({
-        ...item,
-        durasiHari: item.durasiHari ?? 0,
-        anggaranRencana: item.anggaranRencana ?? 0,
-        anggaranRealisasi: item.anggaranRealisasi ?? 0,
-      }))
-    );
-  }, [izin?.id, izin?.updatedAt]);
+    const identityChanged =
+      previous.id !== izin.id ||
+      previous.updatedAt !== izin.updatedAt;
+
+    const tahapanMasuk = (izin.tahapan || []).map((item) => ({
+      ...item,
+      durasiHari: item.durasiHari ?? 0,
+      anggaranRencana: item.anggaranRencana ?? 0,
+      anggaranRealisasi: item.anggaranRealisasi ?? 0,
+    }));
+
+    if (identityChanged) {
+      setDraftTanggalMulai(izin.tanggalMulai || "");
+      setDraftTahapan(tahapanMasuk);
+    } else {
+      setDraftTahapan((draftSebelumnya) => {
+        const draftById = new Map(
+          draftSebelumnya.map((item) => [
+            String(item.id),
+            item,
+          ]),
+        );
+
+        const previousById = new Map(
+          (previous.tahapan || []).map((item) => [
+            String(item.id),
+            item,
+          ]),
+        );
+
+        return tahapanMasuk.map((tahapBaru) => {
+          const id = String(tahapBaru.id);
+
+          const draftLama = draftById.get(id);
+          const tahapLama = previousById.get(id);
+
+          if (!draftLama || !tahapLama) {
+            return tahapBaru;
+          }
+
+          const kontribusiLama =
+            tahapLama.kontribusiPersekot || {};
+
+          const kontribusiBaru =
+            tahapBaru.kontribusiPersekot || {};
+
+          // Anggaran manual yang sedang ada di draft PIC.
+          const manualRencana =
+            (Number(draftLama.anggaranRencana) || 0) -
+            (Number(kontribusiLama.budgetAmount) || 0);
+
+          const manualRealisasi =
+            (Number(draftLama.anggaranRealisasi) || 0) -
+            (Number(kontribusiLama.realizationAmount) || 0);
+
+          // Tambahkan kontribusi Persekot terbaru.
+          return {
+            ...tahapBaru,
+            ...draftLama,
+
+            anggaranRencana:
+              manualRencana +
+              (Number(kontribusiBaru.budgetAmount) || 0),
+
+            anggaranRealisasi:
+              manualRealisasi +
+              (Number(kontribusiBaru.realizationAmount) || 0),
+
+            kontribusiPersekot: kontribusiBaru,
+          };
+        });
+      });
+    }
+
+    previousIzinRef.current = {
+      id: izin.id,
+      updatedAt: izin.updatedAt,
+      tahapan: tahapanMasuk,
+    };
+  }, [izin?.id, izin?.updatedAt, izin?.tahapan]);
 
   // =====================================
   // PERHITUNGAN TIMELINE
@@ -191,17 +285,17 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
   const ringkasan = useMemo(() => {
     const totalDurasi = timelineData.reduce(
       (total, item) => total + item.durasi,
-      0
+      0,
     );
 
     const totalRencana = timelineData.reduce(
       (total, item) => total + item.rencana,
-      0
+      0,
     );
 
     const totalRealisasi = timelineData.reduce(
       (total, item) => total + item.realisasi,
-      0
+      0,
     );
 
     const tahapanTerakhir = [...timelineData]
@@ -246,8 +340,8 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
       prev.map((item) =>
         item.id === id
           ? { ...item, [field]: angka }
-          : item
-      )
+          : item,
+      ),
     );
   };
 
@@ -269,12 +363,12 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
 
     const totalRencana = tahapanTersimpan.reduce(
       (total, item) => total + item.anggaranRencana,
-      0
+      0,
     );
 
     const totalRealisasi = tahapanTersimpan.reduce(
       (total, item) => total + item.anggaranRealisasi,
-      0
+      0,
     );
 
     // Simpan langsung ke data utama melalui parent.
@@ -318,8 +412,8 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
     0,
     Math.min(
       Number(izin.tahapAktif) || 0,
-      draftTahapan.length - 1
-    )
+      draftTahapan.length - 1,
+    ),
   );
 
   return (
@@ -468,7 +562,7 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
                 const status = getStatusTahapan(
                   index,
                   tahapAktif,
-                  timelineData.length
+                  timelineData.length,
                 );
 
                 return (
@@ -506,7 +600,7 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
                           handleChangeTahapan(
                             item.id,
                             "durasiHari",
-                            value
+                            value,
                           )
                         }
                       />
@@ -520,7 +614,7 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
                           handleChangeTahapan(
                             item.id,
                             "anggaranRencana",
-                            value
+                            value,
                           )
                         }
                       />
@@ -534,7 +628,7 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
                           handleChangeTahapan(
                             item.id,
                             "anggaranRealisasi",
-                            value
+                            value,
                           )
                         }
                       />
@@ -569,7 +663,7 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
             const status = getStatusTahapan(
               index,
               tahapAktif,
-              timelineData.length
+              timelineData.length,
             );
 
             return (
@@ -619,7 +713,7 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
                         handleChangeTahapan(
                           item.id,
                           "durasiHari",
-                          value
+                          value,
                         )
                       }
                     />
@@ -649,7 +743,7 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
                         handleChangeTahapan(
                           item.id,
                           "anggaranRencana",
-                          value
+                          value,
                         )
                       }
                     />
@@ -664,7 +758,7 @@ export default function Timeline({ izin, onChangeIzin, onDirtyChange }) {
                         handleChangeTahapan(
                           item.id,
                           "anggaranRealisasi",
-                          value
+                          value,
                         )
                       }
                     />
@@ -798,7 +892,7 @@ function StatusBadge({ status }) {
 
 function CompactInput({ value, suffix, currency = false, onChange }) {
   const [displayValue, setDisplayValue] = useState(
-    () => formatInputAngka(value)
+    () => formatInputAngka(value),
   );
 
   useEffect(() => {

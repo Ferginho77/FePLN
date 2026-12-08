@@ -179,37 +179,31 @@ export const izinSudahSelesai = (izin) => {
    4. PEMBENTUK DATA SATU JENIS IZIN
 ========================================================= */
 
+
 const buatItemIzin = ({
   id,
   jenisIzin,
   tahapAktif = 0,
   tanggalMulai = "",
   pic = "",
+  digunakan = true,
 }) => ({
   id,
   jenisIzin,
   status: "Aktif",
-
-  // Index tahapan aktif dimulai dari 0.
+  digunakan: digunakan !== false,
   tahapAktif,
-
   tanggalMulai,
   targetTanggalSelesai: "",
-
   pic,
-
-  // Data anggaran dikelola melalui menu Timeline.
   anggaranRencana: 0,
   anggaranRealisasi: 0,
-
   tahapan: buatTahapanIzin(jenisIzin),
-
-  // Riwayat update disimpan per jenis izin.
   riwayatUpdate: [],
-
   createdAt: tanggalMulai,
   updatedAt: tanggalMulai,
 });
+
 
 
 /* =========================================================
