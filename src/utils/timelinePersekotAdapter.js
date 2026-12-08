@@ -143,19 +143,38 @@ export const ambilBaselineTimeline = ({
   };
 };
 
+// Transaksi yang dihapus, dibatalkan, atau ditolak
+// tidak boleh memberikan kontribusi pada Timeline.
 export const isPersekotAktif = (entry) => {
   if (!entry) return false;
-  if (entry.isDeleted === true || entry.deletedAt) return false;
 
-  const status = normalisasiStatus(
-    entry.statusPersekot || entry.status
-  );
+  if (entry.isDeleted === true || entry.deletedAt) {
+    return false;
+  }
 
-  return ![
+  // approvalStatus merupakan sumber status persetujuan
+  // pada struktur transaksi Persekot Dinas saat ini.
+  //
+  // statusPersekot dan status tetap dibaca untuk
+  // menjaga kompatibilitas dengan data sebelumnya.
+  const daftarStatus = [
+    entry.approvalStatus,
+    entry.statusPersekot,
+    entry.status,
+  ]
+    .map(normalisasiStatus)
+    .filter(Boolean);
+
+  const statusTidakAktif = [
     "DELETED",
     "DIBATALKAN",
     "DIBATALKAN_ADMIN",
-  ].includes(status);
+    "REJECTED",
+  ];
+
+  return !daftarStatus.some((status) =>
+    statusTidakAktif.includes(status)
+  );
 };
 
 // Data lama tanpa properti digunakan tetap dianggap digunakan.
