@@ -7,30 +7,36 @@ import PersekotDinas from "../components/anggaran/persekot-dinas/PersekotDinas";
 import MonitoringAnggaran from "../components/anggaran/rencana-anggaran/MonitoringAnggaran";
 
 export default function Anggaran() {
-  // Rencana Anggaran menjadi halaman awal.
-  const [activeTab, setActiveTab] = useState("ra");
+  // Persekot Dinas menjadi halaman awal sesuai alur operasional.
+  const [activeTab, setActiveTab] = useState("pd");
 
   return (
     <motion.main
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: "easeOut" }}
-      className="mx-auto flex w-full max-w-[1440px] flex-col gap-5 text-slate-800 dark:text-slate-200"
+      transition={{ duration: 0.3, ease: "easeOut" }}
+      className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 text-slate-800 dark:text-slate-200"
     >
-      <header className="flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
-          <Wallet size={20} />
-        </span>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#216A9A] text-white shadow-sm">
+            <Wallet size={20} />
+          </span>
 
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-800 dark:text-slate-100 sm:text-2xl">
-            Anggaran Operasional
-          </h1>
-
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            Pengelolaan rencana kebutuhan dan realisasi anggaran operasional.
-          </p>
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl">
+              Anggaran Operasional
+            </h1>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              Monitoring kebutuhan, perencanaan, dan realisasi anggaran proyek.
+            </p>
+          </div>
         </div>
+
+        <span className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-500/10 dark:text-emerald-300">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          Data tersimpan terpusat
+        </span>
       </header>
 
       <AnggaranOperasionalTabs
@@ -38,42 +44,21 @@ export default function Anggaran() {
         onChange={setActiveTab}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-base font-bold text-slate-800 dark:text-slate-100">
-            {activeTab === "pd"
-              ? "Persekot Dinas"
-              : "Rencana Anggaran"}
-          </h2>
-
-          <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-            {activeTab === "pd"
-              ? "Pengelolaan aktivitas dan realisasi Persekot Dinas."
-              : "Perencanaan kebutuhan anggaran operasional setiap bulan."}
-          </p>
-        </div>
-
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">
-          <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
-          Data tersimpan terpusat
-        </span>
-      </div>
-
       <AnimatePresence mode="wait">
-        <motion.div
+        <motion.section
           key={activeTab}
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.22 }}
-          className="flex flex-col gap-5"
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2 }}
+          className="min-w-0"
         >
-          {activeTab === "ra" ? (
-            <MonitoringAnggaran />
-          ) : (
+          {activeTab === "pd" ? (
             <PersekotDinas />
+          ) : (
+            <MonitoringAnggaran />
           )}
-        </motion.div>
+        </motion.section>
       </AnimatePresence>
     </motion.main>
   );

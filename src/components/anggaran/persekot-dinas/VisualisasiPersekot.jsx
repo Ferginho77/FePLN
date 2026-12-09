@@ -1,128 +1,267 @@
-
 import { useMemo } from "react";
-import { Wallet, Banknote, Scale, ReceiptText } from "lucide-react";
+import {
+  Wallet,
+  Banknote,
+  Scale,
+  Percent,
+} from "lucide-react";
 
-const rupiah = (value) =>
+import { isPersekotAktif, angkaAman } from "../../../utils/timelinePersekotAdapter";
+
+const RUPIAH = (value) =>
   new Intl.NumberFormat("id-ID", {
     style: "currency",
     currency: "IDR",
     maximumFractionDigits: 0,
-  }).format(Number(value) || 0);
+  }).format(angkaAman(value));
 
-const bulanTahun = (tanggal) => {
-  if (!tanggal) return "Tanpa tanggal";
-  const date = new Date(`${String(tanggal).slice(0, 10)}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return "Tanpa tanggal";
-  return date.toLocaleDateString("id-ID", {
-    month: "long",
-    year: "numeric",
-  });
-};
+const NAMA_BULAN = [
+  "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+  "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+];
 
-function Ringkasan({ judul, nilai, icon: Icon, warna }) {
+function KartuRingkasan({ judul, nilai, keterangan, icon: Icon, warna }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs text-slate-500 dark:text-slate-400">{judul}</p>
-          <p className="mt-2 break-words text-lg font-bold text-slate-800 dark:text-slate-100">
-            {rupiah(nilai)}
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            {judul}
           </p>
+          <p className="mt-2 break-words text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-xl">
+            {nilai}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-400">{keterangan}</p>
         </div>
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${warna}`}>
-          <Icon size={19} />
+
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${warna}`}>
+          <Icon size={18} />
         </span>
       </div>
     </div>
   );
 }
 
-export default function VisualisasiPersekot({ entries = [] }) {
-  const ringkasan = useMemo(() => {
-    const aktif = entries.filter(
-      (item) =>
-        !item.deletedAt &&
-        item.isDeleted !== true &&
-        !["REJECTED", "DIBATALKAN", "DIBATALKAN_ADMIN", "DELETED"].includes(
-          String(item.approvalStatus || item.statusPersekot || item.status || "").toUpperCase()
-        )
+export default function VisualisasiPersekot({
+  entries = [],
+  monthlyPlans = [],
+  selectedYear = "semua",
+  selectedMonth = "semua",
+  selectedProject = "semua",
+  selectedProjectType = "semua",
+}) {
+  const data = useMemo(() => {
+    const planMap = new Map(
+      monthlyPlans.map((plan) => [String(plan.id), plan])
     );
 
-    return {
-      aktif,
-      anggaran: aktif.reduce((sum, item) => sum + (Number(item.budgetAmount) || 0), 0),
-      realisasi: aktif.reduce((sum, item) => sum + (Number(item.realizationAmount) || 0), 0),
+    const aktif = entries.filter(isPersekotAktif);
+
+    const cocokFilter = (entry) => {
+      const plan = planMap.get(String(entry.monthlyPlanId || entry.planId || ""));
+      if (!plan) return false;
+
+      const cocokTahun =
+        selectedYear === "semua" ||
+        Number(plan.year) === Number(selectedYear);
+
+      const cocokBulan =
+        selectedMonth === "semua" ||
+        Number(plan.month) === Number(selectedMonth);
+
+      const cocokProyek =
+        selectedProject === "semua" ||
+        String(entry.projectId) === String(selectedProject);
+
+      const cocokJenis =
+        selectedProjectType === "semua" ||
+        String(entry.projectType || "").toLowerCase() ===
+          String(selectedProjectType).toLowerCase();
+
+      return cocokTahun && cocokBulan && cocokProyek && cocokJenis;
     };
-  }, [entries]);
 
-  const perBulan = useMemo(() => {
-    const kelompok = new Map();
+    const transaksiTersaring = aktif.filter(cocokFilter);
 
-    ringkasan.aktif.forEach((item) => {
-      const key = bulanTahun(item.createdAt || item.submittedAt);
-      const current = kelompok.get(key) || { nama: key, anggaran: 0, realisasi: 0, jumlah: 0 };
+    const rencanaTersaring = monthlyPlans.filter((plan) => {
+      const cocokTahun =
+        selectedYear === "semua" ||
+        Number(plan.year) === Number(selectedYear);
 
-      current.anggaran += Number(item.budgetAmount) || 0;
-      current.realisasi += Number(item.realizationAmount) || 0;
-      current.jumlah += 1;
-      kelompok.set(key, current);
+      const cocokBulan =
+        selectedMonth === "semua" ||
+        Number(plan.month) === Number(selectedMonth);
+
+      return cocokTahun && cocokBulan;
     });
 
-    return Array.from(kelompok.values()).sort((a, b) =>
-      a.nama.localeCompare(b.nama, "id")
+    const totalRencana = rencanaTersaring.reduce(
+      (total, plan) => total + angkaAman(plan.totalEstimatedBudget),
+      0
     );
-  }, [ringkasan.aktif]);
+
+    const totalRealisasi = transaksiTersaring.reduce(
+      (total, entry) => total + angkaAman(entry.realizationAmount),
+      0
+    );
+
+    const selisih = totalRencana - totalRealisasi;
+    const serapan =
+      totalRencana > 0 ? (totalRealisasi / totalRencana) * 100 : 0;
+
+    const grafik = rencanaTersaring
+      .map((plan) => {
+        const transaksiBulan = transaksiTersaring.filter(
+          (entry) =>
+            String(entry.monthlyPlanId || entry.planId) ===
+            String(plan.id)
+        );
+
+        const realisasi = transaksiBulan.reduce(
+          (total, entry) => total + angkaAman(entry.realizationAmount),
+          0
+        );
+
+        return {
+          id: plan.id,
+          month: Number(plan.month),
+          year: Number(plan.year),
+          label: `${NAMA_BULAN[Number(plan.month) - 1] || "—"} ${plan.year}`,
+          rencana: angkaAman(plan.totalEstimatedBudget),
+          realisasi,
+        };
+      })
+      .sort((a, b) => a.year * 100 + a.month - (b.year * 100 + b.month));
+
+    return {
+      totalRencana,
+      totalRealisasi,
+      selisih,
+      serapan,
+      jumlahAktivitas: transaksiTersaring.length,
+      grafik,
+    };
+  }, [
+    entries,
+    monthlyPlans,
+    selectedYear,
+    selectedMonth,
+    selectedProject,
+    selectedProjectType,
+  ]);
+
+  const nilaiMaksimum = Math.max(
+    1,
+    ...data.grafik.map((item) =>
+      Math.max(item.rencana, item.realisasi)
+    )
+  );
 
   return (
     <section className="space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Ringkasan judul="Total Persekot Aktif" nilai={ringkasan.anggaran} icon={Wallet} warna="bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400" />
-        <Ringkasan judul="Total Realisasi" nilai={ringkasan.realisasi} icon={Banknote} warna="bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400" />
-        <Ringkasan judul="Sisa Anggaran" nilai={ringkasan.anggaran - ringkasan.realisasi} icon={Scale} warna="bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400" />
-        <Ringkasan judul="Jumlah Transaksi Aktif" nilai={ringkasan.aktif.length} icon={ReceiptText} warna="bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-400" />
+        <KartuRingkasan
+          judul="Total Anggaran Rencana"
+          nilai={RUPIAH(data.totalRencana)}
+          keterangan="Dari rencana bulanan terkonfirmasi"
+          icon={Wallet}
+          warna="bg-blue-50 text-[#216A9A] dark:bg-blue-500/10 dark:text-blue-300"
+        />
+
+        <KartuRingkasan
+          judul="Total Realisasi"
+          nilai={RUPIAH(data.totalRealisasi)}
+          keterangan={`${data.jumlahAktivitas} aktivitas Persekot`}
+          icon={Banknote}
+          warna="bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300"
+        />
+
+        <KartuRingkasan
+          judul="Penghematan"
+          nilai={RUPIAH(data.selisih)}
+          keterangan="Rencana dikurangi realisasi"
+          icon={Scale}
+          warna="bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"
+        />
+
+        <KartuRingkasan
+          judul="Serapan Anggaran"
+          nilai={`${data.serapan.toFixed(0)}%`}
+          keterangan="Realisasi dibanding rencana"
+          icon={Percent}
+          warna="bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300"
+        />
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="border-b border-slate-100 px-4 py-3 dark:border-slate-800">
-          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
-            Rekap Persekot Bulanan
-          </h3>
-          <p className="mt-1 text-xs text-slate-500">
-            Rekap berdasarkan tanggal pencatatan transaksi.
-          </p>
+      <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              Perbandingan Rencana vs Realisasi per Bulan
+            </h3>
+            <p className="mt-1 text-xs text-slate-500">
+              Perbandingan anggaran berdasarkan periode rencana bulanan.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1.5 text-[10px] text-slate-500">
+              <span className="h-2 w-2 rounded-full bg-[#4D8E50]" />
+              Rencana
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[10px] text-slate-500">
+              <span className="h-2 w-2 rounded-full bg-[#24668E]" />
+              Realisasi
+            </span>
+          </div>
         </div>
 
-        {perBulan.length === 0 ? (
-          <p className="px-4 py-8 text-center text-xs text-slate-400">
-            Belum ada transaksi Persekot Dinas.
-          </p>
+        {data.grafik.length === 0 ? (
+          <div className="flex min-h-44 items-center justify-center text-center">
+            <p className="text-xs text-slate-400">
+              Belum ada rencana anggaran pada periode yang dipilih.
+            </p>
+          </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[580px] text-left">
-              <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-400 dark:bg-slate-800/60">
-                <tr>
-                  <th className="px-4 py-3">Periode</th>
-                  <th className="px-4 py-3">Transaksi</th>
-                  <th className="px-4 py-3">Anggaran</th>
-                  <th className="px-4 py-3">Realisasi</th>
-                  <th className="px-4 py-3">Sisa</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {perBulan.map((item) => (
-                  <tr key={item.nama}>
-                    <td className="px-4 py-3 text-xs font-semibold text-slate-700 dark:text-slate-200">{item.nama}</td>
-                    <td className="px-4 py-3 text-xs text-slate-500">{item.jumlah}</td>
-                    <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">{rupiah(item.anggaran)}</td>
-                    <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">{rupiah(item.realisasi)}</td>
-                    <td className="px-4 py-3 text-xs font-semibold text-slate-700 dark:text-slate-200">{rupiah(item.anggaran - item.realisasi)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="mt-5 overflow-x-auto">
+            <div className="flex min-w-[540px] items-end gap-3 border-b border-slate-100 px-1 pb-2 dark:border-slate-800 sm:gap-5">
+              {data.grafik.map((item) => {
+                const tinggiRencana = Math.max(
+                  item.rencana > 0 ? 3 : 0,
+                  (item.rencana / nilaiMaksimum) * 150
+                );
+                const tinggiRealisasi = Math.max(
+                  item.realisasi > 0 ? 3 : 0,
+                  (item.realisasi / nilaiMaksimum) * 150
+                );
+
+                return (
+                  <div
+                    key={item.id}
+                    className="flex min-w-0 flex-1 flex-col items-center justify-end"
+                  >
+                    <div className="flex h-[160px] w-full items-end justify-center gap-1">
+                      <div
+                        title={`Rencana ${RUPIAH(item.rencana)}`}
+                        className="w-3.5 max-w-[35%] rounded-t-[5px] bg-[#4D8E50] transition-all"
+                        style={{ height: `${tinggiRencana}px` }}
+                      />
+                      <div
+                        title={`Realisasi ${RUPIAH(item.realisasi)}`}
+                        className="w-3.5 max-w-[35%] rounded-t-[5px] bg-[#24668E] transition-all"
+                        style={{ height: `${tinggiRealisasi}px` }}
+                      />
+                    </div>
+                    <span className="mt-2 whitespace-nowrap text-[10px] text-slate-500">
+                      {item.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
-      </div>
+      </section>
     </section>
   );
 }

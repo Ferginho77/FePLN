@@ -1,18 +1,20 @@
-
 import { useMemo, useState } from "react";
-import { Plus, Search, Eye, Pencil, Trash2, Filter } from "lucide-react";
+import {
+  Search,
+  Pencil,
+  CalendarDays,
+  ClipboardList,
+  CheckCircle2,
+  Clock3,
+  X,
+  SlidersHorizontal,
+} from "lucide-react";
 
 import { useProjectData } from "../../../context/ProjectDataContext";
 import { useNotifikasi } from "../../notifikasi/NotifikasiProvider";
 
-import FormPersekot from "./FormPersekot";
-import DetailPersekot from "./DetailPersekot";
 import VisualisasiPersekot from "./VisualisasiPersekot";
-
-import {
-  isPersekotAktif,
-  angkaAman,
-} from "../../../utils/timelinePersekotAdapter";
+import { isPersekotAktif, angkaAman } from "../../../utils/timelinePersekotAdapter";
 
 const BIDANG_LABEL = {
   pengadaan: "Pengadaan Tanah",
@@ -21,406 +23,754 @@ const BIDANG_LABEL = {
   perizinan: "Perizinan",
 };
 
+const NAMA_BULAN = [
+  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+];
+
 const RUPIAH = (value) =>
   new Intl.NumberFormat("id-ID", {
     style: "currency",
     currency: "IDR",
     maximumFractionDigits: 0,
-  }).format(Number(value) || 0);
+  }).format(angkaAman(value));
 
-const TANGGAL = (value) => {
-  if (!value) return "—";
-  const date = new Date(`${String(value).slice(0, 10)}T00:00:00`);
-  return Number.isNaN(date.getTime())
-    ? "—"
-    : date.toLocaleDateString("id-ID", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      });
+const formatInputRupiah = (value) =>
+  new Intl.NumberFormat("id-ID").format(angkaAman(value));
+
+const idProyek = (project) =>
+  String(project?.ProyekId || project?.id || "");
+
+const namaProyek = (project) =>
+  project?.NamaProyek || project?.nama || "Proyek tanpa nama";
+
+const jenisProyek = (project) => {
+  const jenis = String(project?.Jenis || project?.jenis || "").toLowerCase();
+
+  if (jenis.includes("sutt") || jenis.includes("saluran")) return "SUTT";
+  if (jenis === "gi" || jenis.includes("gardu")) return "GI";
+  if (jenis.includes("pembangkit")) return "Pembangkit";
+
+  return project?.Jenis || project?.jenis || "Lainnya";
 };
 
-const STATUS = {
-  APPROVED: "Disetujui",
-  WAITING_APPROVAL: "Menunggu Persetujuan",
-  REJECTED: "Ditolak",
-  NOT_SUBMITTED: "Belum Diajukan",
-};
+const periodePlan = (plan) =>
+  `${NAMA_BULAN[Number(plan.month) - 1] || "—"} ${plan.year}`;
 
-const STATUS_STYLE = {
-  APPROVED: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300",
-  WAITING_APPROVAL: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300",
-  REJECTED: "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300",
-  NOT_SUBMITTED: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
-};
+const planSudahSiap = (plan) =>
+  ["READY", "REVISION_CONFIRMED"].includes(
+    String(plan?.status || "").toUpperCase()
+  );
+
+function RingkasanBulan({ items, entries }) {
+  const totalRencana = items.reduce(
+    (total, item) => total + angkaAman(item.estimatedBudget),
+    0
+  );
+
+  const totalRealisasi = items.reduce((total, item) => {
+    const entry = entries.find(
+      (row) =>
+        String(row.monthlyItemId) === String(item.id) &&
+        isPersekotAktif(row)
+    );
+
+    return total + angkaAman(entry?.realizationAmount);
+  }, 0);
+
+  const selisih = totalRencana - totalRealisasi;
+  const serapan = totalRencana > 0
+    ? Math.round((totalRealisasi / totalRencana) * 100)
+    : 0;
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+        Rencana {RUPIAH(totalRencana)}
+      </span>
+      <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
+        Realisasi {RUPIAH(totalRealisasi)}
+      </span>
+      <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+        Hemat {RUPIAH(selisih)} · serapan {serapan}%
+      </span>
+    </div>
+  );
+}
+
+function ModalRealisasi({
+  item,
+  project,
+  plan,
+  entry,
+  onClose,
+  onSave,
+}) {
+  const [nilai, setNilai] = useState(
+    entry ? String(angkaAman(entry.realizationAmount)) : ""
+  );
+  const [catatan, setCatatan] = useState(entry?.realizationNote || "");
+  const [error, setError] = useState("");
+
+  if (!item) return null;
+
+  const simpan = (event) => {
+    event.preventDefault();
+
+    const realisasi = Number(nilai);
+
+    if (nilai.trim() === "" || !Number.isFinite(realisasi) || realisasi < 0) {
+      setError("Masukkan nilai realisasi yang valid. Nilai minimal adalah nol.");
+      return;
+    }
+
+    onSave({
+      item,
+      project,
+      plan,
+      entry,
+      realizationAmount: realisasi,
+      realizationNote: catatan.trim(),
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-sm">
+      <form
+        onSubmit={simpan}
+        className="my-auto w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+      >
+        <div className="flex items-start justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+          <div>
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              {entry ? "Ubah Realisasi Aktivitas" : "Isi Realisasi Aktivitas"}
+            </h3>
+            <p className="mt-1 text-xs text-slate-500">
+              Persekot Dinas · {periodePlan(plan)}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-800"
+            aria-label="Tutup"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="space-y-4 p-5">
+          <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70">
+            <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
+              {item.activityName || "Aktivitas tanpa nama"}
+            </p>
+            <p className="mt-1 text-[11px] text-slate-500">
+              {namaProyek(project)}
+            </p>
+            <p className="mt-1 text-[11px] text-slate-500">
+              {BIDANG_LABEL[item.bidangKey] || item.bidangName || "Bidang"} ·{" "}
+              {item.stageName || "Tahapan"}
+              {item.bidangKey === "perizinan" && item.permitName
+                ? ` · ${item.permitName}`
+                : ""}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+              <p className="text-[11px] text-slate-500">Anggaran Rencana</p>
+              <p className="mt-1 text-sm font-bold text-slate-800 dark:text-slate-100">
+                {RUPIAH(item.estimatedBudget)}
+              </p>
+            </div>
+            <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+              <p className="text-[11px] text-slate-500">Realisasi Saat Ini</p>
+              <p className="mt-1 text-sm font-bold text-emerald-700 dark:text-emerald-300">
+                {RUPIAH(entry?.realizationAmount)}
+              </p>
+            </div>
+          </div>
+
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Nilai Realisasi *
+            </span>
+            <div className="flex overflow-hidden rounded-lg border border-slate-200 focus-within:border-blue-500 dark:border-slate-700">
+              <span className="flex items-center border-r border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-800">
+                Rp
+              </span>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                autoFocus
+                value={nilai}
+                onChange={(event) => {
+                  setNilai(event.target.value);
+                  setError("");
+                }}
+                placeholder="Masukkan nilai realisasi"
+                className="w-full min-w-0 bg-white px-3 py-3 text-sm font-semibold text-slate-800 outline-none dark:bg-slate-950 dark:text-slate-100"
+              />
+            </div>
+            <span className="mt-1 block text-[10px] text-slate-400">
+              Realisasi dicatat sesuai nilai pengeluaran aktual. Tidak dibatasi harus lebih kecil dari anggaran rencana.
+            </span>
+          </label>
+
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Catatan Realisasi
+            </span>
+            <textarea
+              rows={2}
+              value={catatan}
+              onChange={(event) => setCatatan(event.target.value)}
+              placeholder="Catatan tambahan (opsional)"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+            />
+          </label>
+
+          {error && (
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-500/10 dark:text-red-300">
+              {error}
+            </p>
+          )}
+        </div>
+
+        <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-4 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            className="rounded-lg bg-[#216A9A] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#18577F]"
+          >
+            Simpan Realisasi
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
 
 export default function PersekotDinas() {
   const {
-    projects,
-    pengadaanByProject,
-    rowByProject,
-    sertifikasiByProject,
-    perizinanByProject,
+    projects = [],
     anggaranOperasional,
     updateAnggaranOperasional,
   } = useProjectData();
 
   const { tampilkanNotifikasi } = useNotifikasi();
 
-  const [showForm, setShowForm] = useState(false);
-  const [editingEntry, setEditingEntry] = useState(null);
-  const [selectedEntry, setSelectedEntry] = useState(null);
-  const [deleteTarget, setDeleteTarget] = useState(null);
-  const [deleteReason, setDeleteReason] = useState("");
-  const [search, setSearch] = useState("");
-  const [filterBidang, setFilterBidang] = useState("semua");
-  const [filterStatus, setFilterStatus] = useState("semua");
+  const [filterYear, setFilterYear] = useState("semua");
+  const [filterMonth, setFilterMonth] = useState("semua");
+  const [filterProjectType, setFilterProjectType] = useState("semua");
   const [filterProject, setFilterProject] = useState("semua");
+  const [search, setSearch] = useState("");
+  const [modalItem, setModalItem] = useState(null);
 
   const data = anggaranOperasional || {};
-  const entries = Array.isArray(data.persekotEntries) ? data.persekotEntries : [];
   const plans = Array.isArray(data.monthlyPlans) ? data.monthlyPlans : [];
   const items = Array.isArray(data.monthlyItems) ? data.monthlyItems : [];
+  const entries = Array.isArray(data.persekotEntries) ? data.persekotEntries : [];
 
   const projectMap = useMemo(
-    () => new Map(projects.map((project) => [
-      String(project.ProyekId || project.id),
-      project,
-    ])),
+    () => new Map(
+      projects.map((project) => [idProyek(project), project])
+    ),
     [projects]
   );
 
-  const filteredEntries = useMemo(() => {
-    return entries
-      .filter((entry) => !entry.deletedAt && entry.isDeleted !== true)
-      .filter((entry) => {
-        const project = projectMap.get(String(entry.projectId));
-        const keyword = search.toLowerCase();
+  const planMap = useMemo(
+    () => new Map(plans.map((plan) => [String(plan.id), plan])),
+    [plans]
+  );
 
-        const cocokSearch = [
-          entry.id,
-          entry.activityName,
-          entry.monthlyItemId,
-          project?.NamaProyek,
-          entry.stageName,
-          entry.permitName,
-        ].some((value) => String(value || "").toLowerCase().includes(keyword));
+  const entryMap = useMemo(() => {
+    const map = new Map();
 
-        const cocokBidang = filterBidang === "semua" || entry.bidangKey === filterBidang;
-        const cocokStatus = filterStatus === "semua" || String(entry.approvalStatus || "NOT_SUBMITTED").toUpperCase() === filterStatus;
-        const cocokProject = filterProject === "semua" || String(entry.projectId) === filterProject;
+    entries.filter(isPersekotAktif).forEach((entry) => {
+      map.set(String(entry.monthlyItemId), entry);
+    });
 
-        return cocokSearch && cocokBidang && cocokStatus && cocokProject;
-      })
-      .sort((a, b) =>
-        String(b.createdAt || b.submittedAt || "").localeCompare(
-          String(a.createdAt || a.submittedAt || "")
-        )
-      );
-  }, [entries, projectMap, search, filterBidang, filterStatus, filterProject]);
+    return map;
+  }, [entries]);
 
-  const handleTambah = (payload) => {
-    const transaksiDuplikat = entries.some(
-      (entry) =>
-        String(entry.monthlyItemId) === String(payload.monthlyItemId) &&
-        isPersekotAktif(entry)
+  const confirmedPlans = useMemo(
+    () => plans.filter(planSudahSiap),
+    [plans]
+  );
+
+  const years = useMemo(
+    () => [...new Set(confirmedPlans.map((plan) => Number(plan.year)))]
+      .filter(Number.isFinite)
+      .sort((a, b) => b - a),
+    [confirmedPlans]
+  );
+
+  const filteredPlans = useMemo(() => {
+    return confirmedPlans.filter((plan) => {
+      const cocokTahun =
+        filterYear === "semua" ||
+        Number(plan.year) === Number(filterYear);
+
+      const cocokBulan =
+        filterMonth === "semua" ||
+        Number(plan.month) === Number(filterMonth);
+
+      return cocokTahun && cocokBulan;
+    });
+  }, [confirmedPlans, filterYear, filterMonth]);
+
+  const filteredItems = useMemo(() => {
+    const keyword = search.trim().toLowerCase();
+
+    return items.filter((item) => {
+      const plan = planMap.get(String(item.planId));
+      if (!plan || !planSudahSiap(plan)) return false;
+
+      const project = projectMap.get(String(item.projectId));
+      const type = jenisProyek(project);
+
+      const cocokTahun =
+        filterYear === "semua" ||
+        Number(plan.year) === Number(filterYear);
+
+      const cocokBulan =
+        filterMonth === "semua" ||
+        Number(plan.month) === Number(filterMonth);
+
+      const cocokJenis =
+        filterProjectType === "semua" ||
+        String(type).toLowerCase() === filterProjectType.toLowerCase();
+
+      const cocokProyek =
+        filterProject === "semua" ||
+        String(item.projectId) === String(filterProject);
+
+      const cocokSearch = !keyword || [
+        item.activityName,
+        namaProyek(project),
+        item.stageName,
+        item.permitName,
+        item.bidangName,
+        BIDANG_LABEL[item.bidangKey],
+      ].some((value) => String(value || "").toLowerCase().includes(keyword));
+
+      return cocokTahun && cocokBulan && cocokJenis && cocokProyek && cocokSearch;
+    });
+  }, [
+    items,
+    planMap,
+    projectMap,
+    filterYear,
+    filterMonth,
+    filterProjectType,
+    filterProject,
+    search,
+  ]);
+
+  const kelompokBulan = useMemo(() => {
+    const kelompok = new Map();
+
+    filteredItems.forEach((item) => {
+      const plan = planMap.get(String(item.planId));
+      if (!plan) return;
+
+      const key = String(plan.id);
+
+      if (!kelompok.has(key)) {
+        kelompok.set(key, {
+          plan,
+          items: [],
+        });
+      }
+
+      kelompok.get(key).items.push(item);
+    });
+
+    return [...kelompok.values()].sort(
+      (a, b) =>
+        Number(b.plan.year) * 100 +
+        Number(b.plan.month) -
+        (Number(a.plan.year) * 100 + Number(a.plan.month))
     );
+  }, [filteredItems, planMap]);
 
-    if (transaksiDuplikat) {
-      tampilkanNotifikasi("duplikat", "Aktivitas tersebut sudah memiliki Persekot Dinas aktif.");
-      return;
-    }
+  const semuaProyekTersaring = useMemo(
+    () => projects.filter((project) =>
+      filterProjectType === "semua" ||
+      jenisProyek(project).toLowerCase() === filterProjectType.toLowerCase()
+    ),
+    [projects, filterProjectType]
+  );
 
-    const now = new Date().toISOString();
-    const id = `PD-${new Date().getFullYear()}-${String(
-      entries.length + 1
-    ).padStart(3, "0")}`;
+  const simpanRealisasi = ({
+    item,
+    project,
+    plan,
+    entry,
+    realizationAmount,
+    realizationNote,
+  }) => {
+    const sekarang = new Date().toISOString();
+    const budgetAmount = angkaAman(item.estimatedBudget);
 
-    const newEntry = {
-      ...payload,
-      id,
+    const entryId = entry?.id ||
+      `PD-${Number(plan.year)}-${String(Date.now()).slice(-6)}`;
+
+    const payload = {
+      ...(entry || {}),
+      id: entryId,
+      monthlyItemId: item.id,
+      monthlyPlanId: plan.id,
+      planVersion: Number(plan.version) || 1,
+      projectId: item.projectId,
+      projectType: jenisProyek(project),
+      bidangKey: item.bidangKey,
+      permitId: item.bidangKey === "perizinan" ? item.permitId || null : null,
+      stageId: item.stageId,
+      activityName: item.activityName || "",
+      stageName: item.stageName || "",
+      permitName: item.permitName || "",
+      durationDays: Number(item.durationDays) || 1,
+      budgetAmount,
+      realizationAmount,
+      realizationNote,
       realizationStatus:
-        payload.realizationAmount <= 0
+        realizationAmount <= 0
           ? "NONE"
-          : payload.realizationAmount < payload.budgetAmount
+          : realizationAmount < budgetAmount
             ? "PARTIAL"
             : "FULL",
-      approvalStatus: "NOT_SUBMITTED",
-      submittedAt: null,
-      approvedAt: null,
-      approvedBy: null,
-      approvalNote: "",
-      createdAt: now,
-      updatedAt: now,
+      approvalStatus: entry?.approvalStatus || "NOT_SUBMITTED",
+      submittedAt: entry?.submittedAt || null,
+      approvedAt: entry?.approvedAt || null,
+      approvedBy: entry?.approvedBy || null,
+      approvalNote: entry?.approvalNote || "",
+      createdAt: entry?.createdAt || sekarang,
+      updatedAt: sekarang,
       deletedAt: null,
       deletedBy: null,
-      deletionReason: "",
     };
 
-    updateAnggaranOperasional((current) => ({
-      ...current,
-      persekotEntries: [...(current.persekotEntries || []), newEntry],
-      monthlyItems: (current.monthlyItems || []).map((item) =>
-        String(item.id) === String(payload.monthlyItemId)
-          ? {
-              ...item,
-              persekotId: id,
-              followUpStatus: "IN_PERSEKOT",
-              updatedAt: now,
-            }
-          : item
-      ),
-    }));
+    updateAnggaranOperasional((current) => {
+      const currentEntries = current.persekotEntries || [];
+      const currentItems = current.monthlyItems || [];
 
-    setShowForm(false);
-    tampilkanNotifikasi("tambah", "Transaksi Persekot Dinas berhasil ditambahkan dan terhubung ke Timeline.");
+      const sudahAda = currentEntries.some(
+        (row) => String(row.id) === String(entryId)
+      );
+
+      return {
+        ...current,
+        persekotEntries: sudahAda
+          ? currentEntries.map((row) =>
+              String(row.id) === String(entryId) ? payload : row
+            )
+          : [...currentEntries, payload],
+        monthlyItems: currentItems.map((row) =>
+          String(row.id) === String(item.id)
+            ? {
+                ...row,
+                persekotId: entryId,
+                followUpStatus: "IN_PERSEKOT",
+                updatedAt: sekarang,
+              }
+            : row
+        ),
+      };
+    });
+
+    setModalItem(null);
+    tampilkanNotifikasi(
+      "simpan",
+      "Realisasi berhasil disimpan dan diteruskan ke Timeline bidang terkait."
+    );
   };
 
-  const handleEdit = (payload) => {
-    const targetId = editingEntry?.id;
-    if (!targetId) return;
-
-    const now = new Date().toISOString();
-
-    updateAnggaranOperasional((current) => ({
-      ...current,
-      persekotEntries: (current.persekotEntries || []).map((entry) =>
-        entry.id === targetId
-          ? {
-              ...entry,
-              budgetAmount: payload.budgetAmount,
-              realizationAmount: payload.realizationAmount,
-              realizationStatus:
-                payload.realizationAmount <= 0
-                  ? "NONE"
-                  : payload.realizationAmount < payload.budgetAmount
-                    ? "PARTIAL"
-                    : "FULL",
-              updatedAt: now,
-            }
-          : entry
-      ),
-    }));
-
-    setEditingEntry(null);
-    setSelectedEntry(null);
-    tampilkanNotifikasi("simpan", "Nilai anggaran dan realisasi Persekot berhasil diperbarui.");
+  const resetFilter = () => {
+    setFilterYear("semua");
+    setFilterMonth("semua");
+    setFilterProjectType("semua");
+    setFilterProject("semua");
+    setSearch("");
   };
-
-  const bukaHapus = (entry) => {
-    setSelectedEntry(null);
-    setDeleteReason("");
-    setDeleteTarget(entry);
-  };
-
-  const handleHapus = () => {
-    if (!deleteTarget) return;
-
-    const now = new Date().toISOString();
-    const reason = deleteReason.trim();
-
-    if (!reason) {
-      tampilkanNotifikasi("duplikat", "Alasan penghapusan wajib diisi untuk audit.");
-      return;
-    }
-
-    updateAnggaranOperasional((current) => ({
-      ...current,
-      persekotEntries: (current.persekotEntries || []).map((entry) =>
-        entry.id === deleteTarget.id
-          ? {
-              ...entry,
-              deletedAt: now,
-              deletedBy: "USER",
-              deletionReason: reason,
-              updatedAt: now,
-            }
-          : entry
-      ),
-      monthlyItems: (current.monthlyItems || []).map((item) =>
-        String(item.id) === String(deleteTarget.monthlyItemId)
-          ? {
-              ...item,
-              persekotId: null,
-              followUpStatus: "PENDING",
-              updatedAt: now,
-            }
-          : item
-      ),
-      auditLogs: [
-        ...(current.auditLogs || []),
-        {
-          id: `PD-AUDIT-${Date.now()}`,
-          persekotId: deleteTarget.id,
-          action: "DELETE",
-          reason,
-          actor: "USER",
-          createdAt: now,
-        },
-      ],
-    }));
-
-    setDeleteTarget(null);
-    tampilkanNotifikasi("hapus", "Persekot dihapus. Aktivitas Rencana Anggaran tersedia kembali.");
-  };
-
-  const totalAktif = entries.filter(isPersekotAktif);
-  const totalAnggaran = totalAktif.reduce((sum, item) => sum + angkaAman(item.budgetAmount), 0);
-  const totalRealisasi = totalAktif.reduce((sum, item) => sum + angkaAman(item.realizationAmount), 0);
 
   return (
     <div className="space-y-5">
-      <VisualisasiPersekot entries={entries} />
-
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Daftar Persekot Dinas</h3>
-            <p className="mt-1 text-xs text-slate-500">
-              {totalAktif.length} transaksi aktif · {RUPIAH(totalAnggaran)} anggaran · {RUPIAH(totalRealisasi)} realisasi
-            </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="text-[11px] text-slate-400">
+            GARIS / Anggaran Operasional
           </div>
-          <button type="button" onClick={() => setShowForm(true)} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0875D1] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700">
-            <Plus size={16} /> Tambah Persekot
-          </button>
+          <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            Persekot Dinas
+          </h2>
+          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            Rekap kebutuhan anggaran bulanan dan realisasi aktivitas seluruh proyek.
+            Aktivitas berasal dari Rencana Anggaran yang telah dikonfirmasi siap.
+          </p>
         </div>
 
-        <div className="grid gap-2 border-b border-slate-100 p-4 dark:border-slate-800 md:grid-cols-4">
-          <div className="relative md:col-span-2">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari transaksi, aktivitas, atau proyek..." className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950" />
-          </div>
-          <select value={filterBidang} onChange={(event) => setFilterBidang(event.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs dark:border-slate-700 dark:bg-slate-950">
-            <option value="semua">Semua Bidang</option>
-            {Object.entries(BIDANG_LABEL).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
-          <select value={filterStatus} onChange={(event) => setFilterStatus(event.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs dark:border-slate-700 dark:bg-slate-950">
-            <option value="semua">Semua Status</option>
-            <option value="NOT_SUBMITTED">Belum Diajukan</option>
-            <option value="WAITING_APPROVAL">Menunggu Persetujuan</option>
-            <option value="APPROVED">Disetujui</option>
-            <option value="REJECTED">Ditolak</option>
-          </select>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
+          <CheckCircle2 size={13} />
+          Terhubung dengan Timeline
+        </span>
+      </div>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 sm:p-4">
+        <div className="mb-3 flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
+          <SlidersHorizontal size={15} className="text-[#216A9A]" />
+          Filter Persekot Dinas
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
-          <Filter size={14} className="text-slate-400" />
-          <span className="text-[11px] text-slate-500">Proyek:</span>
-          <select value={filterProject} onChange={(event) => setFilterProject(event.target.value)} className="max-w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-5">
+          <select
+            value={filterYear}
+            onChange={(event) => setFilterYear(event.target.value)}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+          >
+            <option value="semua">Semua Tahun</option>
+            {years.map((year) => (
+              <option key={year} value={year}>{year}</option>
+            ))}
+          </select>
+
+          <select
+            value={filterMonth}
+            onChange={(event) => setFilterMonth(event.target.value)}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+          >
+            <option value="semua">Semua Bulan</option>
+            {NAMA_BULAN.map((month, index) => (
+              <option key={month} value={index + 1}>{month}</option>
+            ))}
+          </select>
+
+          <select
+            value={filterProjectType}
+            onChange={(event) => {
+              setFilterProjectType(event.target.value);
+              setFilterProject("semua");
+            }}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+          >
+            <option value="semua">Semua Jenis Proyek</option>
+            <option value="SUTT">SUTT</option>
+            <option value="GI">GI</option>
+            <option value="Pembangkit">Pembangkit</option>
+          </select>
+
+          <select
+            value={filterProject}
+            onChange={(event) => setFilterProject(event.target.value)}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+          >
             <option value="semua">Semua Proyek</option>
-            {projects.map((project) => (
-              <option key={project.ProyekId || project.id} value={project.ProyekId || project.id}>
-                {project.NamaProyek}
+            {semuaProyekTersaring.map((project) => (
+              <option key={idProyek(project)} value={idProyek(project)}>
+                {namaProyek(project)}
               </option>
             ))}
           </select>
+
+          <div className="relative">
+            <Search
+              size={15}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Cari nama proyek..."
+              className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+            />
+          </div>
         </div>
 
-        {filteredEntries.length === 0 ? (
-          <div className="px-4 py-12 text-center">
-            <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Tidak ada transaksi Persekot</p>
-            <p className="mt-1 text-xs text-slate-400">Coba ubah filter atau tambahkan transaksi baru.</p>
+        <div className="mt-2 flex justify-end">
+          <button
+            type="button"
+            onClick={resetFilter}
+            className="text-[10px] font-semibold text-[#216A9A] hover:underline"
+          >
+            Reset filter
+          </button>
+        </div>
+      </section>
+
+      <VisualisasiPersekot
+        entries={entries}
+        monthlyPlans={confirmedPlans}
+        selectedYear={filterYear}
+        selectedMonth={filterMonth}
+        selectedProject={filterProject}
+        selectedProjectType={filterProjectType}
+      />
+
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              Rincian Aktivitas Persekot Dinas
+            </h3>
+            <p className="mt-1 text-xs text-slate-500">
+              {filteredItems.length} aktivitas dari rencana anggaran yang telah siap.
+            </p>
+          </div>
+        </div>
+
+        {kelompokBulan.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-300 bg-white px-5 py-14 text-center dark:border-slate-700 dark:bg-slate-900">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-[#216A9A] dark:bg-blue-500/10 dark:text-blue-300">
+              <ClipboardList size={23} />
+            </span>
+            <h4 className="mt-3 text-sm font-bold text-slate-700 dark:text-slate-200">
+              Belum ada aktivitas Persekot Dinas
+            </h4>
+            <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-slate-400">
+              Aktivitas akan muncul di sini setelah Rencana Anggaran bulanan dikonfirmasi siap.
+            </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-left">
-              <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-400 dark:bg-slate-800/60">
-                <tr>
-                  <th className="px-4 py-3">ID / Aktivitas</th>
-                  <th className="px-4 py-3">Proyek</th>
-                  <th className="px-4 py-3">Bidang / Tahapan</th>
-                  <th className="px-4 py-3">Anggaran</th>
-                  <th className="px-4 py-3">Realisasi</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filteredEntries.map((entry) => {
-                  const project = projectMap.get(String(entry.projectId));
-                  const status = String(entry.approvalStatus || "NOT_SUBMITTED").toUpperCase();
+          kelompokBulan.map(({ plan, items: aktivitas }) => (
+            <section
+              key={plan.id}
+              className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3.5 dark:border-slate-800">
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    {periodePlan(plan)}
+                  </h4>
+                  <p className="mt-1 text-[10px] text-slate-400">
+                    {aktivitas.length} aktivitas · Versi rencana {plan.version || 1}
+                  </p>
+                </div>
 
-                  return (
-                    <tr key={entry.id} className="transition hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                      <td className="px-4 py-3">
-                        <p className="text-xs font-bold text-slate-700 dark:text-slate-200">{entry.id}</p>
-                        <p className="mt-1 max-w-[220px] truncate text-[11px] text-slate-500">{entry.activityName || entry.monthlyItemId}</p>
-                        <p className="mt-1 text-[10px] text-slate-400">{TANGGAL(entry.createdAt || entry.submittedAt)}</p>
-                      </td>
-                      <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">{project?.NamaProyek || entry.projectId}</td>
-                      <td className="px-4 py-3">
-                        <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">{BIDANG_LABEL[entry.bidangKey] || entry.bidangKey}</p>
-                        <p className="mt-1 text-[11px] text-slate-500">{entry.stageName || `Tahap ${entry.stageId}`}</p>
-                        {entry.permitName && <p className="mt-1 text-[10px] text-blue-600">{entry.permitName}</p>}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-slate-700 dark:text-slate-200">{RUPIAH(entry.budgetAmount)}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-600 dark:text-slate-300">{RUPIAH(entry.realizationAmount)}</td>
-                      <td className="px-4 py-3">
-                        <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${STATUS_STYLE[status] || STATUS_STYLE.NOT_SUBMITTED}`}>
-                          {STATUS[status] || status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex justify-end gap-1">
-                          <button type="button" title="Detail" onClick={() => setSelectedEntry(entry)} className="rounded-lg p-2 text-slate-500 hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-500/10"><Eye size={15} /></button>
-                          <button type="button" title="Ubah anggaran/realisasi" onClick={() => setEditingEntry(entry)} disabled={!isPersekotAktif(entry)} className="rounded-lg p-2 text-slate-500 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-30 dark:hover:bg-blue-500/10"><Pencil size={15} /></button>
-                          <button type="button" title="Hapus" onClick={() => bukaHapus(entry)} disabled={!isPersekotAktif(entry)} className="rounded-lg p-2 text-slate-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-30 dark:hover:bg-red-500/10"><Trash2 size={15} /></button>
-                        </div>
-                      </td>
+                <RingkasanBulan items={aktivitas} entries={entries} />
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[920px] text-left">
+                  <thead className="bg-slate-50 dark:bg-slate-800/60">
+                    <tr>
+                      {[
+                        "Proyek",
+                        "Bidang · Tahapan",
+                        "Rencana",
+                        "Realisasi",
+                        "Selisih",
+                        "Aksi",
+                      ].map((label) => (
+                        <th
+                          key={label}
+                          className="px-4 py-3 text-[10px] font-semibold uppercase tracking-wide text-slate-400"
+                        >
+                          {label}
+                        </th>
+                      ))}
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  </thead>
+
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {aktivitas.map((item) => {
+                      const project = projectMap.get(String(item.projectId));
+                      const entry = entryMap.get(String(item.id));
+                      const rencana = angkaAman(item.estimatedBudget);
+                      const realisasi = angkaAman(entry?.realizationAmount);
+                      const selisih = rencana - realisasi;
+
+                      return (
+                        <tr
+                          key={item.id}
+                          className="transition hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                        >
+                          <td className="px-4 py-3">
+                            <p className="max-w-[280px] text-xs font-medium text-slate-800 dark:text-slate-200">
+                              {namaProyek(project)}
+                            </p>
+                            <p className="mt-1 text-[10px] text-slate-400">
+                              {jenisProyek(project)}
+                            </p>
+                          </td>
+
+                          <td className="px-4 py-3">
+                            <p className="text-xs text-slate-700 dark:text-slate-200">
+                              {BIDANG_LABEL[item.bidangKey] || item.bidangName || "—"}
+                            </p>
+                            {item.bidangKey === "perizinan" && item.permitName && (
+                              <p className="mt-1 text-[10px] text-blue-600 dark:text-blue-300">
+                                {item.permitName}
+                              </p>
+                            )}
+                            <p className="mt-1 text-[11px] text-slate-500">
+                              {item.stageName || "Tahapan belum tersedia"}
+                            </p>
+                          </td>
+
+                          <td className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                            {RUPIAH(rencana)}
+                          </td>
+
+                          <td className="whitespace-nowrap px-4 py-3">
+                            {entry ? (
+                              <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                {RUPIAH(realisasi)}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                                <Clock3 size={11} />
+                                Belum diisi
+                              </span>
+                            )}
+                          </td>
+
+                          <td className={`whitespace-nowrap px-4 py-3 text-xs font-semibold ${selisih < 0 ? "text-red-600" : "text-emerald-700 dark:text-emerald-300"}`}>
+                            {RUPIAH(selisih)}
+                          </td>
+
+                          <td className="px-4 py-3">
+                            <div className="flex justify-end">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setModalItem({ item, plan, entry, project })
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 px-3 py-2 text-[11px] font-semibold text-[#216A9A] transition hover:bg-blue-50 dark:border-blue-900/50 dark:text-blue-300 dark:hover:bg-blue-500/10"
+                              >
+                                <Pencil size={13} />
+                                {entry ? "Ubah Realisasi" : "Isi Realisasi"}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ))
         )}
       </section>
 
-      <FormPersekot
-        open={showForm || Boolean(editingEntry)}
-        onClose={() => { setShowForm(false); setEditingEntry(null); }}
-        onSubmit={editingEntry ? handleEdit : handleTambah}
-        initialEntry={editingEntry}
-        projects={projects}
-        monthlyPlans={plans}
-        monthlyItems={items}
-        entries={entries}
-        pengadaanByProject={pengadaanByProject}
-        rowByProject={rowByProject}
-        sertifikasiByProject={sertifikasiByProject}
-        perizinanByProject={perizinanByProject}
-      />
-
-      {selectedEntry && (
-        <DetailPersekot
-          entry={selectedEntry}
-          project={projectMap.get(String(selectedEntry.projectId))}
-          onClose={() => setSelectedEntry(null)}
-          onEdit={() => {
-            setEditingEntry(selectedEntry);
-            setSelectedEntry(null);
-          }}
-          onDelete={() => bukaHapus(selectedEntry)}
+      {modalItem && (
+        <ModalRealisasi
+          item={modalItem.item}
+          plan={modalItem.plan}
+          entry={modalItem.entry}
+          project={modalItem.project}
+          onClose={() => setModalItem(null)}
+          onSave={simpanRealisasi}
         />
-      )}
-
-      {deleteTarget && (
-        <div className="fixed inset-0 z-[10001] flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl animate-in fade-in zoom-in-95 dark:bg-slate-900">
-            <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">Hapus Persekot Dinas?</h3>
-            <p className="mt-2 text-xs leading-relaxed text-slate-500">
-              Transaksi {deleteTarget.id} tidak lagi dihitung pada Timeline. Aktivitas Rencana Anggaran akan tersedia kembali. Riwayat transaksi tetap disimpan untuk audit.
-            </p>
-            <label className="mt-4 block">
-              <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Alasan penghapusan *</span>
-              <textarea value={deleteReason} onChange={(event) => setDeleteReason(event.target.value)} rows={3} className="w-full rounded-lg border border-slate-200 bg-white p-3 text-xs outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950" placeholder="Tuliskan alasan penghapusan..." />
-            </label>
-            <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setDeleteTarget(null)} className="rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300">Batal</button>
-              <button type="button" onClick={handleHapus} disabled={!deleteReason.trim()} className="rounded-lg bg-red-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50">Ya, Hapus</button>
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );
