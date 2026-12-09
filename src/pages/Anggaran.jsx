@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import {
   Wallet,
@@ -18,6 +17,8 @@ import {
 
 import { useProjectData } from "../context/ProjectDataContext";
 import AnggaranOperasionalTabs from "../components/anggaran/persekot-dinas/AnggaranOperasionalTabs";
+import PersekotDinas from "../components/anggaran/persekot-dinas/PersekotDinas";
+import MonitoringAnggaran from "../components/anggaran/rencana-anggaran/MonitoringAnggaran";
 
 const currencyFormatter = new Intl.NumberFormat("id-ID", {
   style: "currency",
@@ -27,28 +28,26 @@ const currencyFormatter = new Intl.NumberFormat("id-ID", {
 
 const numberFormatter = new Intl.NumberFormat("id-ID");
 
-const formatRupiah = (value) =>
-  currencyFormatter.format(Number(value) || 0);
+const formatRupiah = (value) => currencyFormatter.format(Number(value) || 0);
 
-const formatJumlah = (value) =>
-  Math.round(value).toLocaleString("id-ID");
+const formatJumlah = (value) => Math.round(value).toLocaleString("id-ID");
 
 const formatBulan = (month, year) => {
   if (!month || !year) return "—";
 
-  return new Date(Number(year), Number(month) - 1, 1)
-    .toLocaleDateString("id-ID", {
+  return new Date(Number(year), Number(month) - 1, 1).toLocaleDateString(
+    "id-ID",
+    {
       month: "long",
       year: "numeric",
-    });
+    },
+  );
 };
 
 const formatTanggal = (value) => {
   if (!value) return "—";
 
-  const date = new Date(
-    `${String(value).slice(0, 10)}T00:00:00`
-  );
+  const date = new Date(`${String(value).slice(0, 10)}T00:00:00`);
 
   if (Number.isNaN(date.getTime())) return "—";
 
@@ -73,9 +72,7 @@ const contentTransition = {
 function AnimatedNumber({ value, formatter, delay = 0 }) {
   const count = useMotionValue(0);
 
-  const displayedValue = useTransform(count, (latest) =>
-    formatter(latest)
-  );
+  const displayedValue = useTransform(count, (latest) => formatter(latest));
 
   useEffect(() => {
     const controls = animate(count, Number(value) || 0, {
@@ -168,12 +165,10 @@ function StatusLabel({ status }) {
       "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
     WAITING_APPROVAL:
       "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
-    REJECTED:
-      "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400",
+    REJECTED: "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400",
     READY:
       "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
-    DRAFT:
-      "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+    DRAFT: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
     REVISION_DRAFT:
       "bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-400",
     REVISION_WAITING:
@@ -231,53 +226,39 @@ function EmptyState({ title, description }) {
 function PersekotOverview({ entries }) {
   const activeEntries = entries.filter((entry) => {
     const status = String(
-      entry.approvalStatus ||
-        entry.statusPersekot ||
-        entry.status ||
-        ""
+      entry.approvalStatus || entry.statusPersekot || entry.status || "",
     ).toUpperCase();
 
     return (
       !entry.deletedAt &&
-      ![
-        "DELETED",
-        "DIBATALKAN",
-        "DIBATALKAN_ADMIN",
-        "REJECTED",
-      ].includes(status)
+      !["DELETED", "DIBATALKAN", "DIBATALKAN_ADMIN", "REJECTED"].includes(
+        status,
+      )
     );
   });
 
   const waitingEntries = activeEntries.filter(
     (entry) =>
       String(
-        entry.approvalStatus ||
-          entry.statusPersekot ||
-          entry.status ||
-          ""
-      ).toUpperCase() === "WAITING_APPROVAL"
+        entry.approvalStatus || entry.statusPersekot || entry.status || "",
+      ).toUpperCase() === "WAITING_APPROVAL",
   );
 
   const approvedEntries = activeEntries.filter(
     (entry) =>
       String(
-        entry.approvalStatus ||
-          entry.statusPersekot ||
-          entry.status ||
-          ""
-      ).toUpperCase() === "APPROVED"
+        entry.approvalStatus || entry.statusPersekot || entry.status || "",
+      ).toUpperCase() === "APPROVED",
   );
 
   const totalBudget = activeEntries.reduce(
-    (total, entry) =>
-      total + (Number(entry.budgetAmount) || 0),
-    0
+    (total, entry) => total + (Number(entry.budgetAmount) || 0),
+    0,
   );
 
   const totalRealization = activeEntries.reduce(
-    (total, entry) =>
-      total + (Number(entry.realizationAmount) || 0),
-    0
+    (total, entry) => total + (Number(entry.realizationAmount) || 0),
+    0,
   );
 
   return (
@@ -440,15 +421,14 @@ function RencanaAnggaranOverview({ plans, items }) {
     : [];
 
   const totalEstimasi = latestItems.reduce(
-    (total, item) =>
-      total + (Number(item.estimatedBudget) || 0),
-    0
+    (total, item) => total + (Number(item.estimatedBudget) || 0),
+    0,
   );
 
   const confirmedPlans = plans.filter((plan) =>
     ["READY", "REVISION_CONFIRMED"].includes(
-      String(plan.status || "").toUpperCase()
-    )
+      String(plan.status || "").toUpperCase(),
+    ),
   );
 
   return (
@@ -483,9 +463,7 @@ function RencanaAnggaranOverview({ plans, items }) {
 
         <SummaryCard
           title="Estimasi Rencana Terbaru"
-          numericValue={
-            latestPlan?.totalEstimatedBudget ?? totalEstimasi
-          }
+          numericValue={latestPlan?.totalEstimatedBudget ?? totalEstimasi}
           formatter={formatRupiah}
           description={
             latestPlan
@@ -611,27 +589,18 @@ export default function Anggaran() {
   const data = anggaranOperasional || {};
 
   const plans = useMemo(
-    () =>
-      Array.isArray(data.monthlyPlans)
-        ? data.monthlyPlans
-        : [],
-    [data.monthlyPlans]
+    () => (Array.isArray(data.monthlyPlans) ? data.monthlyPlans : []),
+    [data.monthlyPlans],
   );
 
   const items = useMemo(
-    () =>
-      Array.isArray(data.monthlyItems)
-        ? data.monthlyItems
-        : [],
-    [data.monthlyItems]
+    () => (Array.isArray(data.monthlyItems) ? data.monthlyItems : []),
+    [data.monthlyItems],
   );
 
   const entries = useMemo(
-    () =>
-      Array.isArray(data.persekotEntries)
-        ? data.persekotEntries
-        : [],
-    [data.persekotEntries]
+    () => (Array.isArray(data.persekotEntries) ? data.persekotEntries : []),
+    [data.persekotEntries],
   );
 
   return (
@@ -683,9 +652,7 @@ export default function Anggaran() {
       >
         <div>
           <h2 className="text-base font-bold text-slate-800 dark:text-slate-100">
-            {activeTab === "pd"
-              ? "Persekot Dinas"
-              : "Rencana Anggaran"}
+            {activeTab === "pd" ? "Persekot Dinas" : "Rencana Anggaran"}
           </h2>
 
           <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
@@ -713,10 +680,7 @@ export default function Anggaran() {
           {activeTab === "pd" ? (
             <PersekotOverview entries={entries} />
           ) : (
-            <RencanaAnggaranOverview
-              plans={plans}
-              items={items}
-            />
+            <MonitoringAnggaran />
           )}
         </motion.div>
       </AnimatePresence>
