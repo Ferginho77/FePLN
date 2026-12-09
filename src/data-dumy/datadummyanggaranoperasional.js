@@ -1,4 +1,64 @@
 
+import { isPersekotAktif } from "../utils/timelinePersekotAdapter";
+import { dataDumyProyek } from "./datadumyproyek";
+import { dataDumyPengadaanTanah } from "./datadumypengadaantanah";
+import { dataDumyKompensasiROW } from "./datadumykompensasirow";
+import { DATA_DUMMY_PERIZINAN } from "./datadumyperizinan";
+
+const MASTER_TAHAPAN_SERTIFIKASI = [
+  "Penyusunan Berkas Permohonan",
+  "Pendaftaran",
+  "Pembayaran SPS I",
+  "Pengukuran Lapangan",
+  "Verifikasi Tim Ukur",
+  "PBT Terbit",
+  "Penyusunan Berkas Daftar SK",
+  "Pendaftaran SK Hak",
+  "Pembayaran SPS II",
+  "Tinjauan Panitia",
+  "Verifikasi Tim PHP",
+  "SK Hak Terbit",
+  "Penyusunan Dok. Daftar Sertifikat",
+  "Pendaftaran Sertifikat",
+  "Sertifikat Terbit",
+];
+
+const MASTER_REFERENSI_DUMMY = {
+  projects: dataDumyProyek,
+  pengadaanByProject: dataDumyPengadaanTanah,
+  rowByProject: dataDumyKompensasiROW,
+  sertifikasiByProject: {},
+  perizinanByProject: Object.fromEntries(
+    DATA_DUMMY_PERIZINAN.map((item) => [
+      String(item.projectId),
+      {
+        daftarIzin: item.daftarIzin || [],
+        riwayatUpdate: item.riwayatUpdate || [],
+      },
+    ]),
+  ),
+};
+
+const normalisasiIdReferensi = (value) =>
+  value === null || value === undefined ? "" : String(value).trim();
+
+const cocokIdTahap = (tahap, id) =>
+  normalisasiIdReferensi(tahap?.id) === normalisasiIdReferensi(id);
+
+const ambilProyekReferensi = (projectId, masterData) =>
+  (Array.isArray(masterData?.projects) ? masterData.projects : []).find(
+    (project) =>
+      normalisasiIdReferensi(project?.ProyekId ?? project?.id) ===
+      normalisasiIdReferensi(projectId),
+  );
+
+const namaBidangReferensi = {
+  pengadaan: "Pengadaan Tanah",
+  row: "Kompensasi ROW",
+  sertifikasi: "Sertifikasi",
+  perizinan: "Perizinan",
+};
+
 /* =========================================================
    1. KONSTANTA STATUS
 ========================================================= */
@@ -140,7 +200,9 @@ export const hitungStatusRealisasi = (
 
 // Status transaksi mempertimbangkan realisasi dan approval.
 export const hitungStatusPersekot = (entry) => {
-  if (!entry || entry.deletedAt) return null;
+  if (!entry || entry.deletedAt || entry.isDeleted === true) {
+    return null;
+  }
 
   if (entry.approvalStatus === STATUS_APPROVAL.APPROVED) {
     return STATUS_PERSEKOT.COMPLETED;
@@ -235,9 +297,10 @@ export const MONTHLY_BUDGET_ITEMS = [
     estimatedBudget: 15000000,
 
     deadlineStatus: STATUS_DEADLINE.ON_TIME,
-    followUpStatus: STATUS_TINDAK_LANJUT.IN_PERSEKOT,
+    followUpStatus: STATUS_TINDAK_LANJUT.PENDING,
 
-    persekotId: "PD-2026-001",
+    // Tidak ada transaksi Persekot sebelum rencana dikonfirmasi.
+    persekotId: null,
 
     createdAt: "2026-11-20T09:10:00.000+07:00",
     updatedAt: "2026-12-01T10:00:00.000+07:00",
@@ -321,58 +384,9 @@ export const MONTHLY_BUDGET_ITEMS = [
    5. DATA TRANSAKSI PERSEKOT DINAS
 ========================================================= */
 
-export const PERSEKOT_ENTRIES = [
-  {
-    id: "PD-2026-001",
-
-    monthlyPlanId: "RA-2026-12",
-    monthlyItemId: "RAI-2026-001",
-
-    // Mengunci versi RA yang menjadi referensi transaksi.
-    planVersion: 1,
-
-    // Referensi proyek.
-    projectId: "DUMMY-001",
-    projectName: "GI 150 kV Bandung Selatan",
-    projectType: "GI",
-
-    // Referensi bidang.
-    bidangKey: "pengadaan",
-    bidangName: "Pengadaan Tanah",
-
-    // Referensi izin.
-    permitId: null,
-    permitName: null,
-
-    // Referensi tahapan Timeline.
-    stageId: 4,
-    stageName: "Pengukuran",
-
-    durationDays: 7,
-
-    // Nilai rencana berasal dari aktivitas RA.
-    budgetAmount: 15000000,
-
-    // Nilai realisasi Persekot.
-    realizationAmount: 15000000,
-
-    realizationStatus: STATUS_REALISASI.FULL,
-    approvalStatus: STATUS_APPROVAL.WAITING_APPROVAL,
-
-    submittedAt: "2026-12-05T09:00:00.000+07:00",
-
-    approvedAt: null,
-    approvedBy: null,
-    approvalNote: "",
-
-    createdAt: "2026-12-03T09:00:00.000+07:00",
-    updatedAt: "2026-12-05T09:00:00.000+07:00",
-
-    deletedAt: null,
-    deletedBy: null,
-    deletionReason: "",
-  },
-];
+// Rencana masih DRAFT, sehingga belum boleh memiliki
+// transaksi Persekot Dinas aktif.
+export const PERSEKOT_ENTRIES = [];
 
 
 /* =========================================================
@@ -450,8 +464,7 @@ export const getPersekotByMonthlyItem = (
   entries.find(
     (entry) =>
       entry.monthlyItemId === monthlyItemId &&
-      !entry.deletedAt &&
-      entry.approvalStatus !== STATUS_APPROVAL.REJECTED
+      isPersekotAktif(entry)
   ) || null;
 
 
@@ -463,8 +476,7 @@ export const getPersekotByProject = (
   entries.filter(
     (entry) =>
       String(entry.projectId) === String(projectId) &&
-      !entry.deletedAt &&
-      entry.approvalStatus !== STATUS_APPROVAL.REJECTED
+      isPersekotAktif(entry)
   );
 
 
@@ -481,19 +493,19 @@ export const validasiSatuPersekotPerAktivitas = (
   const transaksiAktif = entries.filter(
     (entry) =>
       entry.monthlyItemId === monthlyItemId &&
-      !entry.deletedAt &&
-      entry.approvalStatus !== STATUS_APPROVAL.REJECTED
+      isPersekotAktif(entry)
   );
 
   return transaksiAktif.length === 0;
 };
 
 
-// Memastikan aktivitas berasal dari rencana yang sudah dikonfirmasi
+// Memastikan aktivitas berasal dari rencana yang sudah dikonfirmasi.
 export const validasiRencanaSiapPersekot = (
   planId,
   plans = MONTHLY_BUDGET_PLANS,
-  items = MONTHLY_BUDGET_ITEMS
+  items = MONTHLY_BUDGET_ITEMS,
+  masterData = MASTER_REFERENSI_DUMMY
 ) => {
   const plan = plans.find((item) => item.id === planId);
 
@@ -513,51 +525,111 @@ export const validasiRencanaSiapPersekot = (
   if (aktivitas.length === 0) return false;
 
   return aktivitas.every((item) =>
-    validasiReferensiTimeline(item)
+    validasiReferensiTimeline(item, masterData)
   );
 };
 
 
-
 // Memastikan identitas aktivitas memiliki referensi Timeline valid.
-export const validasiReferensiTimeline = (entry) => {
+export const validasiReferensiTimeline = (
+  entry,
+  masterData = MASTER_REFERENSI_DUMMY
+) => {
   if (!entry) return false;
 
-  const projectId = String(entry.projectId || "").trim();
-  const bidangKey = String(entry.bidangKey || "").trim();
-  const stageId = entry.stageId;
+  const projectId = normalisasiIdReferensi(entry.projectId);
+  const bidangKey = normalisasiIdReferensi(entry.bidangKey).toLowerCase();
+  const stageId = normalisasiIdReferensi(entry.stageId);
 
-  if (!projectId || !bidangKey) return false;
+  if (!projectId || !stageId) return false;
+
+  if (!Object.prototype.hasOwnProperty.call(namaBidangReferensi, bidangKey)) {
+    return false;
+  }
+
+  // Memastikan proyek benar-benar tersedia pada master proyek.
+  const proyek = ambilProyekReferensi(projectId, masterData);
+
+  if (!proyek) return false;
 
   if (
-    stageId === null ||
-    stageId === undefined ||
-    String(stageId).trim() === ""
+    entry.projectName &&
+    String(entry.projectName).trim() !==
+      String(proyek.NamaProyek || "").trim()
   ) {
     return false;
   }
 
-  const bidangValid = [
-    "pengadaan",
-    "row",
-    "sertifikasi",
-    "perizinan",
-  ].includes(bidangKey);
-
-  if (!bidangValid) return false;
-
-  // Perizinan wajib memiliki identitas izin.
   if (
-    bidangKey === "perizinan" &&
-    !String(entry.permitId || "").trim()
+    entry.bidangName &&
+    String(entry.bidangName).trim() !== namaBidangReferensi[bidangKey]
   ) {
     return false;
   }
 
-  // Bidang lain tidak menggunakan identitas izin.
+  let daftarTahapan = [];
+
+  if (bidangKey === "pengadaan") {
+    daftarTahapan =
+      masterData?.pengadaanByProject?.[projectId]?.tahapan || [];
+  } else if (bidangKey === "row") {
+    daftarTahapan =
+      masterData?.rowByProject?.[projectId]?.tahapan || [];
+  } else if (bidangKey === "sertifikasi") {
+    const dataSertifikasi =
+      masterData?.sertifikasiByProject?.[projectId];
+
+    daftarTahapan = Array.isArray(dataSertifikasi?.tahapan)
+      ? dataSertifikasi.tahapan
+      : MASTER_TAHAPAN_SERTIFIKASI.map((nama, index) => ({
+          id: index + 1,
+          nama,
+        }));
+  } else {
+    // Perizinan wajib memiliki izin yang valid.
+    const permitId = normalisasiIdReferensi(entry.permitId);
+
+    if (!permitId) return false;
+
+    const daftarIzin =
+      masterData?.perizinanByProject?.[projectId]?.daftarIzin || [];
+
+    const izin = daftarIzin.find(
+      (item) => normalisasiIdReferensi(item?.id) === permitId
+    );
+
+    if (!izin) return false;
+
+    if (
+      entry.permitName &&
+      String(entry.permitName).trim() !==
+        String(izin.jenisIzin || "").trim()
+    ) {
+      return false;
+    }
+
+    daftarTahapan = Array.isArray(izin.tahapan) ? izin.tahapan : [];
+  }
+
+  // Bidang selain Perizinan tidak boleh membawa permitId.
   if (
     bidangKey !== "perizinan" &&
-    entry.permitId
+    normalisasiIdReferensi(entry.permitId)
+  ) {
+    return false;
+  }
+
+  // Memastikan tahapan benar-benar ada di master bidang/izin.
+  const tahap = daftarTahapan.find((item) =>
+    cocokIdTahap(item, stageId)
+  );
+
+  if (!tahap) return false;
+
+  if (
+    entry.stageName &&
+    String(entry.stageName).trim() !==
+      String(tahap.nama || "").trim()
   ) {
     return false;
   }
@@ -570,7 +642,8 @@ export const validasiReferensiTimeline = (entry) => {
 // memiliki referensi Timeline yang lengkap.
 export const validasiSeluruhReferensiAktivitas = (
   planId,
-  items = MONTHLY_BUDGET_ITEMS
+  items = MONTHLY_BUDGET_ITEMS,
+  masterData = MASTER_REFERENSI_DUMMY
 ) => {
   const aktivitas = items.filter(
     (item) => item.planId === planId
@@ -579,12 +652,13 @@ export const validasiSeluruhReferensiAktivitas = (
   if (aktivitas.length === 0) return false;
 
   return aktivitas.every((item) =>
-    validasiReferensiTimeline(item)
+    validasiReferensiTimeline(item, masterData)
   );
 };
 
 
-// Memastikan realisasi tidak melebihi anggaran.
+// Memastikan nilai anggaran dan realisasi valid.
+// Realisasi boleh lebih besar daripada anggaran rencana.
 export const validasiNilaiPersekot = (
   budgetAmount,
   realizationAmount
@@ -601,7 +675,7 @@ export const validasiNilaiPersekot = (
 
   if (anggaran < 0 || realisasi < 0) return false;
 
-  return realisasi <= anggaran;
+  return true;
 };
 
 

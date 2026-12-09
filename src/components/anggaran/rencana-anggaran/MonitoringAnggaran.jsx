@@ -4,12 +4,12 @@ import {
   ClipboardList,
   Banknote,
   CircleCheck,
-  Clock3,
   Plus,
   Eye,
   Pencil,
-  RotateCcw,
-  FileCheck2,
+  Lock,
+  Trash2,
+  AlertCircle,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
@@ -20,14 +20,18 @@ import FormRencanaBulanan from "./FormRencanaBulanan";
 import DetailRencanaBulanan from "./DetailRencanaBulanan";
 import KonfirmasiRencana from "./KonfirmasiRencana";
 
-const rupiah = (value) =>
+import {
+  validasiReferensiTimeline,
+} from "../../../data-dumy/datadummyanggaranoperasional";
+
+const RUPIAH = (value) =>
   new Intl.NumberFormat("id-ID", {
     style: "currency",
     currency: "IDR",
     maximumFractionDigits: 0,
   }).format(Number(value) || 0);
 
-const namaBulan = (month, year) => {
+const NAMA_BULAN = (month, year) => {
   if (!month || !year) return "—";
 
   return new Date(Number(year), Number(month) - 1, 1)
@@ -37,42 +41,34 @@ const namaBulan = (month, year) => {
     });
 };
 
-const tanggal = (value) => {
-  if (!value) return "—";
-
-  const [year, month, day] = String(value).slice(0, 10).split("-");
-  const date = new Date(Number(year), Number(month) - 1, Number(day));
-
-  if (Number.isNaN(date.getTime())) return "—";
-
-  return date.toLocaleDateString("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-};
-
 const STATUS = {
   DRAFT: {
     label: "Draft",
-    className: "bg-slate-100 text-slate-600",
+    className: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
   },
   READY: {
     label: "Dikonfirmasi",
-    className: "bg-emerald-50 text-emerald-700",
+    className: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
   },
   REVISION_DRAFT: {
     label: "Draft Revisi",
-    className: "bg-orange-50 text-orange-700",
+    className: "bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-400",
   },
   REVISION_WAITING: {
     label: "Menunggu Konfirmasi",
-    className: "bg-amber-50 text-amber-700",
+    className: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
   },
   REVISION_CONFIRMED: {
     label: "Revisi Dikonfirmasi",
-    className: "bg-blue-50 text-blue-700",
+    className: "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400",
   },
+};
+
+const BIDANG_LABEL = {
+  pengadaan: "Pengadaan Tanah",
+  row: "Kompensasi ROW",
+  sertifikasi: "Sertifikasi",
+  perizinan: "Perizinan",
 };
 
 function StatusBadge({ status }) {
@@ -90,12 +86,18 @@ function StatusBadge({ status }) {
   );
 }
 
-function SummaryCard({ title, value, description, icon: Icon, color }) {
+function SummaryCard({
+  title,
+  value,
+  description,
+  icon: Icon,
+  color,
+}) {
   const colors = {
-    blue: "bg-blue-50 text-blue-600",
-    green: "bg-emerald-50 text-emerald-600",
-    orange: "bg-orange-50 text-orange-600",
-    violet: "bg-violet-50 text-violet-600",
+    blue: "bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400",
+    green: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400",
+    orange: "bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-400",
+    violet: "bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400",
   };
 
   return (
@@ -107,19 +109,21 @@ function SummaryCard({ title, value, description, icon: Icon, color }) {
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-500">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {title}
           </p>
+
           <p className="mt-2 truncate text-xl font-bold text-slate-800 dark:text-slate-100">
             {value}
           </p>
+
           <p className="mt-1 text-xs text-slate-400">
             {description}
           </p>
         </div>
 
         <span
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${colors[color]}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${colors[color] || colors.blue}`}
         >
           <Icon size={20} />
         </span>
@@ -128,21 +132,52 @@ function SummaryCard({ title, value, description, icon: Icon, color }) {
   );
 }
 
-function buatIdRencana(month, year) {
-  return `RA-${year}-${String(month).padStart(2, "0")}`;
+function buatIdRencana(month, year, existingPlans) {
+  const dasar = `RA-${year}-${String(month).padStart(2, "0")}`;
+
+  if (!existingPlans.some((item) => item.id === dasar)) {
+    return dasar;
+  }
+
+  let nomor = 2;
+  while (
+    existingPlans.some((item) => item.id === `${dasar}-${nomor}`)
+  ) {
+    nomor += 1;
+  }
+
+  return `${dasar}-${nomor}`;
 }
 
-function buatIdAktivitas(year, existingItems) {
+function buatIdAktivitas(year, existingItems, reservedIds = []) {
   const prefix = `RAI-${year}-`;
 
-  const nomorTerbesar = existingItems.reduce((max, item) => {
-    if (!String(item.id || "").startsWith(prefix)) return max;
+  const nomorTerbesar = [
+    ...existingItems.map((item) => item.id),
+    ...reservedIds,
+  ].reduce((max, id) => {
+    if (!String(id || "").startsWith(prefix)) return max;
 
-    const nomor = Number(String(item.id).slice(prefix.length));
-    return Number.isFinite(nomor) ? Math.max(max, nomor) : max;
+    const nomor = Number(String(id).slice(prefix.length));
+
+    return Number.isFinite(nomor)
+      ? Math.max(max, nomor)
+      : max;
   }, 0);
 
   return `${prefix}${String(nomorTerbesar + 1).padStart(3, "0")}`;
+}
+
+function dapatDiedit(plan) {
+  return ["DRAFT", "REVISION_DRAFT"].includes(
+    String(plan?.status || "").toUpperCase()
+  );
+}
+
+function sudahDikonfirmasi(plan) {
+  return ["READY", "REVISION_CONFIRMED"].includes(
+    String(plan?.status || "").toUpperCase()
+  );
 }
 
 export default function MonitoringAnggaran() {
@@ -153,8 +188,13 @@ export default function MonitoringAnggaran() {
 
   const { tampilkanNotifikasi } = useNotifikasi();
 
-  const plans = anggaranOperasional?.monthlyPlans || [];
-  const items = anggaranOperasional?.monthlyItems || [];
+  const plans = Array.isArray(anggaranOperasional?.monthlyPlans)
+    ? anggaranOperasional.monthlyPlans
+    : [];
+
+  const items = Array.isArray(anggaranOperasional?.monthlyItems)
+    ? anggaranOperasional.monthlyItems
+    : [];
 
   const [formOpen, setFormOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
@@ -182,11 +222,7 @@ export default function MonitoringAnggaran() {
     (item) => item.planId === selectedPlanId
   );
 
-  const confirmedCount = plans.filter((plan) =>
-    ["READY", "REVISION_CONFIRMED"].includes(
-      String(plan.status).toUpperCase()
-    )
-  ).length;
+  const confirmedCount = plans.filter(sudahDikonfirmasi).length;
 
   const totalEstimasi = items.reduce(
     (total, item) =>
@@ -208,6 +244,8 @@ export default function MonitoringAnggaran() {
   };
 
   const bukaEdit = (plan) => {
+    if (!dapatDiedit(plan)) return;
+
     setSelectedPlanId(plan.id);
     setFormMode("edit");
     setDetailOpen(false);
@@ -215,6 +253,8 @@ export default function MonitoringAnggaran() {
   };
 
   const mulaiRevisi = (plan) => {
+    if (!sudahDikonfirmasi(plan)) return;
+
     const aktivitasLama = items.filter(
       (item) => item.planId === plan.id
     );
@@ -228,7 +268,7 @@ export default function MonitoringAnggaran() {
 
     updateAnggaranOperasional((current) => ({
       ...current,
-      monthlyPlans: current.monthlyPlans.map((item) =>
+      monthlyPlans: (current.monthlyPlans || []).map((item) =>
         item.id === plan.id
           ? {
               ...item,
@@ -254,7 +294,7 @@ export default function MonitoringAnggaran() {
 
     const planId =
       formMode === "create"
-        ? buatIdRencana(plan.month, plan.year)
+        ? buatIdRencana(plan.month, plan.year, currentPlans)
         : plan.id;
 
     const planLama = currentPlans.find(
@@ -277,25 +317,48 @@ export default function MonitoringAnggaran() {
       }
     }
 
+    if (
+      formMode !== "create" &&
+      (!planLama || !dapatDiedit(planLama))
+    ) {
+      tampilkanNotifikasi(
+        "duplikat",
+        "Rencana ini tidak dapat diedit karena sudah dikonfirmasi."
+      );
+      return;
+    }
+
     const sekarang = new Date().toISOString();
+    const reservedIds = [];
 
     const activitiesFinal = activities.map((activity) => {
       const existing = currentItems.find(
         (item) => item.id === activity.id
       );
 
+      let activityId = activity.id;
+
+      if (!activityId) {
+        activityId = buatIdAktivitas(
+          plan.year,
+          currentItems,
+          reservedIds
+        );
+        reservedIds.push(activityId);
+      }
+
       return {
         ...activity,
-        id:
-          activity.id ||
-          buatIdAktivitas(plan.year, currentItems),
+        id: activityId,
         planId,
         confirmationDeadline: activity.activityDate
           ? (() => {
               const date = new Date(
                 `${activity.activityDate}T00:00:00`
               );
+
               date.setDate(date.getDate() - 21);
+
               return [
                 date.getFullYear(),
                 String(date.getMonth() + 1).padStart(2, "0"),
@@ -308,6 +371,7 @@ export default function MonitoringAnggaran() {
               const deadline = new Date(
                 `${activity.activityDate}T00:00:00`
               );
+
               deadline.setDate(deadline.getDate() - 21);
 
               const today = new Date();
@@ -316,8 +380,7 @@ export default function MonitoringAnggaran() {
               return today > deadline ? "OVERDUE" : "ON_TIME";
             })()
           : null,
-        followUpStatus:
-          existing?.followUpStatus || "PENDING",
+        followUpStatus: existing?.followUpStatus || "PENDING",
         persekotId: existing?.persekotId || null,
         createdAt: existing?.createdAt || sekarang,
         updatedAt: sekarang,
@@ -349,14 +412,16 @@ export default function MonitoringAnggaran() {
 
     updateAnggaranOperasional((current) => ({
       ...current,
+
       monthlyPlans:
         formMode === "create"
-          ? [...current.monthlyPlans, planFinal]
-          : current.monthlyPlans.map((item) =>
+          ? [...(current.monthlyPlans || []), planFinal]
+          : (current.monthlyPlans || []).map((item) =>
               item.id === planId ? planFinal : item
             ),
+
       monthlyItems: [
-        ...current.monthlyItems.filter(
+        ...(current.monthlyItems || []).filter(
           (item) => item.planId !== planId
         ),
         ...activitiesFinal,
@@ -381,14 +446,41 @@ export default function MonitoringAnggaran() {
   const konfirmasiRencana = () => {
     if (!selectedPlan) return;
 
+    const aktivitas = items.filter(
+      (item) => item.planId === selectedPlan.id
+    );
+
+    if (aktivitas.length === 0) {
+      tampilkanNotifikasi(
+        "duplikat",
+        "Rencana harus memiliki minimal satu aktivitas."
+      );
+      return;
+    }
+
+    const referensiTidakValid = aktivitas.find(
+      (item) => !validasiReferensiTimeline(item)
+    );
+
+    if (referensiTidakValid) {
+      tampilkanNotifikasi(
+        "duplikat",
+        `Referensi proyek, bidang, atau tahapan pada ${referensiTidakValid.activityName || "salah satu aktivitas"} belum valid.`
+      );
+      return;
+    }
+
     const sekarang = new Date().toISOString();
-    const isRevisi =
-      selectedPlan.status === "REVISION_DRAFT" ||
-      selectedPlan.status === "REVISION_WAITING";
+
+    const isRevisi = [
+      "REVISION_DRAFT",
+      "REVISION_WAITING",
+    ].includes(String(selectedPlan.status).toUpperCase());
 
     updateAnggaranOperasional((current) => ({
       ...current,
-      monthlyPlans: current.monthlyPlans.map((plan) =>
+
+      monthlyPlans: (current.monthlyPlans || []).map((plan) =>
         plan.id === selectedPlan.id
           ? {
               ...plan,
@@ -410,14 +502,59 @@ export default function MonitoringAnggaran() {
 
     tampilkanNotifikasi(
       "simpan",
-      "Rencana anggaran berhasil dikonfirmasi dan aktivitasnya tersedia untuk Persekot Dinas."
+      "Rencana anggaran berhasil dikonfirmasi. Aktivitasnya siap diteruskan ke Persekot Dinas."
     );
   };
 
-  const dapatDiedit = (plan) =>
-    ["DRAFT", "REVISION_DRAFT"].includes(
-      String(plan?.status || "").toUpperCase()
+  const hapusAktivitas = (activity) => {
+    if (!selectedPlan || !dapatDiedit(selectedPlan)) return;
+
+    if (activity.persekotId) {
+      tampilkanNotifikasi(
+        "duplikat",
+        "Aktivitas yang sudah terhubung ke Persekot tidak dapat dihapus."
+      );
+      return;
+    }
+
+    const setuju = window.confirm(
+      `Hapus aktivitas "${activity.activityName}" dari rencana ini?`
     );
+
+    if (!setuju) return;
+
+    const sisaAktivitas = selectedItems.filter(
+      (item) => item.id !== activity.id
+    );
+
+    const total = sisaAktivitas.reduce(
+      (sum, item) =>
+        sum + Math.max(0, Number(item.estimatedBudget) || 0),
+      0
+    );
+
+    updateAnggaranOperasional((current) => ({
+      ...current,
+      monthlyItems: (current.monthlyItems || []).filter(
+        (item) => item.id !== activity.id
+      ),
+      monthlyPlans: (current.monthlyPlans || []).map((plan) =>
+        plan.id === selectedPlan.id
+          ? {
+              ...plan,
+              totalActivities: sisaAktivitas.length,
+              totalEstimatedBudget: total,
+              updatedAt: new Date().toISOString(),
+            }
+          : plan
+      ),
+    }));
+
+    tampilkanNotifikasi(
+      "hapus",
+      "Aktivitas berhasil dihapus dari rencana anggaran."
+    );
+  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -429,13 +566,15 @@ export default function MonitoringAnggaran() {
           icon={CalendarDays}
           color="blue"
         />
+
         <SummaryCard
           title="Rencana Dikonfirmasi"
           value={confirmedCount}
-          description="Siap digunakan untuk Persekot"
+          description="Siap diteruskan ke Persekot"
           icon={CircleCheck}
           color="green"
         />
+
         <SummaryCard
           title="Total Aktivitas"
           value={jumlahAktivitas}
@@ -443,9 +582,10 @@ export default function MonitoringAnggaran() {
           icon={ClipboardList}
           color="orange"
         />
+
         <SummaryCard
           title="Total Estimasi"
-          value={rupiah(totalEstimasi)}
+          value={RUPIAH(totalEstimasi)}
           description="Akumulasi seluruh rencana"
           icon={Banknote}
           color="violet"
@@ -458,6 +598,7 @@ export default function MonitoringAnggaran() {
             <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
               Monitoring Kebutuhan Anggaran Operasional
             </h2>
+
             <p className="mt-1 text-xs text-slate-400">
               Rencana kebutuhan anggaran dan aktivitas operasional setiap bulan.
             </p>
@@ -475,14 +616,16 @@ export default function MonitoringAnggaran() {
 
         {sortedPlans.length === 0 ? (
           <div className="flex min-h-64 flex-col items-center justify-center px-5 py-12 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-500">
+            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-500 dark:bg-blue-500/10 dark:text-blue-400">
               <CalendarDays size={24} />
             </span>
+
             <h3 className="mt-4 text-sm font-semibold text-slate-700 dark:text-slate-200">
               Belum ada rencana anggaran
             </h3>
+
             <p className="mt-1 max-w-sm text-xs text-slate-400">
-              Buat rencana anggaran bulanan untuk mencatat kebutuhan dan aktivitas operasional.
+              Buat rencana bulanan untuk mencatat kebutuhan dan aktivitas operasional.
             </p>
           </div>
         ) : (
@@ -514,20 +657,28 @@ export default function MonitoringAnggaran() {
                     (item) => item.planId === plan.id
                   );
 
+                  const locked = sudahDikonfirmasi(plan);
+
                   return (
                     <motion.tr
                       key={plan.id}
                       initial={{ opacity: 0, x: -8 }}
                       animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.25, delay: index * 0.04 }}
+                      transition={{
+                        duration: 0.25,
+                        delay: Math.min(index * 0.04, 0.25),
+                      }}
                       className="transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
                     >
                       <td className="px-4 py-3">
                         <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                          {namaBulan(plan.month, plan.year)}
+                          {NAMA_BULAN(plan.month, plan.year)}
                         </p>
+
                         <p className="mt-1 text-[10px] text-slate-400">
-                          {plan.id}
+                          {locked
+                            ? "Rencana telah dikunci"
+                            : "Rencana dapat dikelola"}
                         </p>
                       </td>
 
@@ -536,7 +687,7 @@ export default function MonitoringAnggaran() {
                       </td>
 
                       <td className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                        {rupiah(plan.totalEstimatedBudget)}
+                        {RUPIAH(plan.totalEstimatedBudget)}
                       </td>
 
                       <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
@@ -544,7 +695,16 @@ export default function MonitoringAnggaran() {
                       </td>
 
                       <td className="px-4 py-3">
-                        <StatusBadge status={plan.status} />
+                        <div className="flex flex-col items-start gap-1.5">
+                          <StatusBadge status={plan.status} />
+
+                          {locked && (
+                            <span className="inline-flex items-center gap-1 text-[10px] text-slate-400">
+                              <Lock size={10} />
+                              Terkunci
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="px-4 py-3">
@@ -553,7 +713,7 @@ export default function MonitoringAnggaran() {
                             type="button"
                             title="Lihat detail"
                             onClick={() => bukaDetail(plan.id)}
-                            className="rounded-lg p-2 text-slate-500 transition hover:bg-blue-50 hover:text-blue-600"
+                            className="rounded-lg p-2 text-slate-500 transition hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-500/10"
                           >
                             <Eye size={15} />
                           </button>
@@ -563,7 +723,7 @@ export default function MonitoringAnggaran() {
                               type="button"
                               title="Edit rencana"
                               onClick={() => bukaEdit(plan)}
-                              className="rounded-lg p-2 text-slate-500 transition hover:bg-blue-50 hover:text-blue-600"
+                              className="rounded-lg p-2 text-slate-500 transition hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-500/10"
                             >
                               <Pencil size={15} />
                             </button>
@@ -584,7 +744,9 @@ export default function MonitoringAnggaran() {
           <FormRencanaBulanan
             key={`${formMode}-${selectedPlanId || "baru"}`}
             mode={formMode}
-            plan={plans.find((item) => item.id === selectedPlanId) || null}
+            plan={
+              plans.find((item) => item.id === selectedPlanId) || null
+            }
             activities={items.filter(
               (item) => item.planId === selectedPlanId
             )}
@@ -603,6 +765,7 @@ export default function MonitoringAnggaran() {
             onEdit={() => bukaEdit(selectedPlan)}
             onRevise={() => mulaiRevisi(selectedPlan)}
             onConfirm={() => bukaKonfirmasi(selectedPlan)}
+            onDeleteActivity={hapusAktivitas}
           />
         )}
 

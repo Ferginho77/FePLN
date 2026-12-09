@@ -1,3 +1,4 @@
+
 import {
   createContext,
   useCallback,
@@ -489,11 +490,22 @@ const gabungkanDataByProject = (
   deletedProjectIds = [],
 ) => {
   const idTerhapus = new Set(deletedProjectIds.map(String));
+  const hasil = { ...(dataAwal || {}) };
 
-  const hasil = {
-    ...dataAwal,
-    ...dataTersimpan,
-  };
+  Object.entries(dataTersimpan || {}).forEach(([projectId, projectData]) => {
+    if (idTerhapus.has(String(projectId))) return;
+
+    const dataDefault = hasil[projectId];
+
+    hasil[projectId] =
+      dataDefault &&
+      dataDefault !== null &&
+      typeof dataDefault === "object" &&
+      projectData &&
+      typeof projectData === "object"
+        ? { ...dataDefault, ...projectData }
+        : projectData;
+  });
 
   idTerhapus.forEach((id) => {
     delete hasil[id];
@@ -502,29 +514,61 @@ const gabungkanDataByProject = (
   return hasil;
 };
 
-// Membaca data dari LocalStorage.
+// Membaca dan memigrasikan LocalStorage tanpa menghapus data sumber.
+// Versi 1 adalah format yang saat ini digunakan GARIS. Data lama tanpa
+// properti version diterima hanya jika bentuk objeknya masih dikenali.
 const bacaDataTersimpan = () => {
   const dataAwal = buatDataAwal();
 
   if (typeof window === "undefined") {
-    return dataAwal;
+    return { data: dataAwal, bolehSimpan: true };
   }
 
   try {
     const dataTersimpan = localStorage.getItem(STORAGE_KEY);
 
     if (!dataTersimpan) {
-      return dataAwal;
+      return { data: dataAwal, bolehSimpan: true };
     }
 
     const parsedData = JSON.parse(dataTersimpan);
 
-    if (!parsedData || parsedData.version !== STORAGE_VERSION) {
-      console.warn(
-        "Versi LocalStorage GARIS tidak sesuai. Menggunakan data awal.",
+    if (
+      !parsedData ||
+      typeof parsedData !== "object" ||
+      Array.isArray(parsedData)
+    ) {
+      console.error(
+        "LocalStorage GARIS tidak berbentuk objek. Data asli dipertahankan dan penyimpanan sementara dinonaktifkan.",
       );
 
-      return dataAwal;
+      return { data: dataAwal, bolehSimpan: false };
+    }
+
+    const versiTersimpan = parsedData.version ?? 1;
+    const versiDidukung = versiTersimpan === 1;
+
+    if (!versiDidukung) {
+      console.warn(
+        "Versi LocalStorage GARIS belum didukung. Data asli tidak ditimpa.",
+      );
+
+      return { data: dataAwal, bolehSimpan: false };
+    }
+
+    const strukturDikenali =
+      Array.isArray(parsedData.projects) ||
+      parsedData.pengadaanByProject ||
+      parsedData.rowByProject ||
+      parsedData.sertifikasiByProject ||
+      parsedData.perizinanByProject;
+
+    if (!strukturDikenali) {
+      console.error(
+        "Struktur LocalStorage GARIS tidak dikenali. Data asli dipertahankan dan penyimpanan sementara dinonaktifkan.",
+      );
+
+      return { data: dataAwal, bolehSimpan: false };
     }
 
     const deletedProjectIds = Array.from(
@@ -542,13 +586,13 @@ const bacaDataTersimpan = () => {
 
     const projectsGabungan = gabungkanProjects(
       dataAwal.projects,
-      parsedData.projects || [],
+      Array.isArray(parsedData.projects) ? parsedData.projects : [],
     ).filter((project) => {
       const id = String(project.ProyekId || project.id || "");
       return id && !idTerhapus.has(id);
     });
 
-    return {
+    const dataHasil = {
       ...dataAwal,
       ...parsedData,
       version: STORAGE_VERSION,
@@ -590,14 +634,21 @@ const bacaDataTersimpan = () => {
         parsedData.anggaranOperasional,
       ),
     };
+
+    return { data: dataHasil, bolehSimpan: true };
   } catch (error) {
-    console.error("Gagal membaca LocalStorage GARIS:", error);
-    return dataAwal;
+    console.error(
+      "Gagal membaca LocalStorage GARIS. Data sumber tidak ditimpa:",
+      error,
+    );
+
+    return { data: dataAwal, bolehSimpan: false };
   }
 };
 
 export function ProjectDataProvider({ children }) {
-  const [data, setData] = useState(bacaDataTersimpan);
+  const [hasilBacaAwal] = useState(() => bacaDataTersimpan());
+  const [data, setData] = useState(hasilBacaAwal.data);
 
   const {
     projects = [],
@@ -633,7 +684,11 @@ export function ProjectDataProvider({ children }) {
   ]);
 
   // Penyimpanan seluruh data ke LocalStorage.
+  // Jika data lama rusak atau versinya tidak dikenal, data sumber
+  // tidak akan ditimpa oleh data default.
   useEffect(() => {
+    if (!hasilBacaAwal.bolehSimpan) return;
+
     try {
       localStorage.setItem(
         STORAGE_KEY,
@@ -646,7 +701,7 @@ export function ProjectDataProvider({ children }) {
     } catch (error) {
       console.error("Gagal menyimpan data GARIS ke LocalStorage:", error);
     }
-  }, [data]);
+  }, [data, hasilBacaAwal.bolehSimpan]);
 
   // Mendaftarkan proyek baru dan menginisialisasi empat bidangnya.
   const registerProject = useCallback((project) => {
