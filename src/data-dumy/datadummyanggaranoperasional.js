@@ -1,3 +1,4 @@
+
 /* =========================================================
    1. KONSTANTA STATUS
 ========================================================= */
@@ -70,7 +71,10 @@ export const parseTanggalLokal = (tanggal) => {
 
 // Mengubah Date menjadi format YYYY-MM-DD.
 export const formatTanggalLokal = (tanggal) => {
-  if (!(tanggal instanceof Date) || Number.isNaN(tanggal.getTime())) {
+  if (
+    !(tanggal instanceof Date) ||
+    Number.isNaN(tanggal.getTime())
+  ) {
     return null;
   }
 
@@ -115,7 +119,8 @@ export const hitungStatusDeadline = (
 // Menghitung total estimasi seluruh aktivitas dalam satu rencana.
 export const hitungTotalEstimasi = (items = []) =>
   items.reduce(
-    (total, item) => total + Math.max(0, Number(item.estimatedBudget) || 0),
+    (total, item) =>
+      total + Math.max(0, Number(item.estimatedBudget) || 0),
     0
   );
 
@@ -164,7 +169,7 @@ export const hitungStatusPersekot = (entry) => {
 
 
 /* =========================================================
-   3. DATA RENCANA ANGGARAN BULANAN (RA)
+   3. DATA RENCANA ANGGARAN BULANAN
 ========================================================= */
 
 export const MONTHLY_BUDGET_PLANS = [
@@ -174,7 +179,9 @@ export const MONTHLY_BUDGET_PLANS = [
     month: 12,
     year: 2026,
 
-    status: STATUS_RENCANA.READY,
+    // DRAFT karena dua aktivitas dummy belum memiliki
+    // referensi proyek, bidang, dan tahapan yang lengkap.
+    status: STATUS_RENCANA.DRAFT,
 
     version: 1,
 
@@ -182,10 +189,10 @@ export const MONTHLY_BUDGET_PLANS = [
     totalActivities: 3,
 
     createdAt: "2026-11-20T09:00:00.000+07:00",
-    updatedAt: "2026-12-01T10:00:00.000+07:00",
+    updatedAt: "2026-12-09T13:00:00.000+07:00",
 
-    confirmedAt: "2026-12-01T10:00:00.000+07:00",
-    confirmedBy: "ADMIN",
+    confirmedAt: null,
+    confirmedBy: null,
 
     revisionHistory: [],
   },
@@ -193,7 +200,7 @@ export const MONTHLY_BUDGET_PLANS = [
 
 
 /* =========================================================
-   4. DATA AKTIVITAS RENCANA ANGGARAN (RA)
+   4. DATA AKTIVITAS RENCANA ANGGARAN
 ========================================================= */
 
 export const MONTHLY_BUDGET_ITEMS = [
@@ -204,6 +211,23 @@ export const MONTHLY_BUDGET_ITEMS = [
     activityName: "Pengukuran dan Pematokan Lokasi",
     description:
       "Kegiatan pengukuran dan pematokan lokasi pekerjaan proyek.",
+
+    // Referensi proyek.
+    projectId: "DUMMY-001",
+    projectName: "GI 150 kV Bandung Selatan",
+    projectType: "GI",
+
+    // Referensi bidang.
+    bidangKey: "pengadaan",
+    bidangName: "Pengadaan Tanah",
+
+    // Referensi izin hanya digunakan untuk Perizinan.
+    permitId: null,
+    permitName: null,
+
+    // ID tahapan sesuai Timeline Pengadaan Tanah.
+    stageId: 4,
+    stageName: "Pengukuran",
 
     activityDate: "2026-12-28",
     confirmationDeadline: "2026-12-07",
@@ -227,6 +251,20 @@ export const MONTHLY_BUDGET_ITEMS = [
     description:
       "Koordinasi dan sosialisasi rencana kegiatan kepada masyarakat setempat.",
 
+    // Belum dipetakan. Harus dipilih melalui form aplikasi.
+    projectId: null,
+    projectName: "",
+    projectType: "",
+
+    bidangKey: null,
+    bidangName: "",
+
+    permitId: null,
+    permitName: null,
+
+    stageId: null,
+    stageName: "",
+
     activityDate: "2026-12-18",
     confirmationDeadline: "2026-11-27",
 
@@ -238,7 +276,7 @@ export const MONTHLY_BUDGET_ITEMS = [
     persekotId: null,
 
     createdAt: "2026-11-20T09:15:00.000+07:00",
-    updatedAt: "2026-12-01T10:00:00.000+07:00",
+    updatedAt: "2026-12-09T13:00:00.000+07:00",
   },
 
   {
@@ -248,6 +286,20 @@ export const MONTHLY_BUDGET_ITEMS = [
     activityName: "Survey Lapangan",
     description:
       "Pelaksanaan survey lapangan untuk kebutuhan persiapan pekerjaan.",
+
+    // Belum dipetakan. Harus dipilih melalui form aplikasi.
+    projectId: null,
+    projectName: "",
+    projectType: "",
+
+    bidangKey: null,
+    bidangName: "",
+
+    permitId: null,
+    permitName: null,
+
+    stageId: null,
+    stageName: "",
 
     activityDate: "2026-12-30",
     confirmationDeadline: "2026-12-09",
@@ -260,13 +312,13 @@ export const MONTHLY_BUDGET_ITEMS = [
     persekotId: null,
 
     createdAt: "2026-11-20T09:20:00.000+07:00",
-    updatedAt: "2026-12-01T10:00:00.000+07:00",
+    updatedAt: "2026-12-09T13:00:00.000+07:00",
   },
 ];
 
 
 /* =========================================================
-   5. DATA TRANSAKSI PERSEKOT DINAS (PD)
+   5. DATA TRANSAKSI PERSEKOT DINAS
 ========================================================= */
 
 export const PERSEKOT_ENTRIES = [
@@ -279,23 +331,29 @@ export const PERSEKOT_ENTRIES = [
     // Mengunci versi RA yang menjadi referensi transaksi.
     planVersion: 1,
 
-    // Referensi proyek sesuai datadumyproyek.js.
+    // Referensi proyek.
     projectId: "DUMMY-001",
+    projectName: "GI 150 kV Bandung Selatan",
     projectType: "GI",
 
-    // pengadaan | row | sertifikasi | perizinan
+    // Referensi bidang.
     bidangKey: "pengadaan",
+    bidangName: "Pengadaan Tanah",
 
-    // Wajib diisi apabila bidangKey adalah perizinan.
+    // Referensi izin.
     permitId: null,
+    permitName: null,
 
-    // ID tahapan sesuai Timeline bidang terkait.
+    // Referensi tahapan Timeline.
     stageId: 4,
+    stageName: "Pengukuran",
 
     durationDays: 7,
 
-    // Tidak mengubah estimasi asli RA.
+    // Nilai rencana berasal dari aktivitas RA.
     budgetAmount: 15000000,
+
+    // Nilai realisasi Persekot.
     realizationAmount: 15000000,
 
     realizationStatus: STATUS_REALISASI.FULL,
@@ -335,7 +393,6 @@ export const PERSEKOT_APPROVAL_HISTORY = [];
    8. AUDIT PENGHAPUSAN PERSEKOT
 ========================================================= */
 
-
 export const PERSEKOT_AUDIT_LOGS = [];
 
 
@@ -344,7 +401,7 @@ export const PERSEKOT_AUDIT_LOGS = [];
 ========================================================= */
 
 export const DATA_DUMMY_ANGGARAN_OPERASIONAL = {
-  version: 1,
+  version: 2,
 
   budgetLeadDays: BUDGET_LEAD_DAYS,
 
@@ -393,7 +450,8 @@ export const getPersekotByMonthlyItem = (
   entries.find(
     (entry) =>
       entry.monthlyItemId === monthlyItemId &&
-      !entry.deletedAt
+      !entry.deletedAt &&
+      entry.approvalStatus !== STATUS_APPROVAL.REJECTED
   ) || null;
 
 
@@ -405,7 +463,8 @@ export const getPersekotByProject = (
   entries.filter(
     (entry) =>
       String(entry.projectId) === String(projectId) &&
-      !entry.deletedAt
+      !entry.deletedAt &&
+      entry.approvalStatus !== STATUS_APPROVAL.REJECTED
   );
 
 
@@ -422,32 +481,59 @@ export const validasiSatuPersekotPerAktivitas = (
   const transaksiAktif = entries.filter(
     (entry) =>
       entry.monthlyItemId === monthlyItemId &&
-      !entry.deletedAt
+      !entry.deletedAt &&
+      entry.approvalStatus !== STATUS_APPROVAL.REJECTED
   );
 
   return transaksiAktif.length === 0;
 };
 
 
-// Memastikan aktivitas berasal dari rencana yang sudah dikonfirmasi.
+// Memastikan aktivitas berasal dari rencana yang sudah dikonfirmasi
 export const validasiRencanaSiapPersekot = (
   planId,
-  plans = MONTHLY_BUDGET_PLANS
+  plans = MONTHLY_BUDGET_PLANS,
+  items = MONTHLY_BUDGET_ITEMS
 ) => {
   const plan = plans.find((item) => item.id === planId);
 
   if (!plan) return false;
 
-  return (
-    plan.status === STATUS_RENCANA.READY ||
-    plan.status === STATUS_RENCANA.REVISION_CONFIRMED
+  const statusSiap = [
+    STATUS_RENCANA.READY,
+    STATUS_RENCANA.REVISION_CONFIRMED,
+  ].includes(plan.status);
+
+  if (!statusSiap) return false;
+
+  const aktivitas = items.filter(
+    (item) => item.planId === planId
+  );
+
+  if (aktivitas.length === 0) return false;
+
+  return aktivitas.every((item) =>
+    validasiReferensiTimeline(item)
   );
 };
 
 
-// Memastikan transaksi memiliki referensi Timeline yang valid.
+
+// Memastikan identitas aktivitas memiliki referensi Timeline valid.
 export const validasiReferensiTimeline = (entry) => {
-  if (!entry?.projectId || !entry?.bidangKey || !entry?.stageId) {
+  if (!entry) return false;
+
+  const projectId = String(entry.projectId || "").trim();
+  const bidangKey = String(entry.bidangKey || "").trim();
+  const stageId = entry.stageId;
+
+  if (!projectId || !bidangKey) return false;
+
+  if (
+    stageId === null ||
+    stageId === undefined ||
+    String(stageId).trim() === ""
+  ) {
     return false;
   }
 
@@ -456,18 +542,45 @@ export const validasiReferensiTimeline = (entry) => {
     "row",
     "sertifikasi",
     "perizinan",
-  ].includes(entry.bidangKey);
+  ].includes(bidangKey);
 
   if (!bidangValid) return false;
 
+  // Perizinan wajib memiliki identitas izin.
   if (
-    entry.bidangKey === "perizinan" &&
-    !entry.permitId
+    bidangKey === "perizinan" &&
+    !String(entry.permitId || "").trim()
+  ) {
+    return false;
+  }
+
+  // Bidang lain tidak menggunakan identitas izin.
+  if (
+    bidangKey !== "perizinan" &&
+    entry.permitId
   ) {
     return false;
   }
 
   return true;
+};
+
+
+// Memastikan seluruh aktivitas dalam rencana
+// memiliki referensi Timeline yang lengkap.
+export const validasiSeluruhReferensiAktivitas = (
+  planId,
+  items = MONTHLY_BUDGET_ITEMS
+) => {
+  const aktivitas = items.filter(
+    (item) => item.planId === planId
+  );
+
+  if (aktivitas.length === 0) return false;
+
+  return aktivitas.every((item) =>
+    validasiReferensiTimeline(item)
+  );
 };
 
 
@@ -479,7 +592,10 @@ export const validasiNilaiPersekot = (
   const anggaran = Number(budgetAmount);
   const realisasi = Number(realizationAmount);
 
-  if (!Number.isFinite(anggaran) || !Number.isFinite(realisasi)) {
+  if (
+    !Number.isFinite(anggaran) ||
+    !Number.isFinite(realisasi)
+  ) {
     return false;
   }
 
