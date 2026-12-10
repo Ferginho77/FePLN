@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Wallet } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
-import AnggaranOperasionalTabs from "../components/anggaran/persekot-dinas/AnggaranOperasionalTabs";
+import AnggaranOperasionalTabs from "../components/anggaran/persekot-dinas/navigasi/AnggaranOperasionalTabs";
 import PersekotDinas from "../components/anggaran/persekot-dinas/PersekotDinas";
 import MonitoringAnggaran from "../components/anggaran/rencana-anggaran/MonitoringAnggaran";
 
