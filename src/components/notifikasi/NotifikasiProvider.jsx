@@ -1,3 +1,4 @@
+
 import {
   createContext,
   useCallback,
@@ -91,7 +92,7 @@ export function NotifikasiProvider({ children }) {
       {notifikasi && (
         <div
           key={notifikasi.id}
-          className="fixed right-4 top-4 z-[11000] w-[calc(100%-2rem)] max-w-sm animate-notifikasi"
+          className="fixed right-4 top-4 z-[2147483600] w-[calc(100%-2rem)] max-w-sm animate-notifikasi"
           role={isWarning ? "alert" : "status"}
           aria-live={isWarning ? "assertive" : "polite"}
         >
