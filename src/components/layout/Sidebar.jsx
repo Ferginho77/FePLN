@@ -12,6 +12,7 @@ import {
   Locate,
   Archive,
   UtilityPole,
+  ChartNoAxesCombined,
 } from "lucide-react";
 
 import {
@@ -28,6 +29,7 @@ const navigationIcons = {
   projects: Locate,
   visualization: UtilityPole,
   budget: Banknote,
+  kpi: ChartNoAxesCombined,
   perizinan: FileText,
   pengadaan: Map,
   row: Coins,
@@ -51,6 +53,10 @@ const navigationGroups = [
   {
     key: "finance",
     title: "Keuangan",
+  },
+  {
+    key: "performance",
+    title: "Kinerja",
   },
   {
     key: "work",

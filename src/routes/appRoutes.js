@@ -2,6 +2,7 @@
 import Dashboard from "../pages/Dashboard";
 import Proyek from "../pages/Proyek";
 import Anggaran from "../pages/Anggaran";
+import KPI from "../pages/KPI";
 import Perizinan from "../pages/Perizinan";
 import PengadaanTanah from "../pages/PengadaanTanah";
 import KompensasiRow from "../pages/KompensasiRow";
@@ -20,6 +21,7 @@ export const ROUTE_PATHS = Object.freeze({
   DASHBOARD: "/dashboard",
   PROJECTS: "/proyek",
   BUDGET: "/anggaran",
+  KPI: "/kpi",
 
   PERIZINAN: "/perizinan",
   PENGADAAN: "/pengadaan",
@@ -82,6 +84,17 @@ export const APP_ROUTES = Object.freeze([
       visible: true,
       group: "finance",
       label: "Anggaran",
+    },
+  },
+  {
+    key: "kpi",
+    path: ROUTE_PATHS.KPI,
+    title: "Key Performance Indicator",
+    component: KPI,
+    navigation: {
+      visible: true,
+      group: "performance",
+      label: "KPI",
     },
   },
   {
