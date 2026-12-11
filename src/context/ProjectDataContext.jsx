@@ -1,4 +1,3 @@
-
 import {
   createContext,
   useCallback,
@@ -59,6 +58,25 @@ export const TAHAPAN_SERTIFIKASI = [
 ];
 
 const cloneData = (data) => JSON.parse(JSON.stringify(data));
+
+const buatDataKPIAwal = () => ({
+  kpis: [],
+  kpiHistory: [],
+});
+
+const buatIdKPI = (prefix = "KPI") =>
+  `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+const normalisasiDataKPI = (dataTersimpan) => {
+  const sumber = dataTersimpan || {};
+
+  return {
+    kpis: Array.isArray(sumber.kpis) ? sumber.kpis : [],
+    kpiHistory: Array.isArray(sumber.kpiHistory)
+      ? sumber.kpiHistory
+      : [],
+  };
+};
 
 // Data awal Anggaran Operasional disimpan terpusat bersama data proyek.
 const buatDataAnggaranOperasionalAwal = () => ({
@@ -451,6 +469,7 @@ const buatDataAwal = () => {
     sertifikasiByProject: buatDataSertifikasiAwal(pengadaanByProject),
     perizinanByProject,
     anggaranOperasional: buatDataAnggaranOperasionalAwal(),
+    ...buatDataKPIAwal(),
     arsipByProject: {},
   };
 };
@@ -633,6 +652,8 @@ const bacaDataTersimpan = () => {
       anggaranOperasional: normalisasiAnggaranOperasional(
         parsedData.anggaranOperasional,
       ),
+
+      ...normalisasiDataKPI(parsedData),
     };
 
     return { data: dataHasil, bolehSimpan: true };
@@ -657,6 +678,8 @@ export function ProjectDataProvider({ children }) {
     sertifikasiByProject,
     perizinanByProject,
     anggaranOperasional,
+    kpis = [],
+    kpiHistory = [],
     arsipByProject,
   } = data;
 
@@ -892,6 +915,255 @@ export function ProjectDataProvider({ children }) {
         anggaranOperasional: nextData,
       };
     });
+  }, []);
+
+  // Membuat KPI baru. Target dan realisasi tidak disimpan di sini karena
+  // keduanya dihitung dari sumber data bidang melalui kpiCalculator.js.
+  const createKPI = useCallback((payload) => {
+    if (!payload || typeof payload !== "object") {
+      throw new Error("Data KPI tidak valid.");
+    }
+
+    const nama = String(payload.nama || payload.namaKPI || "").trim();
+    const bidang = String(payload.bidang || "").trim();
+    const periode = String(payload.periode || "").trim();
+    const tahun = Number(payload.tahun);
+    const projectIds = Array.from(
+      new Set(
+        (Array.isArray(payload.projectIds) ? payload.projectIds : [])
+          .map((id) => String(id || "").trim())
+          .filter(Boolean),
+      ),
+    );
+
+    if (!nama) throw new Error("Nama KPI wajib diisi.");
+    if (!["perizinan", "pengadaan", "row", "sertifikasi"].includes(bidang)) {
+      throw new Error("Bidang KPI tidak valid.");
+    }
+    if (!["semester-1", "semester-2", "tahunan"].includes(periode)) {
+      throw new Error("Periode KPI tidak valid.");
+    }
+    if (!Number.isInteger(tahun) || tahun < 2000 || tahun > 9999) {
+      throw new Error("Tahun KPI tidak valid.");
+    }
+    if (projectIds.length === 0) {
+      throw new Error("Pilih minimal satu proyek untuk KPI.");
+    }
+
+    const sekarang = new Date().toISOString();
+    const id = String(payload.id || buatIdKPI());
+
+    const kpiBaru = {
+      ...payload,
+      id,
+      nama,
+      bidang,
+      periode,
+      tahun,
+      projectIds,
+      manualAchieve: false,
+      manualAchieveAt: null,
+      createdAt: payload.createdAt || sekarang,
+      updatedAt: sekarang,
+    };
+
+    setData((prev) => {
+      if ((prev.kpis || []).some((item) => String(item.id) === id)) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        kpis: [...(prev.kpis || []), kpiBaru],
+        kpiHistory: Array.isArray(prev.kpiHistory) ? prev.kpiHistory : [],
+      };
+    });
+
+    return id;
+  }, []);
+
+  // Memperbarui konfigurasi KPI tanpa menimpa history yang sudah tercatat.
+  const updateKPI = useCallback((kpiId, changes) => {
+    const id = String(kpiId || "").trim();
+    if (!id || !changes || typeof changes !== "object") return false;
+
+    setData((prev) => {
+      const daftar = prev.kpis || [];
+      const ditemukan = daftar.some((item) => String(item.id) === id);
+      if (!ditemukan) return prev;
+
+      const sekarang = new Date().toISOString();
+
+      return {
+        ...prev,
+        kpis: daftar.map((item) =>
+          String(item.id) === id
+            ? {
+                ...item,
+                ...changes,
+                id: item.id,
+                createdAt: item.createdAt,
+                updatedAt: sekarang,
+              }
+            : item,
+        ),
+      };
+    });
+
+    return true;
+  }, []);
+
+  // Menghapus konfigurasi KPI. History sengaja dipertahankan sebagai audit trail.
+  const deleteKPI = useCallback((kpiId) => {
+    const id = String(kpiId || "").trim();
+    if (!id) return false;
+
+    setData((prev) => {
+      const daftar = prev.kpis || [];
+      if (!daftar.some((item) => String(item.id) === id)) return prev;
+
+      return {
+        ...prev,
+        kpis: daftar.filter((item) => String(item.id) !== id),
+      };
+    });
+
+    return true;
+  }, []);
+
+  // Mencatat kejadian KPI. eventKey dapat digunakan kalkulator untuk mencegah
+  // event pencapaian yang sama tercatat berulang kali.
+  const addKPIHistory = useCallback((kpiId, eventData = {}) => {
+    const id = String(kpiId || "").trim();
+    if (!id || !eventData || typeof eventData !== "object") return false;
+
+    const sekarang = new Date().toISOString();
+    const historyId = String(eventData.id || buatIdKPI("KPI-HISTORY"));
+    const catatan = {
+      ...eventData,
+      id: historyId,
+      kpiId: id,
+      tanggal: eventData.tanggal || sekarang,
+      createdAt: eventData.createdAt || sekarang,
+    };
+
+    setData((prev) => {
+      const daftarKPI = prev.kpis || [];
+      if (!daftarKPI.some((item) => String(item.id) === id)) return prev;
+
+      const riwayat = Array.isArray(prev.kpiHistory) ? prev.kpiHistory : [];
+      if (
+        riwayat.some(
+          (item) =>
+            String(item.id) === historyId ||
+            (catatan.eventKey &&
+              String(item.kpiId) === id &&
+              item.eventKey === catatan.eventKey),
+        )
+      ) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        kpiHistory: [...riwayat, catatan],
+      };
+    });
+
+    return historyId;
+  }, []);
+
+  // Konfirmasi manual penyelesaian KPI. Snapshot perhitungan dapat dikirim
+  // dari halaman Detail KPI agar history menyimpan nilai pada saat tindakan.
+  const markKPIAchieve = useCallback((kpiId, snapshot = {}) => {
+    const id = String(kpiId || "").trim();
+    if (!id) return false;
+
+    const sekarang = new Date().toISOString();
+    const historyId = buatIdKPI("KPI-HISTORY");
+
+    setData((prev) => {
+      const daftar = prev.kpis || [];
+      const kpi = daftar.find((item) => String(item.id) === id);
+      if (!kpi || kpi.manualAchieve) return prev;
+
+      const history = {
+        ...snapshot,
+        id: historyId,
+        kpiId: id,
+        namaKPI: kpi.nama,
+        bidang: kpi.bidang,
+        periode: kpi.periode,
+        tahun: kpi.tahun,
+        event: "manual-achieve",
+        status: "Achieve",
+        tanggal: sekarang,
+        createdAt: sekarang,
+      };
+
+      return {
+        ...prev,
+        kpis: daftar.map((item) =>
+          String(item.id) === id
+            ? {
+                ...item,
+                manualAchieve: true,
+                manualAchieveAt: sekarang,
+                updatedAt: sekarang,
+              }
+            : item,
+        ),
+        kpiHistory: [...(prev.kpiHistory || []), history],
+      };
+    });
+
+    return true;
+  }, []);
+
+  // Membuka kembali KPI dan mencatat tindakan tanpa menghapus history lama.
+  const reopenKPI = useCallback((kpiId, snapshot = {}) => {
+    const id = String(kpiId || "").trim();
+    if (!id) return false;
+
+    const sekarang = new Date().toISOString();
+    const historyId = buatIdKPI("KPI-HISTORY");
+
+    setData((prev) => {
+      const daftar = prev.kpis || [];
+      const kpi = daftar.find((item) => String(item.id) === id);
+      if (!kpi || !kpi.manualAchieve) return prev;
+
+      const history = {
+        ...snapshot,
+        id: historyId,
+        kpiId: id,
+        namaKPI: kpi.nama,
+        bidang: kpi.bidang,
+        periode: kpi.periode,
+        tahun: kpi.tahun,
+        event: "manual-reopen",
+        statusSebelumnya: "Achieve",
+        tanggal: sekarang,
+        createdAt: sekarang,
+      };
+
+      return {
+        ...prev,
+        kpis: daftar.map((item) =>
+          String(item.id) === id
+            ? {
+                ...item,
+                manualAchieve: false,
+                manualAchieveAt: null,
+                updatedAt: sekarang,
+              }
+            : item,
+        ),
+        kpiHistory: [...(prev.kpiHistory || []), history],
+      };
+    });
+
+    return true;
   }, []);
 
   // Mengambil persil yang sudah bebas dari Pengadaan Tanah.
@@ -1198,7 +1470,16 @@ export function ProjectDataProvider({ children }) {
       sertifikasiByProject,
       perizinanByProject,
       anggaranOperasional,
+      kpis,
+      kpiHistory,
       arsipByProject,
+
+      createKPI,
+      updateKPI,
+      deleteKPI,
+      addKPIHistory,
+      markKPIAchieve,
+      reopenKPI,
 
       updatePengadaanProject,
       updateAnggaranOperasional,
@@ -1228,7 +1509,16 @@ export function ProjectDataProvider({ children }) {
       sertifikasiByProject,
       perizinanByProject,
       anggaranOperasional,
+      kpis,
+      kpiHistory,
       arsipByProject,
+
+      createKPI,
+      updateKPI,
+      deleteKPI,
+      addKPIHistory,
+      markKPIAchieve,
+      reopenKPI,
 
       updatePengadaanProject,
       updateAnggaranOperasional,
