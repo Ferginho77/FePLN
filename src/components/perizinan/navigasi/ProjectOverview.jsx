@@ -1,11 +1,11 @@
 
 import {
   Building2,
-  MapPin,
   FolderKanban,
   ArrowLeftRight,
   FileCheck2,
   CheckCircle2,
+  FileText,
 } from "lucide-react";
 
 export default function ProjectOverview({
@@ -22,10 +22,14 @@ export default function ProjectOverview({
     Math.min(Number(progress) || 0, 100)
   );
 
+  const konsultanPerizinan = String(
+    project.konsultan?.perizinan || ""
+  ).trim();
+
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
       <div className="flex flex-col gap-4">
-        {/* Informasi proyek */}
+        {/* INFORMASI PROYEK */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E8F3FF] text-[#0875D1]">
@@ -45,8 +49,9 @@ export default function ProjectOverview({
                 Informasi proyek yang sedang dikelola.
               </p>
 
-              {/* Informasi pendukung */}
+              {/* INFORMASI PENDUKUNG */}
               <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 border-t border-slate-100 pt-3">
+                {/* JENIS PROYEK */}
                 <div className="flex min-w-0 items-start gap-2">
                   <FolderKanban
                     size={14}
@@ -64,19 +69,20 @@ export default function ProjectOverview({
                   </div>
                 </div>
 
+                {/* KONSULTAN PERIZINAN */}
                 <div className="flex min-w-0 items-start gap-2">
-                  <MapPin
+                  <FileText
                     size={14}
                     className="mt-0.5 shrink-0 text-slate-400"
                   />
 
                   <div className="min-w-0">
                     <p className="text-[10px] font-medium text-slate-400">
-                      Informasi Perizinan
+                      Konsultan Perizinan
                     </p>
 
                     <p className="mt-0.5 text-xs font-semibold text-slate-700">
-                      {project.Perizinan || "Belum tersedia"}
+                      {konsultanPerizinan || "Belum ditentukan"}
                     </p>
                   </div>
                 </div>
@@ -84,7 +90,7 @@ export default function ProjectOverview({
             </div>
           </div>
 
-          {/* Ganti proyek */}
+          {/* TOMBOL GANTI PROYEK */}
           <button
             type="button"
             onClick={onChangeProject}
@@ -95,7 +101,7 @@ export default function ProjectOverview({
           </button>
         </div>
 
-        {/* Ringkasan perizinan */}
+        {/* RINGKASAN PERIZINAN */}
         <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 sm:grid-cols-[1fr_auto] sm:items-center">
           <div>
             <div className="mb-2 flex items-center justify-between gap-3">
@@ -123,6 +129,7 @@ export default function ProjectOverview({
             </div>
           </div>
 
+          {/* JUMLAH IZIN SELESAI */}
           <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 sm:min-w-[150px]">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
               <CheckCircle2 size={17} />

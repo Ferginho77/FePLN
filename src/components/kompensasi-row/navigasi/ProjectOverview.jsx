@@ -1,8 +1,13 @@
 
-import { ArrowLeftRight, Building2 } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Users,
+} from "lucide-react";
+
+import ProjectLogo from "../../proyek/ProjectLogo";
 
 const getKategoriProyek = (jenis = "") => {
-  const value = jenis.toLowerCase();
+  const value = String(jenis).toLowerCase();
 
   if (value.includes("saluran udara") || value.includes("sutt")) {
     return "SUTT";
@@ -27,13 +32,20 @@ export default function ProjectOverview({
 
   const kategori = getKategoriProyek(project.Jenis);
 
+  const konsultan = String(
+    project.konsultan?.row || ""
+  ).trim();
+
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        {/* Informasi proyek */}
         <div className="flex min-w-0 items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E8F3FF] text-[#0875D1]">
-            <Building2 size={21} strokeWidth={1.9} />
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E8F3FF]">
+            <ProjectLogo
+              jenis={project.jenisKey}
+              className="h-8 w-8"
+              fallbackClassName="text-slate-400"
+            />
           </div>
 
           <div className="min-w-0 flex-1">
@@ -49,8 +61,7 @@ export default function ProjectOverview({
               Monitoring pekerjaan Kompensasi ROW
             </p>
 
-            {/* Informasi pendukung */}
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-100 pt-3">
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-slate-100 pt-3">
               <span className="inline-flex items-center rounded-md bg-[#E8F3FF] px-2 py-1 text-[10px] font-semibold text-[#0875D1]">
                 {kategori}
               </span>
@@ -60,11 +71,27 @@ export default function ProjectOverview({
                   ID Proyek: {project.ProyekId}
                 </span>
               )}
+
+              <div className="flex min-w-0 items-start gap-2">
+                <Users
+                  size={14}
+                  className="mt-0.5 shrink-0 text-slate-400"
+                />
+
+                <div className="min-w-0">
+                  <p className="text-[10px] font-medium text-slate-400">
+                    Konsultan Kompensasi ROW
+                  </p>
+
+                  <p className="mt-0.5 break-words text-xs font-semibold text-slate-700">
+                    {konsultan || "Belum ditentukan"}
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Tombol ganti proyek */}
         <button
           type="button"
           onClick={onChangeProject}

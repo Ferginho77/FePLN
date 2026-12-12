@@ -1,11 +1,17 @@
+
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { FileCheck2, CheckCircle2, FolderOpen, CircleDot } from "lucide-react";
+import {
+  FileCheck2,
+  CheckCircle2,
+  FolderOpen,
+  CircleDot,
+} from "lucide-react";
 
 import ProjectSelector from "../components/perizinan/navigasi/ProjectSelector";
 import PerizinanTabs from "../components/perizinan/navigasi/PerizinanTabs";
-import ProjectOverview from "../components/pengadaan-tanah/navigasi/ProjectOverview";
+import ProjectOverview from "../components/perizinan/navigasi/ProjectOverview";
 
 import EvidenPerizinan from "../components/perizinan/EvidenPerizinan";
 import UpdateMingguan from "../components/perizinan/UpdateMingguan";
@@ -385,6 +391,7 @@ export default function Perizinan() {
           0,
           angkaAman(tahap.anggaranRealisasi) - totalKontribusiRealisasi,
         );
+
         const indexBaseline = baselineBerikutnya.findIndex(
           (item) => item?.key === key,
         );
@@ -596,6 +603,7 @@ export default function Perizinan() {
                   <p className="text-xs font-semibold text-slate-700">
                     Pilih Jenis Izin
                   </p>
+
                   <span className="text-[10px] text-slate-400">
                     Pilihan berlaku untuk seluruh menu
                   </span>
@@ -634,7 +642,9 @@ export default function Perizinan() {
                         ) : (
                           <CircleDot size={13} />
                         )}
+
                         {izin.jenisIzin}
+
                         <span
                           className={`text-[10px] ${
                             aktif ? "text-blue-100" : "text-slate-400"
@@ -816,9 +826,11 @@ function PilihSatuIzin() {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-5 py-12 text-center">
       <FolderOpen size={30} className="mb-3 text-slate-300" />
+
       <p className="text-sm font-semibold text-slate-700">
         Pilih satu jenis izin
       </p>
+
       <p className="mt-1 max-w-sm text-xs leading-relaxed text-slate-500">
         Pilih jenis izin pada card Monitoring Perizinan di atas untuk mengelola
         eviden, update mingguan, dan timeline.

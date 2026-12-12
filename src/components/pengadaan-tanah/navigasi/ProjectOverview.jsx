@@ -1,16 +1,29 @@
 
-import { Building2, MapPin, FolderKanban, ArrowLeftRight } from "lucide-react";
+import {
+  FolderKanban,
+  ArrowLeftRight,
+  Users,
+} from "lucide-react";
+
+import ProjectLogo from "../../proyek/ProjectLogo";
 
 export default function ProjectOverview({ project, onChangeProject }) {
   if (!project) return null;
 
+  const konsultan = String(
+    project.konsultan?.pengadaan || ""
+  ).trim();
+
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        {/* Informasi proyek */}
         <div className="flex min-w-0 items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E8F3FF] text-[#0875D1]">
-            <Building2 size={21} strokeWidth={1.9} />
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E8F3FF]">
+            <ProjectLogo
+              jenis={project.jenisKey}
+              className="h-8 w-8"
+              fallbackClassName="text-slate-400"
+            />
           </div>
 
           <div className="min-w-0 flex-1">
@@ -26,8 +39,7 @@ export default function ProjectOverview({ project, onChangeProject }) {
               Informasi proyek yang sedang dikelola.
             </p>
 
-            {/* Informasi pendukung */}
-            <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 border-t border-slate-100 pt-3">
+            <div className="mt-3 flex flex-wrap gap-x-6 gap-y-3 border-t border-slate-100 pt-3">
               <div className="flex min-w-0 items-start gap-2">
                 <FolderKanban
                   size={14}
@@ -38,6 +50,7 @@ export default function ProjectOverview({ project, onChangeProject }) {
                   <p className="text-[10px] font-medium text-slate-400">
                     Jenis Proyek
                   </p>
+
                   <p className="mt-0.5 text-xs font-semibold text-slate-700">
                     {project.Jenis || "Belum tersedia"}
                   </p>
@@ -45,17 +58,18 @@ export default function ProjectOverview({ project, onChangeProject }) {
               </div>
 
               <div className="flex min-w-0 items-start gap-2">
-                <MapPin
+                <Users
                   size={14}
                   className="mt-0.5 shrink-0 text-slate-400"
                 />
 
                 <div className="min-w-0">
                   <p className="text-[10px] font-medium text-slate-400">
-                    Informasi Lokasi / Perizinan
+                    Konsultan Pengadaan Tanah
                   </p>
-                  <p className="mt-0.5 text-xs font-semibold text-slate-700">
-                    {project.Perizinan || "Belum tersedia"}
+
+                  <p className="mt-0.5 break-words text-xs font-semibold text-slate-700">
+                    {konsultan || "Belum ditentukan"}
                   </p>
                 </div>
               </div>
@@ -63,7 +77,6 @@ export default function ProjectOverview({ project, onChangeProject }) {
           </div>
         </div>
 
-        {/* Tombol ganti proyek */}
         <button
           type="button"
           onClick={onChangeProject}
