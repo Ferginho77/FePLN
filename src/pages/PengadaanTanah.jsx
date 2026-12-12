@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -77,19 +76,13 @@ export default function PengadaanTanah() {
 
   const projectId = selectedProject?.ProyekId;
 
-  const pengadaanData = projectId
-    ? pengadaanByProject[projectId]
-    : null;
+  const pengadaanData = projectId ? pengadaanByProject[projectId] : null;
 
-  const baselineByKey = Array.isArray(
-    anggaranOperasional?.timelineBudgetBase
-  )
+  const baselineByKey = Array.isArray(anggaranOperasional?.timelineBudgetBase)
     ? anggaranOperasional.timelineBudgetBase
     : [];
 
-  const persekotEntries = Array.isArray(
-    anggaranOperasional?.persekotEntries
-  )
+  const persekotEntries = Array.isArray(anggaranOperasional?.persekotEntries)
     ? anggaranOperasional.persekotEntries
     : [];
 
@@ -116,7 +109,7 @@ export default function PengadaanTanah() {
     }
 
     const baselineSaatIni = Array.isArray(
-      anggaranOperasional?.timelineBudgetBase
+      anggaranOperasional?.timelineBudgetBase,
     )
       ? anggaranOperasional.timelineBudgetBase
       : [];
@@ -133,9 +126,7 @@ export default function PengadaanTanah() {
     }
 
     updateAnggaranOperasional((prev) => {
-      const baselineTerbaru = Array.isArray(
-        prev.timelineBudgetBase
-      )
+      const baselineTerbaru = Array.isArray(prev.timelineBudgetBase)
         ? prev.timelineBudgetBase
         : [];
 
@@ -178,12 +169,7 @@ export default function PengadaanTanah() {
       baselineByKey,
       persekotEntries,
     });
-  }, [
-    projectId,
-    pengadaanData?.tahapan,
-    baselineByKey,
-    persekotEntries,
-  ]);
+  }, [projectId, pengadaanData?.tahapan, baselineByKey, persekotEntries]);
 
   // ====================================================
   // HELPER UPDATE DATA PROYEK
@@ -202,7 +188,7 @@ export default function PengadaanTanah() {
   const handleSelectProject = (project) => {
     if (!pengadaanByProject[project.ProyekId]) {
       console.error(
-        `Data Pengadaan Tanah untuk proyek ${project.ProyekId} belum tersedia.`
+        `Data Pengadaan Tanah untuk proyek ${project.ProyekId} belum tersedia.`,
       );
       return;
     }
@@ -220,7 +206,7 @@ export default function PengadaanTanah() {
     const navigation = location.state;
 
     if (
-      !navigation?.fromArchive ||
+      (!navigation?.fromArchive && !navigation?.fromProject) ||
       navigation.fieldKey !== "pengadaan" ||
       !navigation.projectId
     ) {
@@ -228,8 +214,7 @@ export default function PengadaanTanah() {
     }
 
     const project = projects.find(
-      (item) =>
-        String(item.ProyekId) === String(navigation.projectId)
+      (item) => String(item.ProyekId) === String(navigation.projectId),
     );
 
     if (!project) {
@@ -244,7 +229,7 @@ export default function PengadaanTanah() {
 
     if (!projectData) {
       console.error(
-        `Data Pengadaan Tanah untuk proyek ${project.ProyekId} belum tersedia.`
+        `Data Pengadaan Tanah untuk proyek ${project.ProyekId} belum tersedia.`,
       );
 
       navigate(location.pathname, {
@@ -346,9 +331,7 @@ export default function PengadaanTanah() {
     updateSelectedProjectData((prev) => ({
       ...prev,
       tahapan: prev.tahapan.map((item) =>
-        item.id === tahapanId
-          ? { ...item, eviden: nextEviden }
-          : item
+        item.id === tahapanId ? { ...item, eviden: nextEviden } : item,
       ),
     }));
   };
@@ -375,7 +358,7 @@ export default function PengadaanTanah() {
     if (!projectId || !pengadaanData) return;
 
     const tahapAsli = pengadaanData.tahapan.find(
-      (item) => item.id === tahapanId
+      (item) => item.id === tahapanId,
     );
 
     if (!tahapAsli) return;
@@ -402,40 +385,35 @@ export default function PengadaanTanah() {
     });
 
     const kontribusiRencana = transaksiTahapan.reduce(
-      (total, entry) =>
-        total + angkaAman(entry.budgetAmount),
-      0
+      (total, entry) => total + angkaAman(entry.budgetAmount),
+      0,
     );
 
     const kontribusiRealisasi = transaksiTahapan.reduce(
-      (total, entry) =>
-        total + angkaAman(entry.realizationAmount),
-      0
+      (total, entry) => total + angkaAman(entry.realizationAmount),
+      0,
     );
 
     const adaPerubahanRencana = Object.prototype.hasOwnProperty.call(
       perubahan,
-      "anggaranRencana"
+      "anggaranRencana",
     );
 
     const adaPerubahanRealisasi = Object.prototype.hasOwnProperty.call(
       perubahan,
-      "anggaranRealisasi"
+      "anggaranRealisasi",
     );
 
     // Nilai yang diedit pengguna merupakan nilai tampilan total.
     // Kontribusi Persekot dipisahkan agar baseline manual tetap independen.
     const manualBudget = adaPerubahanRencana
-      ? Math.max(
-          0,
-          angkaAman(perubahan.anggaranRencana) - kontribusiRencana
-        )
+      ? Math.max(0, angkaAman(perubahan.anggaranRencana) - kontribusiRencana)
       : baselineSaatIni.manualBudget;
 
     const manualRealization = adaPerubahanRealisasi
       ? Math.max(
           0,
-          angkaAman(perubahan.anggaranRealisasi) - kontribusiRealisasi
+          angkaAman(perubahan.anggaranRealisasi) - kontribusiRealisasi,
         )
       : baselineSaatIni.manualRealization;
 
@@ -448,15 +426,10 @@ export default function PengadaanTanah() {
 
         return {
           ...item,
-          ...(Object.prototype.hasOwnProperty.call(
-            perubahan,
-            "durasiHari"
-          )
+          ...(Object.prototype.hasOwnProperty.call(perubahan, "durasiHari")
             ? { durasiHari: perubahan.durasiHari }
             : {}),
-          ...(adaPerubahanRencana
-            ? { anggaranRencana: manualBudget }
-            : {}),
+          ...(adaPerubahanRencana ? { anggaranRencana: manualBudget } : {}),
           ...(adaPerubahanRealisasi
             ? { anggaranRealisasi: manualRealization }
             : {}),
@@ -467,18 +440,13 @@ export default function PengadaanTanah() {
     // Simpan baseline manual ke penyimpanan Anggaran Operasional.
     if (adaPerubahanRencana || adaPerubahanRealisasi) {
       updateAnggaranOperasional((prev) => {
-        const daftarBaseline = Array.isArray(
-          prev.timelineBudgetBase
-        )
+        const daftarBaseline = Array.isArray(prev.timelineBudgetBase)
           ? [...prev.timelineBudgetBase]
           : [];
 
-        const index = daftarBaseline.findIndex(
-          (item) => item?.key === key
-        );
+        const index = daftarBaseline.findIndex((item) => item?.key === key);
 
-        const baselineLama =
-          index >= 0 ? daftarBaseline[index] : null;
+        const baselineLama = index >= 0 ? daftarBaseline[index] : null;
 
         const baselineBaru = {
           ...(baselineLama || {}),
@@ -489,9 +457,7 @@ export default function PengadaanTanah() {
           stageId: tahapanId,
           manualBudget,
           manualRealization,
-          createdAt:
-            baselineLama?.createdAt ||
-            new Date().toISOString(),
+          createdAt: baselineLama?.createdAt || new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         };
 
@@ -588,9 +554,8 @@ export default function PengadaanTanah() {
               counts={{
                 bidang: pengadaanData.bidang.length,
                 eviden: pengadaanData.tahapan.reduce(
-                  (total, tahap) =>
-                    total + tahap.eviden.length,
-                  0
+                  (total, tahap) => total + tahap.eviden.length,
+                  0,
                 ),
               }}
             />
@@ -623,9 +588,7 @@ export default function PengadaanTanah() {
               {activeTab === "timeline" && (
                 <Timeline
                   tahapan={timelineTahapan}
-                  tanggalMulai={
-                    pengadaanData.pengaturan?.tanggalMulai || null
-                  }
+                  tanggalMulai={pengadaanData.pengaturan?.tanggalMulai || null}
                   onChange={handleChangeTimeline}
                   onChangeTanggalMulai={handleChangeTanggalMulai}
                   onDirtyChange={setTimelineDirty}

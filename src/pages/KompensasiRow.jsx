@@ -164,7 +164,7 @@ export default function KompensasiRow() {
     const navigation = location.state;
 
     if (
-      !navigation?.fromArchive ||
+      (!navigation?.fromArchive && !navigation?.fromProject) ||
       navigation.fieldKey !== "row" ||
       !navigation.projectId
     ) {
@@ -284,10 +284,6 @@ export default function KompensasiRow() {
     }));
   };
 
-  // Perubahan Timeline.
-  // Anggaran yang dikirim dari Timeline merupakan angka gabungan:
-  // baseline manual + kontribusi PD.
-  // Yang disimpan sebagai baseline tetap hanya bagian manual.
   const handleChangeTimeline = (tahapanId, perubahan) => {
     if (!projectId) return;
 
@@ -345,8 +341,6 @@ export default function KompensasiRow() {
       };
     }
 
-    // Durasi dan data tahapan tetap disimpan di data ROW.
-    // Nilai keuangan mentah disimpan sebagai bagian manual.
     updateSelectedProjectData((prev) => ({
       ...prev,
       tahapan: prev.tahapan.map((item) => {

@@ -12,6 +12,7 @@ import {
   Route,
   Award,
   Loader2,
+  Pencil,
 } from "lucide-react";
 
 const INITIAL_FORM = {
@@ -54,6 +55,8 @@ export default function ProyekTambahModal({
   onClose,
   onSubmit,
   submitting = false,
+  mode = "tambah",
+  initialData = null,
 }) {
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [error, setError] = useState("");
@@ -63,11 +66,34 @@ export default function ProyekTambahModal({
   // ----------------------------------------------------
 
   useEffect(() => {
-    if (open) {
+    if (!open) return;
+
+    if (mode === "edit" && initialData) {
+      setFormData({
+        NamaProyek: initialData.NamaProyek || "",
+        konsultanPerizinan:
+          initialData.konsultan?.perizinan ||
+          initialData.konsultanPerizinan ||
+          "",
+        konsultanPengadaan:
+          initialData.konsultan?.pengadaan ||
+          initialData.konsultanPengadaan ||
+          "",
+        konsultanROW:
+          initialData.konsultan?.row ||
+          initialData.konsultanROW ||
+          "",
+        konsultanSertifikasi:
+          initialData.konsultan?.sertifikasi ||
+          initialData.konsultanSertifikasi ||
+          "",
+      });
+    } else {
       setFormData(INITIAL_FORM);
-      setError("");
     }
-  }, [open]);
+
+    setError("");
+  }, [open, mode, initialData]);
 
   // ----------------------------------------------------
   // TUTUP MODAL DENGAN ESCAPE
@@ -187,11 +213,13 @@ export default function ProyekTambahModal({
                     id="tambah-proyek-title"
                     className="text-sm font-bold text-slate-800"
                   >
-                    Tambah Proyek
+                    {mode === "edit" ? "Edit Proyek" : "Tambah Proyek"}
                   </h2>
 
                   <p className="mt-0.5 text-[10px] text-slate-400">
-                    Daftarkan proyek dan konsultan setiap bidang.
+                    {mode === "edit"
+                      ? "Perbarui nama proyek dan informasi konsultan."
+                      : "Daftarkan proyek dan konsultan setiap bidang."}
                   </p>
                 </div>
               </div>
@@ -304,18 +332,20 @@ export default function ProyekTambahModal({
                 })}
               </div>
 
-              {/* INFORMASI BIDANG */}
-              <div className="rounded-lg border border-blue-100 bg-blue-50/70 px-3 py-3">
-                <p className="text-[10px] font-bold text-blue-800">
-                  Inisialisasi bidang otomatis
-                </p>
+              {/* INFORMASI INISIALISASI HANYA UNTUK PROYEK BARU */}
+              {mode === "tambah" && (
+                <div className="rounded-lg border border-blue-100 bg-blue-50/70 px-3 py-3">
+                  <p className="text-[10px] font-bold text-blue-800">
+                    Inisialisasi bidang otomatis
+                  </p>
 
-                <p className="mt-1 text-[10px] leading-relaxed text-blue-700">
-                  Setelah proyek disimpan, sistem akan langsung membuat empat
-                  bidang pekerjaan: Perizinan, Pengadaan Tanah, Kompensasi ROW,
-                  dan Sertifikasi.
-                </p>
-              </div>
+                  <p className="mt-1 text-[10px] leading-relaxed text-blue-700">
+                    Setelah proyek disimpan, sistem akan langsung membuat empat
+                    bidang pekerjaan: Perizinan, Pengadaan Tanah, Kompensasi ROW,
+                    dan Sertifikasi.
+                  </p>
+                </div>
+              )}
 
               {/* FOOTER */}
               <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
@@ -338,13 +368,17 @@ export default function ProyekTambahModal({
                       size={14}
                       className="animate-spin"
                     />
+                  ) : mode === "edit" ? (
+                    <Pencil size={14} />
                   ) : (
                     <Plus size={14} />
                   )}
 
                   {submitting
                     ? "Menyimpan..."
-                    : "Simpan Proyek"}
+                    : mode === "edit"
+                      ? "Simpan Perubahan"
+                      : "Simpan Proyek"}
                 </button>
               </div>
             </form>

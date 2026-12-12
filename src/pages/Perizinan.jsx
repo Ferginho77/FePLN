@@ -143,9 +143,6 @@ export default function Perizinan() {
   // ====================================================
   // INISIALISASI BASELINE TIMELINE PERIZINAN
   // ====================================================
-  // Baseline hanya dibuat ketika key belum tersedia.
-  // Nilai awal diambil dari data Timeline asli sebelum
-  // ditambahkan kontribusi Persekot.
 
   useEffect(() => {
     if (!projectId || !daftarIzin.length) return;
@@ -285,7 +282,7 @@ export default function Perizinan() {
     const navigation = location.state;
 
     if (
-      !navigation?.fromArchive ||
+      (!navigation?.fromArchive && !navigation?.fromProject) ||
       navigation.fieldKey !== "perizinan" ||
       !navigation.projectId
     ) {
@@ -304,8 +301,6 @@ export default function Perizinan() {
       return;
     }
 
-    // Proyek dari Arsip tetap dapat dibuka meskipun tidak
-    // termasuk daftar proyek aktif.
     setSelectedProject(project);
     setActiveTab("eviden");
     setSelectedIzinId(PILIHAN_SEMUA);
@@ -336,12 +331,6 @@ export default function Perizinan() {
   // ====================================================
   // UPDATE TIMELINE DAN BASELINE ANGGARAN
   // ====================================================
-  // Nilai yang diterima dari Timeline merupakan nilai
-  // total yang terlihat oleh PIC:
-  // baseline manual + kontribusi Persekot.
-  //
-  // Karena itu, sebelum disimpan sebagai baseline,
-  // kontribusi Persekot harus dikurangi terlebih dahulu.
 
   const handleChangeTimelineIzin = (nextIzin) => {
     if (!projectId || !nextIzin) return;

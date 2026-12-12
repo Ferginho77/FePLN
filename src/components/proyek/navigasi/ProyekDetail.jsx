@@ -1,3 +1,4 @@
+
 import { AnimatePresence, motion } from "framer-motion";
 import {
   FolderKanban,
@@ -42,28 +43,20 @@ const STATUS = {
   },
 };
 
+const KONSULTAN_BIDANG = {
+  perizinan: "Perizinan",
+  pengadaan: "Pengadaan Tanah",
+  row: "Kompensasi ROW",
+  sertifikasi: "Sertifikasi",
+};
+
 export default function ProyekProjectDetail({
   project,
   onOpenField,
 }) {
-  if (!project) {
-    return (
-      <section className="flex min-h-[360px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-5 py-12 text-center">
-        <span className="grid h-12 w-12 place-items-center rounded-xl bg-blue-50 text-[#0875D1]">
-          <FolderKanban size={22} />
-        </span>
+  if (!project) return null;
 
-        <h2 className="mt-3 text-sm font-bold text-slate-700">
-          Detail Proyek
-        </h2>
-
-        <p className="mt-1 max-w-xs text-xs leading-relaxed text-slate-400">
-          Pilih salah satu proyek pada daftar untuk melihat ringkasan dan progres
-          empat bidang pekerjaan.
-        </p>
-      </section>
-    );
-  }
+  const konsultan = project.konsultan || {};
 
   return (
     <AnimatePresence mode="wait">
@@ -73,11 +66,11 @@ export default function ProyekProjectDetail({
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -8 }}
         transition={{ duration: 0.2 }}
-        className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+        className="max-h-[90vh] overflow-y-auto rounded-xl bg-white"
       >
         <div className="h-1 bg-gradient-to-r from-[#0875D1] via-[#1595E8] to-cyan-300" />
 
-        <div className="border-b border-slate-100 p-4 sm:p-5">
+        <div className="border-b border-slate-100 p-4 pr-14 sm:p-5 sm:pr-16">
           <div className="flex items-start gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-[#0875D1]">
               <FolderKanban size={19} />
@@ -93,8 +86,7 @@ export default function ProyekProjectDetail({
               </h2>
 
               <p className="mt-1 text-[11px] text-slate-500">
-                {project.Perizinan ||
-                  "Keterangan perizinan belum tersedia"}
+                Ringkasan progres dan penanggung jawab empat bidang proyek.
               </p>
             </div>
           </div>
@@ -148,9 +140,14 @@ export default function ProyekProjectDetail({
 
           <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
             {project.bidang.map((item) => {
-              const Icon = ICONS[item.id];
-              const style = STATUS[item.status];
+              const Icon = ICONS[item.id] || FolderKanban;
+              const style = STATUS[item.status] || STATUS.belum;
               const StatusIcon = style.icon;
+
+              const namaKonsultan =
+                konsultan[item.id] ||
+                project[KONSULTAN_BIDANG[item.id]] ||
+                "";
 
               return (
                 <div
@@ -176,7 +173,15 @@ export default function ProyekProjectDetail({
                     </div>
 
                     <p className="mt-1 text-[10px] text-slate-500">
-                      {item.selesai} dari {item.total} {item.noun} selesai
+                      {item.selesai} dari {item.total}{" "}
+                      {item.noun || "data"} selesai
+                    </p>
+
+                    <p className="mt-1 text-[10px] text-slate-500">
+                      Konsultan:{" "}
+                      <span className="font-medium text-slate-700">
+                        {namaKonsultan || "Belum ditentukan"}
+                      </span>
                     </p>
 
                     <div className="mt-2 h-1 w-full max-w-xs overflow-hidden rounded-full bg-slate-100">

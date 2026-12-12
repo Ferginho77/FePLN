@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -102,11 +101,9 @@ export default function Sertifikasi() {
     : [];
 
   // DATA ANGGARAN OPERASIONAL
-  const baselineTimeline =
-    anggaranOperasional?.timelineBudgetBase || [];
+  const baselineTimeline = anggaranOperasional?.timelineBudgetBase || [];
 
-  const persekotEntries =
-    anggaranOperasional?.persekotEntries || [];
+  const persekotEntries = anggaranOperasional?.persekotEntries || [];
 
   // INISIALISASI BASELINE ANGGARAN MANUAL SERTIFIKASI
   // Setiap tahapan memiliki baseline tersendiri.
@@ -133,11 +130,7 @@ export default function Sertifikasi() {
         timelineBudgetBase: baselineBaru,
       };
     });
-  }, [
-    projectId,
-    sertifikasiData?.tahapan,
-    updateAnggaranOperasional,
-  ]);
+  }, [projectId, sertifikasiData?.tahapan, updateAnggaranOperasional]);
 
   // MENGGABUNGKAN ANGGARAN MANUAL DENGAN KONTRIBUSI PERSEKOT DINAS
   const timelineTahapan = useMemo(() => {
@@ -150,12 +143,7 @@ export default function Sertifikasi() {
       baselineByKey: baselineTimeline,
       persekotEntries,
     });
-  }, [
-    projectId,
-    sertifikasiData?.tahapan,
-    baselineTimeline,
-    persekotEntries,
-  ]);
+  }, [projectId, sertifikasiData?.tahapan, baselineTimeline, persekotEntries]);
 
   // UPDATE DATA PROYEK SERTIFIKASI
   const updateSelectedProject = (updater) => {
@@ -186,7 +174,7 @@ export default function Sertifikasi() {
     const navigation = location.state;
 
     if (
-      !navigation?.fromArchive ||
+      (!navigation?.fromArchive && !navigation?.fromProject) ||
       navigation.fieldKey !== "sertifikasi" ||
       !navigation.projectId
     ) {
@@ -194,8 +182,7 @@ export default function Sertifikasi() {
     }
 
     const project = projects.find(
-      (item) =>
-        String(item.ProyekId) === String(navigation.projectId),
+      (item) => String(item.ProyekId) === String(navigation.projectId),
     );
 
     if (!project) {
@@ -286,11 +273,7 @@ export default function Sertifikasi() {
   const handleChangeStatusPersil = (bidangId, nextStatus) => {
     if (!selectedProject) return;
 
-    updateStatusPersil(
-      selectedProject.ProyekId,
-      bidangId,
-      nextStatus,
-    );
+    updateStatusPersil(selectedProject.ProyekId, bidangId, nextStatus);
   };
 
   // PERUBAHAN EVIDEN
@@ -298,9 +281,7 @@ export default function Sertifikasi() {
     updateSelectedProject((prev) => ({
       ...prev,
       tahapan: prev.tahapan.map((item) =>
-        item.id === tahapanId
-          ? { ...item, eviden: nextEviden }
-          : item,
+        item.id === tahapanId ? { ...item, eviden: nextEviden } : item,
       ),
     }));
   };
@@ -316,23 +297,12 @@ export default function Sertifikasi() {
     }));
   };
 
-  // PERUBAHAN TIMELINE
-  // Nilai anggaran yang diterima dari Timeline merupakan gabungan:
-  // baseline manual + kontribusi Persekot Dinas.
-  //
-  // Yang disimpan sebagai baseline tetap hanya bagian manual.
   const handleChangeTimeline = (tahapanId, perubahan) => {
     if (!projectId) return;
 
     const perubahanAnggaran =
-      Object.prototype.hasOwnProperty.call(
-        perubahan,
-        "anggaranRencana",
-      ) ||
-      Object.prototype.hasOwnProperty.call(
-        perubahan,
-        "anggaranRealisasi",
-      );
+      Object.prototype.hasOwnProperty.call(perubahan, "anggaranRencana") ||
+      Object.prototype.hasOwnProperty.call(perubahan, "anggaranRealisasi");
 
     let nilaiManual = {};
 
@@ -341,8 +311,6 @@ export default function Sertifikasi() {
         (item) => String(item.id) === String(tahapanId),
       );
 
-      // Ambil seluruh transaksi PD yang terhubung dengan
-      // tahapan Sertifikasi yang sedang diubah.
       const transaksiPD = ambilPersekotTahapan({
         persekotEntries,
         projectId,
@@ -352,11 +320,8 @@ export default function Sertifikasi() {
 
       const totalPD = transaksiPD.reduce(
         (total, entry) => ({
-          budget:
-            total.budget + angkaAman(entry.budgetAmount),
-          realization:
-            total.realization +
-            angkaAman(entry.realizationAmount),
+          budget: total.budget + angkaAman(entry.budgetAmount),
+          realization: total.realization + angkaAman(entry.realizationAmount),
         }),
         {
           budget: 0,
@@ -379,11 +344,7 @@ export default function Sertifikasi() {
           perubahan,
           "anggaranRencana",
         )
-          ? Math.max(
-              0,
-              angkaAman(perubahan.anggaranRencana) -
-                totalPD.budget,
-            )
+          ? Math.max(0, angkaAman(perubahan.anggaranRencana) - totalPD.budget)
           : baselineSaatIni.manualBudget,
 
         manualRealization: Object.prototype.hasOwnProperty.call(
@@ -392,16 +353,12 @@ export default function Sertifikasi() {
         )
           ? Math.max(
               0,
-              angkaAman(perubahan.anggaranRealisasi) -
-                totalPD.realization,
+              angkaAman(perubahan.anggaranRealisasi) - totalPD.realization,
             )
           : baselineSaatIni.manualRealization,
       };
     }
 
-    // SIMPAN PERUBAHAN TAHAPAN
-    // Durasi tetap disimpan pada data Sertifikasi.
-    // Anggaran mentah menyimpan bagian manual saja.
     updateSelectedProject((prev) => ({
       ...prev,
       tahapan: prev.tahapan.map((item) => {
@@ -411,33 +368,20 @@ export default function Sertifikasi() {
 
         const nextItem = { ...item };
 
-        if (
-          Object.prototype.hasOwnProperty.call(
-            perubahan,
-            "durasiHari",
-          )
-        ) {
+        if (Object.prototype.hasOwnProperty.call(perubahan, "durasiHari")) {
           nextItem.durasiHari = perubahan.durasiHari;
         }
 
         if (
-          Object.prototype.hasOwnProperty.call(
-            perubahan,
-            "anggaranRencana",
-          )
+          Object.prototype.hasOwnProperty.call(perubahan, "anggaranRencana")
         ) {
-          nextItem.anggaranRencana =
-            nilaiManual.manualBudget;
+          nextItem.anggaranRencana = nilaiManual.manualBudget;
         }
 
         if (
-          Object.prototype.hasOwnProperty.call(
-            perubahan,
-            "anggaranRealisasi",
-          )
+          Object.prototype.hasOwnProperty.call(perubahan, "anggaranRealisasi")
         ) {
-          nextItem.anggaranRealisasi =
-            nilaiManual.manualRealization;
+          nextItem.anggaranRealisasi = nilaiManual.manualRealization;
         }
 
         return nextItem;
@@ -453,12 +397,9 @@ export default function Sertifikasi() {
           stageId: tahapanId,
         });
 
-        const baselineLama =
-          prev.timelineBudgetBase || [];
+        const baselineLama = prev.timelineBudgetBase || [];
 
-        const index = baselineLama.findIndex(
-          (item) => item?.key === key,
-        );
+        const index = baselineLama.findIndex((item) => item?.key === key);
 
         const dataBaseline = {
           key,
@@ -467,8 +408,7 @@ export default function Sertifikasi() {
           permitId: null,
           stageId: tahapanId,
           manualBudget: nilaiManual.manualBudget,
-          manualRealization:
-            nilaiManual.manualRealization,
+          manualRealization: nilaiManual.manualRealization,
           createdAt:
             index >= 0
               ? baselineLama[index].createdAt
@@ -477,9 +417,7 @@ export default function Sertifikasi() {
 
         const baselineBaru =
           index >= 0
-            ? baselineLama.map((item, i) =>
-                i === index ? dataBaseline : item,
-              )
+            ? baselineLama.map((item, i) => (i === index ? dataBaseline : item))
             : [...baselineLama, dataBaseline];
 
         return {
@@ -538,8 +476,7 @@ export default function Sertifikasi() {
   const currentTab = TAB_INFORMATION[activeTab];
 
   const jumlahEviden = sertifikasiData.tahapan.reduce(
-    (total, tahap) =>
-      total + (tahap.eviden?.length || 0),
+    (total, tahap) => total + (tahap.eviden?.length || 0),
     0,
   );
 
@@ -551,10 +488,7 @@ export default function Sertifikasi() {
           onChangeProject={handleChangeProject}
         />
 
-        <ProgressOverview
-          persil={persil}
-          tahapan={sertifikasiData.tahapan}
-        />
+        <ProgressOverview persil={persil} tahapan={sertifikasiData.tahapan} />
 
         <StageProgress tahapan={sertifikasiData.tahapan} />
 
@@ -580,10 +514,7 @@ export default function Sertifikasi() {
             </div>
 
             {activeTab === "persil" && (
-              <Persil
-                data={persil}
-                onChangeStatus={handleChangeStatusPersil}
-              />
+              <Persil data={persil} onChangeStatus={handleChangeStatusPersil} />
             )}
 
             {activeTab === "eviden" && (
@@ -596,9 +527,7 @@ export default function Sertifikasi() {
             {activeTab === "timeline" && (
               <Timeline
                 tahapan={timelineTahapan}
-                tanggalMulai={
-                  sertifikasiData.pengaturan.tanggalMulai
-                }
+                tanggalMulai={sertifikasiData.pengaturan.tanggalMulai}
                 onChange={handleChangeTimeline}
                 onChangeTanggalMulai={handleChangeTanggalMulai}
                 onDirtyChange={setTimelineDirty}
