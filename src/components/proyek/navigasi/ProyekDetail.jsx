@@ -1,7 +1,6 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  FolderKanban,
   FileText,
   MapPinned,
   Route,
@@ -11,6 +10,8 @@ import {
   CheckCircle2,
   Clock3,
 } from "lucide-react";
+
+import ProjectLogo from "../ProjectLogo";
 
 const ICONS = {
   perizinan: FileText,
@@ -72,8 +73,12 @@ export default function ProyekProjectDetail({
 
         <div className="border-b border-slate-100 p-4 pr-14 sm:p-5 sm:pr-16">
           <div className="flex items-start gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-[#0875D1]">
-              <FolderKanban size={19} />
+            <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl border border-blue-100 bg-white">
+              <ProjectLogo
+                jenis={project.jenisKey}
+                className="h-8 w-8"
+                fallbackClassName="text-slate-400"
+              />
             </span>
 
             <div className="min-w-0">

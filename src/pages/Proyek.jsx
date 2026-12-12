@@ -5,7 +5,6 @@ import {
   Plus,
   AlertCircle,
   X,
-  Pencil,
   Trash2,
   Loader2,
 } from "lucide-react";
@@ -138,7 +137,6 @@ const hitungProgresBidang = ({
     },
   ].map((item) => {
     const percent = hitungPersentase(item.selesai, item.total);
-
     const selesaiPenuh =
       item.total > 0 && item.selesai === item.total;
 
@@ -317,15 +315,12 @@ export default function Proyek() {
         perizinan: String(
           formData.konsultanPerizinan || "",
         ).trim(),
-
         pengadaan: String(
           formData.konsultanPengadaan || "",
         ).trim(),
-
         row: String(
           formData.konsultanROW || "",
         ).trim(),
-
         sertifikasi: String(
           formData.konsultanSertifikasi || "",
         ).trim(),
@@ -346,7 +341,6 @@ export default function Proyek() {
       );
     } catch (err) {
       console.error("Gagal menambahkan proyek:", err);
-
       setError(
         err.message ||
           "Gagal menambahkan proyek. Silakan coba kembali.",
@@ -357,8 +351,15 @@ export default function Proyek() {
   };
 
   // ----------------------------------------------------
-  // EDIT PROYEK
+  // EDIT PROYEK (DIPANGGIL DARI BARIS DAFTAR PROYEK)
   // ----------------------------------------------------
+
+  const handleBukaEditProyek = (project) => {
+    if (!project) return;
+    setError("");
+    setProjectForEdit(project);
+    setIsEditModalOpen(true);
+  };
 
   const handleEditProyek = async (formData) => {
     if (!projectForEdit?.ProyekId) {
@@ -405,8 +406,14 @@ export default function Proyek() {
   };
 
   // ----------------------------------------------------
-  // HAPUS PROYEK
+  // HAPUS PROYEK (DIPANGGIL DARI BARIS DAFTAR PROYEK)
   // ----------------------------------------------------
+
+  const handleBukaHapusProyek = (project) => {
+    if (!project) return;
+    setError("");
+    setProjectForDelete(project);
+  };
 
   const handleHapusProyek = () => {
     if (!projectForDelete?.ProyekId) {
@@ -528,9 +535,7 @@ export default function Proyek() {
           role="alert"
         >
           <AlertCircle size={15} className="mt-0.5 shrink-0" />
-
           <span className="flex-1">{error}</span>
-
           <button
             type="button"
             onClick={() => setError("")}
@@ -558,6 +563,8 @@ export default function Proyek() {
           projects={filteredProjects}
           selectedProjectId={selectedProjectId}
           onSelect={setSelectedProjectId}
+          onEdit={handleBukaEditProyek}
+          onDelete={handleBukaHapusProyek}
           search={search}
           onSearch={setSearch}
           jenisFilter={jenisFilter}
@@ -567,7 +574,6 @@ export default function Proyek() {
       </motion.section>
 
       {/* POPUP DETAIL PROYEK */}
-
       <AnimatePresence>
         {selectedProject && (
           <motion.div
@@ -599,35 +605,6 @@ export default function Proyek() {
               >
                 <X size={16} />
               </button>
-
-              <div className="flex items-center justify-end gap-2 border-b border-slate-100 px-4 py-3 pr-14">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProjectForEdit(selectedProject);
-                    setSelectedProjectId(null);
-                    setIsEditModalOpen(true);
-                    setError("");
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] font-semibold text-[#0875D1] transition hover:bg-blue-100"
-                >
-                  <Pencil size={13} />
-                  Edit Proyek
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProjectForDelete(selectedProject);
-                    setSelectedProjectId(null);
-                    setError("");
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-600 transition hover:bg-red-100"
-                >
-                  <Trash2 size={13} />
-                  Hapus Proyek
-                </button>
-              </div>
 
               <ProyekProjectDetail
                 project={selectedProject}
