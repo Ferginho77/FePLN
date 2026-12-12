@@ -48,15 +48,11 @@ const navigationGroups = [
   },
   {
     key: "projects",
-    title: "Menu Proyek",
+    title: "Proyek & Kinerja",
   },
   {
     key: "finance",
     title: "Keuangan",
-  },
-  {
-    key: "performance",
-    title: "Kinerja",
   },
   {
     key: "work",

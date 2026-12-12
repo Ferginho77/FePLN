@@ -93,7 +93,7 @@ export const APP_ROUTES = Object.freeze([
     component: KPI,
     navigation: {
       visible: true,
-      group: "performance",
+      group: "projects",
       label: "KPI",
     },
   },
