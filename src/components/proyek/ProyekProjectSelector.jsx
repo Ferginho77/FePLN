@@ -10,9 +10,7 @@ import {
   Trash2,
 } from "lucide-react";
 
-import logoSUTT from "../../assets/logo/logo-sutt.svg";
-import logoGI from "../../assets/logo/logo-gi.svg";
-import logoPembangkit from "../../assets/logo/logo-pembangkit.svg";
+import ProjectLogo from "../../assets/logo/ProjectLogo";
 
 // ======================================================
 // FILTER JENIS PROYEK
@@ -36,16 +34,6 @@ const FILTERS = [
     label: "Pembangkit",
   },
 ];
-
-// ======================================================
-// LOGO PROYEK
-// ======================================================
-
-const LOGO_PROYEK = {
-  sutt: logoSUTT,
-  gi: logoGI,
-  pembangkit: logoPembangkit,
-};
 
 // ======================================================
 // KOMPONEN DAFTAR PROYEK
@@ -199,9 +187,6 @@ export default function ProyekProjectSelector({
                 String(selectedProjectId || "") ===
                 String(project.ProyekId || "");
 
-              const logo =
-                LOGO_PROYEK[project.jenisKey] || null;
-
               return (
                 <motion.div
                   layout
@@ -246,18 +231,11 @@ export default function ProyekProjectSelector({
                           : "border-slate-100 bg-slate-50"
                       }`}
                     >
-                      {logo ? (
-                        <img
-                          src={logo}
-                          alt={`Logo ${project.jenisLabel}`}
-                          className="h-8 w-8 object-contain"
-                        />
-                      ) : (
-                        <Folder
-                          size={19}
-                          className="text-slate-400"
-                        />
-                      )}
+                      <ProjectLogo
+                        jenis={project.jenisKey}
+                        className="h-8 w-8"
+                        fallbackClassName="text-slate-400"
+                      />
                     </span>
 
                     {/* INFORMASI PROYEK */}

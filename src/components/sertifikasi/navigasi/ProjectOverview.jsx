@@ -5,7 +5,7 @@ import {
   Users,
 } from "lucide-react";
 
-import ProjectLogo from "../../proyek/ProjectLogo";
+import ProjectLogo from "../../../assets/logo/ProjectLogo";
 
 export default function ProjectOverview({ project, onChangeProject }) {
   if (!project) return null;

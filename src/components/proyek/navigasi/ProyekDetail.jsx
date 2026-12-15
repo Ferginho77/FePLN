@@ -1,5 +1,6 @@
 
 import { AnimatePresence, motion } from "framer-motion";
+
 import {
   FileText,
   MapPinned,
@@ -9,9 +10,10 @@ import {
   CircleDashed,
   CheckCircle2,
   Clock3,
+  FolderKanban,
 } from "lucide-react";
 
-import ProjectLogo from "../ProjectLogo";
+import ProjectLogo from "../../../assets/logo/ProjectLogo";
 
 const ICONS = {
   perizinan: FileText,

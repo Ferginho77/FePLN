@@ -1,10 +1,9 @@
-
 import {
   ArrowLeftRight,
   Users,
 } from "lucide-react";
 
-import ProjectLogo from "../../proyek/ProjectLogo";
+import ProjectLogo from "../../../assets/logo/ProjectLogo";
 
 const getKategoriProyek = (jenis = "") => {
   const value = String(jenis).toLowerCase();
