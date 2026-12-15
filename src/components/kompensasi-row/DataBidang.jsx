@@ -12,6 +12,7 @@ import {
   MapPin,
   Users,
   Ruler,
+  Wallet,
 } from "lucide-react";
 
 const STATUS_OPTIONS = ["Belum Sepakat", "Sepakat", "Bebas"];
@@ -642,20 +643,43 @@ export default function DataBidang({ data = [], onChange }) {
   );
 }
 
-function SummaryCard({ icon, label, value }) {
+function SummaryCard({ icon, label, value, tone = "blue" }) {
+  const toneStyle = {
+    blue: {
+      icon: "bg-blue-50 text-[#0875D1]",
+      value: "text-slate-800",
+    },
+    green: {
+      icon: "bg-green-50 text-green-600",
+      value: "text-green-600",
+    },
+    amber: {
+      icon: "bg-amber-50 text-amber-600",
+      value: "text-amber-600",
+    },
+  };
+
+  const style = toneStyle[tone] || toneStyle.blue;
+
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
-      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-[#0875D1]">
+    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
+      <div
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${style.icon}`}
+      >
         {icon}
       </div>
-      <div>
+
+      <div className="min-w-0">
         <p className="text-[11px] text-slate-500">{label}</p>
-        <p className="mt-1 text-base font-bold text-slate-800">{value}</p>
+        <p
+          className={`mt-1 break-words text-base font-bold tabular-nums ${style.value}`}
+        >
+          {value}
+        </p>
       </div>
     </div>
   );
 }
-
 function FormField({ label, children }) {
   return (
     <label className="block space-y-1.5">
