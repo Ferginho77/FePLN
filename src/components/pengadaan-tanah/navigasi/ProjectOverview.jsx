@@ -1,3 +1,4 @@
+
 import {
   FolderKanban,
   ArrowLeftRight,
@@ -19,7 +20,7 @@ export default function ProjectOverview({ project, onChangeProject }) {
         <div className="flex min-w-0 items-start gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E8F3FF]">
             <ProjectLogo
-              jenis={project.jenisKey}
+              jenis={project.Jenis || project.jenisKey}
               className="h-8 w-8"
               fallbackClassName="text-slate-400"
             />

@@ -1,38 +1,21 @@
-
 import { useMemo, useState } from "react";
 import {
   Search,
-  Building2,
-  UtilityPole,
-  Factory,
   ArrowRight,
   FolderOpen,
   Award,
 } from "lucide-react";
 import { motion } from "framer-motion";
+import ProjectLogo from "../../../assets/logo/ProjectLogo";
 
 const kategori = (jenis = "") => {
-  const value = jenis.toLowerCase();
+  const value = String(jenis).toLowerCase();
 
   if (value.includes("sutt") || value.includes("saluran udara")) return "SUTT";
   if (value.includes("gardu induk") || value === "gi") return "GI";
   if (value.includes("pembangkit")) return "Pembangkit";
 
   return "Lainnya";
-};
-
-const IconProyek = ({ jenis }) => {
-  const value = kategori(jenis);
-  const Icon =
-    value === "SUTT"
-      ? UtilityPole
-      : value === "GI"
-        ? Building2
-        : value === "Pembangkit"
-          ? Factory
-          : FolderOpen;
-
-  return <Icon size={20} />;
 };
 
 export default function ProjectSelector({ projects = [], onSelect }) {
@@ -143,7 +126,11 @@ export default function ProjectSelector({ projects = [], onSelect }) {
                 className="group flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-blue-50/50 sm:px-5"
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#0875D1]">
-                  <IconProyek jenis={project.Jenis} />
+                  <ProjectLogo
+                    jenis={project.Jenis}
+                    className="h-8 w-8"
+                    fallbackClassName="text-slate-400"
+                  />
                 </span>
 
                 <span className="min-w-0 flex-1">

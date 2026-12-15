@@ -1,12 +1,11 @@
-
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Folder,
   ChevronRight,
   CheckCircle2,
   Clock3,
 } from "lucide-react";
 
+import ProjectLogo from "../../assets/logo/ProjectLogo";
 import ArsipEmptyState from "./ArsipEmptyState";
 
 export default function ArsipProjectSelector({
@@ -72,7 +71,11 @@ export default function ArsipProjectSelector({
                         : "bg-slate-100 text-slate-500"
                     }`}
                   >
-                    <Folder size={17} />
+                    <ProjectLogo
+                      jenis={project.jenisLabel}
+                      className="h-7 w-7"
+                      fallbackClassName="text-slate-400"
+                    />
                   </span>
 
                   <span className="min-w-0 flex-1">

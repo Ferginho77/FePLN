@@ -1,10 +1,10 @@
+
 import { Folder } from "lucide-react";
 
-import logoSUTT from "../../assets/logo/logo-sutt.svg";
-import logoGI from "../../assets/logo/logo-gi.svg";
-import logoPembangkit from "../../assets/logo/logo-pembangkit.svg";
+import logoSUTT from "./logo-sutt.svg";
+import logoGI from "./logo-gi.svg";
+import logoPembangkit from "./logo-pembangkit.svg";
 
-// Satu sumber logo untuk seluruh tampilan proyek GARIS.
 const LOGO_PROYEK = {
   sutt: logoSUTT,
   gi: logoGI,
@@ -17,12 +17,34 @@ const LABEL_JENIS = {
   pembangkit: "Pembangkit",
 };
 
+const normalisasiJenis = (jenis) => {
+  const value = String(jenis || "").toLowerCase().trim();
+
+  if (
+    value === "sutt" ||
+    value.includes("saluran udara") ||
+    value.includes("tegangan tinggi")
+  ) {
+    return "sutt";
+  }
+
+  if (value === "gi" || value.includes("gardu induk")) {
+    return "gi";
+  }
+
+  if (value.includes("pembangkit")) {
+    return "pembangkit";
+  }
+
+  return "";
+};
+
 export default function ProjectLogo({
   jenis,
   className = "h-8 w-8",
   fallbackClassName = "text-slate-400",
 }) {
-  const key = String(jenis || "").toLowerCase().trim();
+  const key = normalisasiJenis(jenis);
   const logo = LOGO_PROYEK[key];
 
   if (!logo) {
@@ -32,7 +54,7 @@ export default function ProjectLogo({
   return (
     <img
       src={logo}
-      alt={`Logo ${LABEL_JENIS[key] || "Proyek"}`}
+      alt={`Logo ${LABEL_JENIS[key]}`}
       className={`${className} object-contain`}
       draggable="false"
     />

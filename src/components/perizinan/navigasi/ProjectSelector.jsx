@@ -1,9 +1,6 @@
 import { useMemo, useState } from "react";
 import {
   Search,
-  UtilityPole,
-  Building2,
-  Factory,
   MapPin,
   ArrowRight,
   LoaderCircle,
@@ -14,6 +11,7 @@ import {
   FileCheck2,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
+import ProjectLogo from "../../../assets/logo/ProjectLogo";
 
 const FILTER_OPTIONS = [
   { label: "Semua Proyek", value: "semua" },
@@ -30,19 +28,6 @@ const getKategoriProyek = (jenis = "") => {
   if (value.includes("pembangkit")) return "Pembangkit";
 
   return "Lainnya";
-};
-
-const getProjectIcon = (kategori) => {
-  switch (kategori) {
-    case "SUTT":
-      return UtilityPole;
-    case "GI":
-      return Building2;
-    case "Pembangkit":
-      return Factory;
-    default:
-      return FolderOpen;
-  }
 };
 
 const getIconStyle = (kategori) => {
@@ -111,9 +96,7 @@ export default function ProjectSelector({
         project.Perizinan,
       ]
         .filter(Boolean)
-        .some((item) =>
-          String(item).toLowerCase().includes(keyword),
-        );
+        .some((item) => String(item).toLowerCase().includes(keyword));
 
       return sesuaiKategori && sesuaiPencarian;
     });
@@ -272,7 +255,6 @@ export default function ProjectSelector({
               <AnimatePresence mode="popLayout">
                 {filteredProjects.map((project) => {
                   const kategori = getKategoriProyek(project.Jenis);
-                  const ProjectIcon = getProjectIcon(kategori);
 
                   return (
                     <motion.button
@@ -289,7 +271,11 @@ export default function ProjectSelector({
                       <div
                         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${getIconStyle(kategori)}`}
                       >
-                        <ProjectIcon size={21} strokeWidth={1.8} />
+                        <ProjectLogo
+                          jenis={project.Jenis}
+                          className="h-8 w-8"
+                          fallbackClassName="text-slate-400"
+                        />
                       </div>
 
                       <div className="min-w-0 flex-1">

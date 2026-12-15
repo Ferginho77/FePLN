@@ -1,12 +1,13 @@
 
 import {
-  Building2,
   FolderKanban,
   ArrowLeftRight,
   FileCheck2,
   CheckCircle2,
   FileText,
 } from "lucide-react";
+
+import ProjectLogo from "../../../assets/logo/ProjectLogo";
 
 export default function ProjectOverview({
   project,
@@ -32,8 +33,12 @@ export default function ProjectOverview({
         {/* INFORMASI PROYEK */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E8F3FF] text-[#0875D1]">
-              <Building2 size={21} strokeWidth={1.9} />
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E8F3FF]">
+              <ProjectLogo
+                jenis={project.Jenis || project.jenisKey}
+                className="h-8 w-8"
+                fallbackClassName="text-slate-400"
+              />
             </div>
 
             <div className="min-w-0 flex-1">

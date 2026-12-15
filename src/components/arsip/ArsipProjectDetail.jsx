@@ -1,4 +1,3 @@
-
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Archive,
@@ -13,6 +12,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 
+import ProjectLogo from "../../assets/logo/ProjectLogo";
 import ArsipEmptyState from "./ArsipEmptyState";
 
 const ICONS = {
@@ -70,8 +70,12 @@ export default function ArsipProjectDetail({
         <div className="border-b border-slate-100 p-4 sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex min-w-0 items-start gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-[#0875D1]">
-                <Archive size={19} />
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50">
+                <ProjectLogo
+                  jenis={project.jenisLabel}
+                  className="h-8 w-8"
+                  fallbackClassName="text-slate-400"
+                />
               </span>
 
               <div className="min-w-0">
