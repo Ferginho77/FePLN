@@ -1,4 +1,5 @@
 import { useNotifikasi } from "../notifikasi/NotifikasiProvider";
+import ImportDataBidangExcel from "./ImportDataBidangExcel";
 
 import { createPortal } from "react-dom";
 import { useMemo, useState } from "react";
@@ -30,8 +31,24 @@ const EMPTY_FORM = {
   SertiStatus: "Belum Sertifikasi",
 };
 
+// Tampilan luas dibulatkan ke angka bulat; nilai asli tetap disimpan presisi.
 const formatAngka = (value) =>
-  new Intl.NumberFormat("id-ID").format(Number(value) || 0);
+  new Intl.NumberFormat("id-ID", {
+    maximumFractionDigits: 0,
+  }).format(Number(value) || 0);
+
+// Mendukung input desimal dengan koma (misalnya 125,75) maupun titik (125.75).
+const parseLuas = (value) => {
+  const raw = String(value ?? "").trim();
+  if (!raw) return 0;
+
+  const normalized = raw.includes(",")
+    ? raw.replace(/\./g, "").replace(",", ".")
+    : raw;
+
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+};
 
 export default function DataBidang({ data = [], onChange }) {
   const { tampilkanNotifikasi } = useNotifikasi();
@@ -203,14 +220,18 @@ export default function DataBidang({ data = [], onChange }) {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={openAddForm}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0875D1] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0665B7]"
-          >
-            <Plus size={15} />
-            Tambah Bidang
-          </button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <ImportDataBidangExcel data={data} onChange={onChange} />
+
+            <button
+              type="button"
+              onClick={openAddForm}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0875D1] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0665B7]"
+            >
+              <Plus size={15} />
+              Tambah Bidang
+            </button>
+          </div>
         </div>
 
         {/* Pencarian dan filter */}
@@ -413,8 +434,8 @@ export default function DataBidang({ data = [], onChange }) {
 
                   <FormField label="Luas (m²)">
                     <input
-                      type="number"
-                      min="0"
+                      type="text"
+                      inputMode="decimal"
                       value={form.Luas}
                       onChange={(e) => updateForm("Luas", e.target.value)}
                       className="form-input"
