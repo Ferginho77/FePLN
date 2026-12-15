@@ -485,6 +485,7 @@ export default function Sertifikasi() {
       <section className="space-y-5">
         <ProjectOverview
           project={selectedProject}
+          data={persil}
           onChangeProject={handleChangeProject}
         />
 

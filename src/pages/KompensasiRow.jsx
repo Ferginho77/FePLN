@@ -461,6 +461,7 @@ export default function KompensasiRow() {
         <section className="space-y-5">
           <ProjectOverview
             project={selectedProject}
+            data={rowData.bidang || []}
             onChangeProject={handleChangeProject}
           />
 

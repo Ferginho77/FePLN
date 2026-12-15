@@ -540,6 +540,7 @@ export default function PengadaanTanah() {
         <section className="space-y-5">
           <ProjectOverview
             project={selectedProject}
+            data={pengadaanData.bidang || []}
             onChangeProject={handleChangeProject}
           />
 

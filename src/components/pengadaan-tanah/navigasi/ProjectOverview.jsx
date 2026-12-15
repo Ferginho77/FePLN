@@ -3,16 +3,39 @@ import {
   FolderKanban,
   ArrowLeftRight,
   Users,
+  MapPin,
+  Map,
+  Building2,
 } from "lucide-react";
 
 import ProjectLogo from "../../../assets/logo/ProjectLogo";
 
-export default function ProjectOverview({ project, onChangeProject }) {
+export default function ProjectOverview({
+  project,
+  data = [],
+  onChangeProject,
+}) {
   if (!project) return null;
 
   const konsultan = String(
     project.konsultan?.pengadaan || ""
   ).trim();
+
+  const hitungLokasiUnik = (field) => {
+    const nilaiUnik = new Set(
+      (Array.isArray(data) ? data : [])
+        .map((item) =>
+          String(item?.[field] ?? "").trim().toLocaleLowerCase("id-ID")
+        )
+        .filter(Boolean)
+    );
+
+    return nilaiUnik.size;
+  };
+
+  const jumlahDesa = hitungLokasiUnik("Desa");
+  const jumlahKecamatan = hitungLokasiUnik("Kecamatan");
+  const jumlahKabupaten = hitungLokasiUnik("Kabupaten");
 
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
@@ -50,7 +73,6 @@ export default function ProjectOverview({ project, onChangeProject }) {
                   <p className="text-[10px] font-medium text-slate-400">
                     Jenis Proyek
                   </p>
-
                   <p className="mt-0.5 text-xs font-semibold text-slate-700">
                     {project.Jenis || "Belum tersedia"}
                   </p>
@@ -67,9 +89,53 @@ export default function ProjectOverview({ project, onChangeProject }) {
                   <p className="text-[10px] font-medium text-slate-400">
                     Konsultan Pengadaan Tanah
                   </p>
-
                   <p className="mt-0.5 break-words text-xs font-semibold text-slate-700">
                     {konsultan || "Belum ditentukan"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex min-w-0 items-start gap-2">
+                <MapPin
+                  size={14}
+                  className="mt-0.5 shrink-0 text-slate-400"
+                />
+                <div>
+                  <p className="text-[10px] font-medium text-slate-400">
+                    Jumlah Desa
+                  </p>
+                  <p className="mt-0.5 text-xs font-semibold text-slate-700 tabular-nums">
+                    {jumlahDesa}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex min-w-0 items-start gap-2">
+                <Map
+                  size={14}
+                  className="mt-0.5 shrink-0 text-slate-400"
+                />
+                <div>
+                  <p className="text-[10px] font-medium text-slate-400">
+                    Jumlah Kecamatan
+                  </p>
+                  <p className="mt-0.5 text-xs font-semibold text-slate-700 tabular-nums">
+                    {jumlahKecamatan}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex min-w-0 items-start gap-2">
+                <Building2
+                  size={14}
+                  className="mt-0.5 shrink-0 text-slate-400"
+                />
+                <div>
+                  <p className="text-[10px] font-medium text-slate-400">
+                    Jumlah Kabupaten
+                  </p>
+                  <p className="mt-0.5 text-xs font-semibold text-slate-700 tabular-nums">
+                    {jumlahKabupaten}
                   </p>
                 </div>
               </div>
