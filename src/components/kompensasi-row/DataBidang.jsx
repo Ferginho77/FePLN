@@ -31,15 +31,20 @@ const EMPTY_FORM = {
   SertiStatus: "Belum Sertifikasi",
 };
 
-// Tampilan luas dibulatkan ke angka bulat; nilai asli tetap disimpan presisi.
-const formatAngka = (value) =>
-  new Intl.NumberFormat("id-ID", {
-    maximumFractionDigits: 0,
-  }).format(Number(value) || 0);
+// Menampilkan luas dengan maksimal 2 angka desimal.
+const formatAngka = (value) => {
+  const angka = parseLuas(value);
 
-// Mendukung input desimal dengan koma (misalnya 125,75) maupun titik (125.75).
+  return new Intl.NumberFormat("id-ID", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(angka);
+};
+
+// Mendukung angka desimal dengan koma maupun titik.
 const parseLuas = (value) => {
   const raw = String(value ?? "").trim();
+
   if (!raw) return 0;
 
   const normalized = raw.includes(",")
@@ -47,6 +52,7 @@ const parseLuas = (value) => {
     : raw;
 
   const parsed = Number(normalized);
+
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 };
 
@@ -82,7 +88,7 @@ export default function DataBidang({ data = [], onChange }) {
   }, [data, keyword, filterStatus]);
 
   const totalLuas = data.reduce(
-    (total, item) => total + (Number(item.Luas) || 0),
+    (total, item) => total + parseLuas(item.Luas),
     0,
   );
 
@@ -151,7 +157,7 @@ export default function DataBidang({ data = [], onChange }) {
       NamaGrup: form.NamaGrup.trim(),
       NoBidang: form.NoBidang.trim(),
       Pemilik: form.Pemilik.trim(),
-      Luas: Number(form.Luas) || 0,
+      Luas: parseLuas(form.Luas),
       NominalKompensasi: Number(form.NominalKompensasi) || 0,
     };
 
@@ -185,10 +191,30 @@ export default function DataBidang({ data = [], onChange }) {
     return "bg-amber-50 text-amber-700";
   };
 
+  const formatRupiah = (value) =>
+    new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0,
+    }).format(Number(value) || 0);
+
+  const totalNominalKompensasi = data.reduce(
+    (total, item) => total + (Number(item.NominalKompensasi) || 0),
+    0,
+  );
+
+  const totalSudahDibayarkan = data.reduce(
+    (total, item) =>
+      item.Status === "Bebas"
+        ? total + (Number(item.NominalKompensasi) || 0)
+        : total,
+    0,
+  );
+
   return (
     <section className="space-y-4">
       {/* Ringkasan */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         <SummaryCard
           icon={<MapPin size={18} />}
           label="Total Bidang ROW"
@@ -205,6 +231,19 @@ export default function DataBidang({ data = [], onChange }) {
           icon={<Users size={18} />}
           label="Bidang Sudah Bebas"
           value={totalBebas}
+        />
+
+        <SummaryCard
+          icon={<Wallet size={18} />}
+          label="Total Ganti Rugi ROW"
+          value={formatRupiah(totalNominalKompensasi)}
+        />
+
+        <SummaryCard
+          icon={<Wallet size={18} />}
+          label="Sudah Dibayarkan"
+          value={formatRupiah(totalSudahDibayarkan)}
+          tone="green"
         />
       </div>
 

@@ -11,6 +11,7 @@ import {
   MapPin,
   Users,
   Ruler,
+  Wallet,
 } from "lucide-react";
 
 const STATUS_OPTIONS = ["Belum Sepakat", "Sepakat", "Bebas"];
@@ -29,15 +30,19 @@ const EMPTY_FORM = {
   SertiStatus: "Belum diproses",
 };
 
-// Tampilan luas dibulatkan ke angka bulat; nilai asli tetap disimpan presisi.
-const formatAngka = (value) =>
-  new Intl.NumberFormat("id-ID", {
-    maximumFractionDigits: 0,
-  }).format(Number(value) || 0);
+const formatAngka = (value) => {
+  const angka = parseLuas(value);
+
+  return new Intl.NumberFormat("id-ID", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(angka);
+};
 
 // Mendukung input desimal dengan koma (misalnya 125,75) maupun titik (125.75).
 const parseLuas = (value) => {
   const raw = String(value ?? "").trim();
+
   if (!raw) return 0;
 
   const normalized = raw.includes(",")
@@ -45,9 +50,9 @@ const parseLuas = (value) => {
     : raw;
 
   const parsed = Number(normalized);
+
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 };
-
 export default function DataBidang({ data = [], onChange }) {
   const { tampilkanNotifikasi } = useNotifikasi();
   const [keyword, setKeyword] = useState("");
@@ -138,7 +143,7 @@ export default function DataBidang({ data = [], onChange }) {
       ...form,
       id: editingId || `BID-${Date.now()}`,
       NoBidang: form.NoBidang.trim(),
-      Luas: Number(form.Luas) || 0,
+      Luas: parseLuas(form.Luas),
       NominalGanti: Number(form.NominalGanti) || 0,
     };
 
@@ -185,6 +190,26 @@ export default function DataBidang({ data = [], onChange }) {
     return "bg-amber-50 text-amber-700";
   };
 
+  const formatRupiah = (value) =>
+    new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0,
+    }).format(Number(value) || 0);
+
+  const totalNominalGanti = data.reduce(
+    (total, item) => total + (Number(item.NominalGanti) || 0),
+    0,
+  );
+
+  const totalSudahDibayarkan = data.reduce(
+    (total, item) =>
+      item.Status === "Bebas"
+        ? total + (Number(item.NominalGanti) || 0)
+        : total,
+    0,
+  );
+
   return (
     <section className="space-y-4">
       {/* ==============================
@@ -201,7 +226,7 @@ export default function DataBidang({ data = [], onChange }) {
           icon={<Ruler size={18} />}
           label="Total Luas"
           value={`${formatAngka(
-            data.reduce((total, item) => total + (Number(item.Luas) || 0), 0),
+            data.reduce((total, item) => total + parseLuas(item.Luas), 0),
           )} m²`}
         />
 
@@ -209,6 +234,19 @@ export default function DataBidang({ data = [], onChange }) {
           icon={<Users size={18} />}
           label="Bidang Sudah Bebas"
           value={data.filter((item) => item.Status === "Bebas").length}
+        />
+        
+        <SummaryCard
+          icon={<Wallet size={18} />}
+          label="Total Ganti Rugi"
+          value={formatRupiah(totalNominalGanti)}
+        />
+
+        <SummaryCard
+          icon={<Wallet size={18} />}
+          label="Sudah Dibayarkan"
+          value={formatRupiah(totalSudahDibayarkan)}
+          tone="green"
         />
       </div>
 
@@ -661,17 +699,30 @@ export default function DataBidang({ data = [], onChange }) {
 // =====================================
 // KOMPONEN KARTU RINGKASAN
 // =====================================
-function SummaryCard({ icon, label, value }) {
+function SummaryCard({ icon, label, value, tone = "blue" }) {
+  const isGreen = tone === "green";
+
   return (
     <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
-      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-[#0875D1]">
+      <div
+        className={`flex h-10 w-10 items-center justify-center rounded-lg ${
+          isGreen
+            ? "bg-green-50 text-green-600"
+            : "bg-blue-50 text-[#0875D1]"
+        }`}
+      >
         {icon}
       </div>
 
-      <div>
+      <div className="min-w-0">
         <p className="text-[11px] text-slate-500">{label}</p>
-
-        <p className="mt-1 text-base font-bold text-slate-800">{value}</p>
+        <p
+          className={`mt-1 text-base font-bold ${
+            isGreen ? "text-green-600" : "text-slate-800"
+          }`}
+        >
+          {value}
+        </p>
       </div>
     </div>
   );
