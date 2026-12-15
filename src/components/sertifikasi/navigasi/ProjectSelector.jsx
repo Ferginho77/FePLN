@@ -1,9 +1,11 @@
+
 import { useMemo, useState } from "react";
 import {
   Search,
   ArrowRight,
   FolderOpen,
   Award,
+  UserRound,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import ProjectLogo from "../../../assets/logo/ProjectLogo";
@@ -115,39 +117,67 @@ export default function ProjectSelector({ projects = [], onSelect }) {
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
-            {hasil.map((project, index) => (
-              <motion.button
-                key={project.ProyekId}
-                type="button"
-                initial={{ opacity: 0, y: 7 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.25, delay: index * 0.04 }}
-                onClick={() => onSelect(project)}
-                className="group flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-blue-50/50 sm:px-5"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#0875D1]">
-                  <ProjectLogo
-                    jenis={project.Jenis}
-                    className="h-8 w-8"
-                    fallbackClassName="text-slate-400"
+            {hasil.map((project, index) => {
+              const konsultan = String(
+                project.konsultan?.sertifikasi || ""
+              ).trim();
+
+              return (
+                <motion.button
+                  key={project.ProyekId}
+                  type="button"
+                  initial={{ opacity: 0, y: 7 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25, delay: index * 0.04 }}
+                  onClick={() => onSelect(project)}
+                  className="group flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-blue-50/50 sm:px-5"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#0875D1]">
+                    <ProjectLogo
+                      jenis={project.Jenis}
+                      className="h-8 w-8"
+                      fallbackClassName="text-slate-400"
+                    />
+                  </span>
+
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-slate-800">
+                      {project.NamaProyek || "Nama proyek tidak tersedia"}
+                    </span>
+
+                    {/* Detail jenis proyek dan konsultan */}
+                    <span className="mt-2 flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
+                      <span className="inline-flex min-w-0 items-center gap-1.5">
+                        <ProjectLogo
+                          jenis={project.Jenis}
+                          className="h-4 w-4 shrink-0"
+                          fallbackClassName="text-slate-400"
+                        />
+                        <span className="truncate text-xs font-medium text-slate-600">
+                          {project.Jenis || "Jenis proyek belum tersedia"}
+                        </span>
+                      </span>
+
+                      <span className="inline-flex min-w-0 items-center gap-1.5">
+                        <UserRound
+                          size={14}
+                          strokeWidth={1.8}
+                          className="shrink-0 text-slate-400"
+                        />
+                        <span className="truncate text-xs font-medium text-slate-600">
+                          {konsultan || "Belum ditentukan"}
+                        </span>
+                      </span>
+                    </span>
+                  </span>
+
+                  <ArrowRight
+                    size={17}
+                    className="shrink-0 text-slate-300 transition group-hover:translate-x-1 group-hover:text-[#0875D1]"
                   />
-                </span>
-
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-slate-800">
-                    {project.NamaProyek}
-                  </span>
-                  <span className="mt-1 block text-[11px] text-slate-500">
-                    {project.ProyekId} · {project.Jenis}
-                  </span>
-                </span>
-
-                <ArrowRight
-                  size={17}
-                  className="shrink-0 text-slate-300 transition group-hover:translate-x-1 group-hover:text-[#0875D1]"
-                />
-              </motion.button>
-            ))}
+                </motion.button>
+              );
+            })}
           </div>
         )}
       </div>

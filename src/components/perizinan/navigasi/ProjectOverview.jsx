@@ -4,7 +4,7 @@ import {
   ArrowLeftRight,
   FileCheck2,
   CheckCircle2,
-  FileText,
+  UserRound,
 } from "lucide-react";
 
 import ProjectLogo from "../../../assets/logo/ProjectLogo";
@@ -76,8 +76,9 @@ export default function ProjectOverview({
 
                 {/* KONSULTAN PERIZINAN */}
                 <div className="flex min-w-0 items-start gap-2">
-                  <FileText
+                  <UserRound
                     size={14}
+                    strokeWidth={1.8}
                     className="mt-0.5 shrink-0 text-slate-400"
                   />
 

@@ -1,7 +1,7 @@
+
 import { useMemo, useState } from "react";
 import {
   Search,
-  MapPin,
   ArrowRight,
   LoaderCircle,
   FolderOpen,
@@ -9,6 +9,7 @@ import {
   RefreshCw,
   X,
   Map,
+  UserRound,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import ProjectLogo from "../../../assets/logo/ProjectLogo";
@@ -255,6 +256,9 @@ export default function ProjectSelector({
               <AnimatePresence mode="popLayout">
                 {filteredProjects.map((project) => {
                   const kategori = getKategoriProyek(project.Jenis);
+                  const konsultan = String(
+                    project.konsultan?.pengadaan || ""
+                  ).trim();
 
                   return (
                     <motion.button
@@ -289,18 +293,29 @@ export default function ProjectSelector({
                           </span>
                         </div>
 
-                        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-                          <span>{project.ProyekId}</span>
-                          <span className="hidden text-slate-300 sm:inline">
-                            |
-                          </span>
-                          <span className="inline-flex min-w-0 items-center gap-1">
-                            <MapPin size={12} className="shrink-0" />
-                            <span className="truncate">
-                              {project.Perizinan ||
-                                "Informasi tambahan belum tersedia"}
+                        {/* Detail jenis proyek dan konsultan */}
+                        <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
+                          <div className="inline-flex min-w-0 items-center gap-1.5">
+                            <ProjectLogo
+                              jenis={project.Jenis}
+                              className="h-4 w-4 shrink-0"
+                              fallbackClassName="text-slate-400"
+                            />
+                            <span className="truncate text-xs font-medium text-slate-600">
+                              {project.Jenis || "Jenis proyek belum tersedia"}
                             </span>
-                          </span>
+                          </div>
+
+                          <div className="inline-flex min-w-0 items-center gap-1.5">
+                            <UserRound
+                              size={14}
+                              strokeWidth={1.8}
+                              className="shrink-0 text-slate-400"
+                            />
+                            <span className="truncate text-xs font-medium text-slate-600">
+                              {konsultan || "Belum ditentukan"}
+                            </span>
+                          </div>
                         </div>
                       </div>
 
