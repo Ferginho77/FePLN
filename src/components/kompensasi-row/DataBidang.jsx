@@ -266,7 +266,7 @@ export default function DataBidang({ data = [], onChange }) {
 
         {/* Isi tabel */}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1100px] text-left">
+          <table className="w-full table-fixed text-left">
             <thead className="bg-slate-50">
               <tr className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                 <th className="px-4 py-3">No.</th>
@@ -276,7 +276,7 @@ export default function DataBidang({ data = [], onChange }) {
                 <th className="px-4 py-3">Luas</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Nominal Kompensasi</th>
-                <th className="px-4 py-3 text-right">Aksi</th>
+                <th className="w-[90px] px-2 py-3 text-center">Aksi</th>
               </tr>
             </thead>
 
@@ -326,12 +326,13 @@ export default function DataBidang({ data = [], onChange }) {
                     Rp {formatAngka(item.NominalKompensasi)}
                   </td>
 
-                  <td className="px-4 py-3">
-                    <div className="flex justify-end gap-1">
+                  <td className="w-[90px] px-2 py-3">
+                    <div className="flex items-center justify-center gap-1">
                       <button
                         type="button"
                         onClick={() => openEditForm(item)}
                         title="Edit bidang"
+                        aria-label={`Edit bidang ${item.NoBidang || ""}`}
                         className="rounded-md p-2 text-slate-400 transition hover:bg-blue-50 hover:text-[#0875D1]"
                       >
                         <Pencil size={15} />
@@ -341,6 +342,7 @@ export default function DataBidang({ data = [], onChange }) {
                         type="button"
                         onClick={() => setDeletingItem(item)}
                         title="Hapus bidang"
+                        aria-label={`Hapus bidang ${item.NoBidang || ""}`}
                         className="rounded-md p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
                       >
                         <Trash2 size={15} />
