@@ -215,7 +215,7 @@ export default function DataBidang({ data = [], onChange }) {
   return (
     <section className="space-y-4">
       {/* Ringkasan */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+      <div className="grid w-full grid-cols-5 items-stretch gap-3">
         <SummaryCard
           icon={<MapPin size={18} />}
           label="Total Bidang ROW"
@@ -662,17 +662,19 @@ function SummaryCard({ icon, label, value, tone = "blue" }) {
   const style = toneStyle[tone] || toneStyle.blue;
 
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
+    <div className="flex h-full min-h-[76px] min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-white p-3">
       <div
         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${style.icon}`}
       >
         {icon}
       </div>
 
-      <div className="min-w-0">
-        <p className="text-[11px] text-slate-500">{label}</p>
+      <div className="min-w-0 flex-1">
+        <p className="line-clamp-2 min-h-[28px] text-[11px] leading-3.5 text-slate-500">
+          {label}
+        </p>
         <p
-          className={`mt-1 break-words text-base font-bold tabular-nums ${style.value}`}
+          className={`mt-1 break-words text-sm font-bold tabular-nums ${style.value}`}
         >
           {value}
         </p>
@@ -680,6 +682,7 @@ function SummaryCard({ icon, label, value, tone = "blue" }) {
     </div>
   );
 }
+
 function FormField({ label, children }) {
   return (
     <label className="block space-y-1.5">

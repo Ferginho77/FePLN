@@ -53,6 +53,7 @@ const parseLuas = (value) => {
 
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 };
+
 export default function DataBidang({ data = [], onChange }) {
   const { tampilkanNotifikasi } = useNotifikasi();
   const [keyword, setKeyword] = useState("");
@@ -215,7 +216,7 @@ export default function DataBidang({ data = [], onChange }) {
       {/* ==============================
           RINGKASAN DATA BIDANG
       ============================== */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+      <div className="grid w-full grid-cols-5 items-stretch gap-3">
         <SummaryCard
           icon={<MapPin size={18} />}
           label="Total Bidang"
@@ -235,7 +236,7 @@ export default function DataBidang({ data = [], onChange }) {
           label="Bidang Sudah Bebas"
           value={data.filter((item) => item.Status === "Bebas").length}
         />
-        
+
         <SummaryCard
           icon={<Wallet size={18} />}
           label="Total Ganti Rugi"
@@ -611,9 +612,7 @@ export default function DataBidang({ data = [], onChange }) {
                       className="form-input"
                     >
                       <option value="Belum diproses">Belum diproses</option>
-
                       <option value="Dalam proses">Dalam proses</option>
-
                       <option value="Selesai">Selesai</option>
                     </select>
                   </FormField>
@@ -703,9 +702,9 @@ function SummaryCard({ icon, label, value, tone = "blue" }) {
   const isGreen = tone === "green";
 
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
+    <div className="flex h-full min-h-[76px] min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-white p-3">
       <div
-        className={`flex h-10 w-10 items-center justify-center rounded-lg ${
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
           isGreen
             ? "bg-green-50 text-green-600"
             : "bg-blue-50 text-[#0875D1]"
@@ -714,10 +713,12 @@ function SummaryCard({ icon, label, value, tone = "blue" }) {
         {icon}
       </div>
 
-      <div className="min-w-0">
-        <p className="text-[11px] text-slate-500">{label}</p>
+      <div className="min-w-0 flex-1">
+        <p className="line-clamp-2 min-h-[28px] text-[11px] leading-3.5 text-slate-500">
+          {label}
+        </p>
         <p
-          className={`mt-1 text-base font-bold ${
+          className={`mt-1 break-words text-sm font-bold tabular-nums ${
             isGreen ? "text-green-600" : "text-slate-800"
           }`}
         >
@@ -735,7 +736,6 @@ function FormField({ label, children }) {
   return (
     <label className="block space-y-1.5">
       <span className="text-[11px] font-semibold text-slate-600">{label}</span>
-
       {children}
     </label>
   );
