@@ -1,3 +1,4 @@
+
 import { useNotifikasi } from "../notifikasi/NotifikasiProvider";
 import ImportDataBidangExcel from "./ImportDataBidangExcel";
 
@@ -215,7 +216,7 @@ export default function DataBidang({ data = [], onChange }) {
   return (
     <section className="space-y-4">
       {/* Ringkasan */}
-      <div className="grid w-full grid-cols-5 items-stretch gap-3">
+      <div className="grid w-full grid-cols-1 items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         <SummaryCard
           icon={<MapPin size={18} />}
           label="Total Bidang ROW"
@@ -306,17 +307,17 @@ export default function DataBidang({ data = [], onChange }) {
 
         {/* Isi tabel */}
         <div className="overflow-x-auto">
-          <table className="w-full table-fixed text-left">
+          <table className="w-full min-w-[1120px] table-fixed text-left">
             <thead className="bg-slate-50">
               <tr className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                <th className="px-4 py-3">No.</th>
-                <th className="px-4 py-3">Span / No. Bidang</th>
-                <th className="px-4 py-3">Nama Pemilik</th>
-                <th className="px-4 py-3">Lokasi</th>
-                <th className="px-4 py-3">Luas</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Nominal Kompensasi</th>
-                <th className="w-[90px] px-2 py-3 text-center">Aksi</th>
+                <th className="w-[55px] px-4 py-3">No.</th>
+                <th className="w-[190px] px-4 py-3">Span / No. Bidang</th>
+                <th className="w-[180px] px-4 py-3">Nama Pemilik</th>
+                <th className="w-[180px] px-4 py-3">Lokasi</th>
+                <th className="w-[105px] px-4 py-3">Luas</th>
+                <th className="w-[125px] px-4 py-3">Status</th>
+                <th className="w-[190px] px-4 py-3">Nominal Kompensasi</th>
+                <th className="w-[95px] px-2 py-3 text-center">Aksi</th>
               </tr>
             </thead>
 
@@ -329,7 +330,7 @@ export default function DataBidang({ data = [], onChange }) {
                   <td className="px-4 py-3">{index + 1}</td>
 
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-slate-800">
+                    <p className="break-words font-semibold text-slate-800">
                       {item.NamaGrup || "-"}
                     </p>
                     <p className="mt-1 text-[11px] text-slate-400">
@@ -337,11 +338,11 @@ export default function DataBidang({ data = [], onChange }) {
                     </p>
                   </td>
 
-                  <td className="px-4 py-3 font-medium text-slate-700">
+                  <td className="break-words px-4 py-3 font-medium text-slate-700">
                     {item.Pemilik || "-"}
                   </td>
 
-                  <td className="px-4 py-3">
+                  <td className="break-words px-4 py-3">
                     <p>{item.Desa || "-"}</p>
                     <p className="mt-1 text-[11px] text-slate-400">
                       {item.Kecamatan || "-"}, {item.Kabupaten || "-"}
@@ -354,7 +355,7 @@ export default function DataBidang({ data = [], onChange }) {
 
                   <td className="px-4 py-3">
                     <span
-                      className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusStyle(
+                      className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusStyle(
                         item.Status,
                       )}`}
                     >
@@ -362,11 +363,11 @@ export default function DataBidang({ data = [], onChange }) {
                     </span>
                   </td>
 
-                  <td className="px-4 py-3 tabular-nums">
+                  <td className="break-words px-4 py-3 tabular-nums">
                     Rp {formatAngka(item.NominalKompensasi)}
                   </td>
 
-                  <td className="w-[90px] px-2 py-3">
+                  <td className="px-2 py-3">
                     <div className="flex items-center justify-center gap-1">
                       <button
                         type="button"
