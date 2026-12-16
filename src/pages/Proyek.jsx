@@ -182,12 +182,14 @@ export default function Proyek() {
     pengadaanByProject,
     rowByProject,
     perizinanByProject,
+    getStatusArsipProject,
   } = useProjectData();
 
   const { tampilkanNotifikasi } = useNotifikasi();
 
   const [search, setSearch] = useState("");
   const [jenisFilter, setJenisFilter] = useState("semua");
+  const [statusFilter, setStatusFilter] = useState("semua");
 
   const [selectedProjectId, setSelectedProjectId] = useState(null);
   const [isTambahModalOpen, setIsTambahModalOpen] = useState(false);
@@ -200,7 +202,7 @@ export default function Proyek() {
   const [error, setError] = useState("");
 
   // ----------------------------------------------------
-  // DATA PROYEK + KLASIFIKASI + PROGRES
+  // DATA PROYEK + KLASIFIKASI + PROGRES + STATUS ARSIP
   // ----------------------------------------------------
 
   const daftarProyek = useMemo(() => {
@@ -218,12 +220,18 @@ export default function Proyek() {
         perizinanByProject,
       });
 
+      const statusArsip = getStatusArsipProject(projectId);
+      const isArchived = statusArsip === "arsip";
+
       return {
         ...project,
         ProyekId: projectId,
         jenisKey: jenis.key,
         jenisLabel: jenis.label,
         ...ringkasan,
+        statusArsip,
+        isArchived,
+        isTuntas: isArchived || ringkasan.totalSelesai === 4,
       };
     });
   }, [
@@ -231,7 +239,12 @@ export default function Proyek() {
     pengadaanByProject,
     rowByProject,
     perizinanByProject,
+    getStatusArsipProject,
   ]);
+
+  // ----------------------------------------------------
+  // FILTER PROYEK
+  // ----------------------------------------------------
 
   const filteredProjects = useMemo(() => {
     const keyword = search.trim().toLowerCase();
@@ -240,6 +253,11 @@ export default function Proyek() {
       const cocokJenis =
         jenisFilter === "semua" ||
         project.jenisKey === jenisFilter;
+
+      const cocokStatus =
+        statusFilter === "semua" ||
+        (statusFilter === "aktif" && !project.isTuntas) ||
+        (statusFilter === "tuntas" && project.isTuntas);
 
       const cocokSearch =
         !keyword ||
@@ -250,9 +268,9 @@ export default function Proyek() {
           .toLowerCase()
           .includes(keyword);
 
-      return cocokJenis && cocokSearch;
+      return cocokJenis && cocokStatus && cocokSearch;
     });
-  }, [daftarProyek, search, jenisFilter]);
+  }, [daftarProyek, search, jenisFilter, statusFilter]);
 
   // ----------------------------------------------------
   // STATISTIK PROYEK
@@ -267,7 +285,7 @@ export default function Proyek() {
     );
 
     const tuntas = daftarProyek.filter(
-      (project) => project.totalSelesai === 4,
+      (project) => project.isTuntas,
     ).length;
 
     return {
@@ -291,6 +309,22 @@ export default function Proyek() {
       ) || null,
     [daftarProyek, selectedProjectId],
   );
+
+  // ----------------------------------------------------
+  // NAVIGASI KE MENU ARSIP
+  // ----------------------------------------------------
+
+  const handleOpenArchive = (project) => {
+    if (!project?.ProyekId) return;
+
+    setSelectedProjectId(null);
+
+    navigate("/arsip", {
+      state: {
+        selectedProjectId: String(project.ProyekId),
+      },
+    });
+  };
 
   // ----------------------------------------------------
   // TAMBAH PROYEK
@@ -351,11 +385,12 @@ export default function Proyek() {
   };
 
   // ----------------------------------------------------
-  // EDIT PROYEK (DIPANGGIL DARI BARIS DAFTAR PROYEK)
+  // EDIT PROYEK
   // ----------------------------------------------------
 
   const handleBukaEditProyek = (project) => {
-    if (!project) return;
+    if (!project || project.isArchived || project.isTuntas) return;
+
     setError("");
     setProjectForEdit(project);
     setIsEditModalOpen(true);
@@ -364,6 +399,10 @@ export default function Proyek() {
   const handleEditProyek = async (formData) => {
     if (!projectForEdit?.ProyekId) {
       throw new Error("Proyek yang akan diedit tidak ditemukan.");
+    }
+
+    if (projectForEdit.isArchived || projectForEdit.isTuntas) {
+      throw new Error("Proyek tuntas tidak dapat diubah.");
     }
 
     setSubmitting(true);
@@ -406,11 +445,12 @@ export default function Proyek() {
   };
 
   // ----------------------------------------------------
-  // HAPUS PROYEK (DIPANGGIL DARI BARIS DAFTAR PROYEK)
+  // HAPUS PROYEK
   // ----------------------------------------------------
 
   const handleBukaHapusProyek = (project) => {
-    if (!project) return;
+    if (!project || project.isArchived || project.isTuntas) return;
+
     setError("");
     setProjectForDelete(project);
   };
@@ -418,6 +458,12 @@ export default function Proyek() {
   const handleHapusProyek = () => {
     if (!projectForDelete?.ProyekId) {
       setError("Proyek yang akan dihapus tidak ditemukan.");
+      return;
+    }
+
+    if (projectForDelete.isArchived || projectForDelete.isTuntas) {
+      setError("Proyek tuntas tidak dapat dihapus dari menu Semua Proyek.");
+      setProjectForDelete(null);
       return;
     }
 
@@ -453,6 +499,11 @@ export default function Proyek() {
   // ----------------------------------------------------
 
   const handleOpenField = (project, fieldKey) => {
+    if (project?.isArchived || project?.isTuntas) {
+      handleOpenArchive(project);
+      return;
+    }
+
     const routes = {
       perizinan: "/perizinan",
       pengadaan: "/pengadaan",
@@ -486,6 +537,7 @@ export default function Proyek() {
   const handleResetFilter = () => {
     setSearch("");
     setJenisFilter("semua");
+    setStatusFilter("semua");
     setSelectedProjectId(null);
   };
 
@@ -565,10 +617,13 @@ export default function Proyek() {
           onSelect={setSelectedProjectId}
           onEdit={handleBukaEditProyek}
           onDelete={handleBukaHapusProyek}
+          onOpenArchive={handleOpenArchive}
           search={search}
           onSearch={setSearch}
           jenisFilter={jenisFilter}
           onJenisFilter={setJenisFilter}
+          statusFilter={statusFilter}
+          onStatusFilter={setStatusFilter}
           onResetFilter={handleResetFilter}
         />
       </motion.section>
@@ -610,6 +665,7 @@ export default function Proyek() {
                 project={selectedProject}
                 onClose={() => setSelectedProjectId(null)}
                 onOpenField={handleOpenField}
+                onOpenArchive={handleOpenArchive}
               />
             </motion.div>
           </motion.div>

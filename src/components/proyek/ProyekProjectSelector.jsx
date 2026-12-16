@@ -1,4 +1,3 @@
-
 import { AnimatePresence, motion } from "framer-motion";
 
 import {
@@ -8,6 +7,8 @@ import {
   X,
   Pencil,
   Trash2,
+  Archive,
+  LockKeyhole,
 } from "lucide-react";
 
 import ProjectLogo from "../../assets/logo/ProjectLogo";
@@ -17,22 +18,20 @@ import ProjectLogo from "../../assets/logo/ProjectLogo";
 // ======================================================
 
 const FILTERS = [
-  {
-    value: "semua",
-    label: "Semua",
-  },
-  {
-    value: "sutt",
-    label: "SUTT",
-  },
-  {
-    value: "gi",
-    label: "GI",
-  },
-  {
-    value: "pembangkit",
-    label: "Pembangkit",
-  },
+  { value: "semua", label: "Semua" },
+  { value: "sutt", label: "SUTT" },
+  { value: "gi", label: "GI" },
+  { value: "pembangkit", label: "Pembangkit" },
+];
+
+// ======================================================
+// FILTER STATUS PROYEK
+// ======================================================
+
+const STATUS_FILTERS = [
+  { value: "semua", label: "Semua Status" },
+  { value: "aktif", label: "Aktif" },
+  { value: "tuntas", label: "Tuntas" },
 ];
 
 // ======================================================
@@ -45,12 +44,23 @@ export default function ProyekProjectSelector({
   onSelect,
   onEdit,
   onDelete,
+  onOpenArchive,
+
   search = "",
   onSearch,
+
   jenisFilter = "semua",
   onJenisFilter,
+
+  statusFilter = "semua",
+  onStatusFilter,
+
   onResetFilter,
 }) {
+  // ----------------------------------------------------
+  // RESET FILTER
+  // ----------------------------------------------------
+
   const handleReset = () => {
     if (typeof onResetFilter === "function") {
       onResetFilter();
@@ -59,21 +69,25 @@ export default function ProyekProjectSelector({
 
     onSearch?.("");
     onJenisFilter?.("semua");
+    onStatusFilter?.("semua");
   };
 
   const hasFilter =
     Boolean(search.trim()) ||
-    jenisFilter !== "semua";
+    jenisFilter !== "semua" ||
+    statusFilter !== "semua";
 
   return (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       {/* =================================================
-          HEADER DAFTAR
+          HEADER DAFTAR PROYEK
       ================================================= */}
 
       <div className="border-b border-slate-100 px-4 py-3.5 sm:px-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+
+          {/* JUDUL */}
+          <div className="shrink-0">
             <div className="flex items-center gap-2">
               <h2 className="text-xs font-bold text-slate-800">
                 Daftar Proyek
@@ -89,61 +103,90 @@ export default function ProyekProjectSelector({
             </p>
           </div>
 
-          {/* PENCARIAN */}
-          <label className="relative block w-full sm:max-w-xs">
-            <Search
-              size={14}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            />
+          {/* =================================================
+              SEARCH + FILTER KATEGORI + FILTER STATUS
+          ================================================= */}
 
-            <input
-              type="search"
-              value={search}
+          <div className="flex min-w-0 w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:w-auto xl:flex-nowrap">
+
+            {/* SEARCH */}
+            <label className="relative block min-w-0 flex-1 xl:w-[230px] xl:flex-none">
+              <Search
+                size={14}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+
+              <input
+                type="search"
+                value={search}
+                onChange={(event) =>
+                  onSearch?.(event.target.value)
+                }
+                placeholder="Cari nama atau ID proyek..."
+                aria-label="Cari proyek"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-[11px] text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#0875D1] focus:bg-white focus:ring-2 focus:ring-blue-100"
+              />
+            </label>
+
+            {/* FILTER KATEGORI */}
+            <div className="flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
+              {FILTERS.map((filter) => {
+                const active = jenisFilter === filter.value;
+
+                return (
+                  <button
+                    key={filter.value}
+                    type="button"
+                    onClick={() =>
+                      onJenisFilter?.(filter.value)
+                    }
+                    aria-pressed={active}
+                    className={`whitespace-nowrap rounded-md px-2.5 py-1.5 text-[10px] font-semibold transition ${
+                      active
+                        ? "bg-[#0875D1] text-white shadow-sm"
+                        : "text-slate-500 hover:bg-blue-50 hover:text-[#0875D1]"
+                    }`}
+                  >
+                    {filter.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* FILTER STATUS */}
+            <select
+              value={statusFilter}
               onChange={(event) =>
-                onSearch?.(event.target.value)
+                onStatusFilter?.(event.target.value)
               }
-              placeholder="Cari nama atau ID proyek..."
-              aria-label="Cari proyek"
-              className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-[11px] text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#0875D1] focus:bg-white focus:ring-2 focus:ring-blue-100"
-            />
-          </label>
+              aria-label="Filter status proyek"
+              className="h-9 min-w-[125px] rounded-lg border border-slate-200 bg-slate-50 px-3 text-[10px] font-semibold text-slate-600 outline-none transition focus:border-[#0875D1] focus:bg-white focus:ring-2 focus:ring-blue-100"
+            >
+              {STATUS_FILTERS.map((filter) => (
+                <option
+                  key={filter.value}
+                  value={filter.value}
+                >
+                  {filter.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        {/* FILTER */}
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          {FILTERS.map((filter) => {
-            const active = jenisFilter === filter.value;
-
-            return (
-              <button
-                key={filter.value}
-                type="button"
-                onClick={() =>
-                  onJenisFilter?.(filter.value)
-                }
-                aria-pressed={active}
-                className={`rounded-md px-3 py-1.5 text-[10px] font-semibold transition ${
-                  active
-                    ? "bg-[#0875D1] text-white shadow-sm"
-                    : "bg-slate-100 text-slate-500 hover:bg-blue-50 hover:text-[#0875D1]"
-                }`}
-              >
-                {filter.label}
-              </button>
-            );
-          })}
-
-          {hasFilter && (
+        {/* RESET FILTER */}
+        {hasFilter && (
+          <div className="mt-2 flex justify-end">
             <button
               type="button"
               onClick={handleReset}
-              className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-[10px] font-medium text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-medium text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
             >
               <X size={11} />
               Reset filter
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* =================================================
@@ -186,6 +229,15 @@ export default function ProyekProjectSelector({
               const selected =
                 String(selectedProjectId || "") ===
                 String(project.ProyekId || "");
+
+              // ------------------------------------------
+              // STATUS ARSIP PROYEK
+              // ------------------------------------------
+
+              const archived =
+                project.isArchived ||
+                project.statusArsip === "arsip" ||
+                project.isTuntas;
 
               return (
                 <motion.div
@@ -261,7 +313,6 @@ export default function ProyekProjectSelector({
 
                         <span className="inline-flex items-center gap-1">
                           <span className="h-1.5 w-1.5 rounded-full bg-[#0875D1]" />
-
                           Progres {project.progress || 0}%
                         </span>
                       </span>
@@ -279,32 +330,59 @@ export default function ProyekProjectSelector({
                   </button>
 
                   {/* =================================================
-                      AKSI EDIT DAN HAPUS
+                      STATUS DAN AKSI PROYEK
                   ================================================= */}
 
                   <div className="flex shrink-0 items-center gap-1.5 border-l border-slate-200 pl-2 sm:pl-3">
-                    {typeof onEdit === "function" && (
-                      <button
-                        type="button"
-                        onClick={() => onEdit(project)}
-                        title="Edit proyek"
-                        aria-label={`Edit proyek ${project.NamaProyek}`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-[#0875D1] focus:outline-none focus:ring-2 focus:ring-blue-100"
-                      >
-                        <Pencil size={14} />
-                      </button>
-                    )}
 
-                    {typeof onDelete === "function" && (
+                    {archived ? (
+                      /* PROYEK TERARSIPKAN */
                       <button
                         type="button"
-                        onClick={() => onDelete(project)}
-                        title="Hapus proyek"
-                        aria-label={`Hapus proyek ${project.NamaProyek}`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-100"
+                        onClick={() =>
+                          onOpenArchive?.(project)
+                        }
+                        title="Lihat proyek di Menu Arsip"
+                        aria-label={`Lihat ${project.NamaProyek} di Menu Arsip`}
+                        className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 text-[10px] font-semibold text-amber-700 transition hover:border-amber-300 hover:bg-amber-100"
                       >
-                        <Trash2 size={14} />
+                        <Archive size={13} />
+                        Terarsipkan
                       </button>
+                    ) : (
+                      <>
+                        {/* STATUS AKTIF */}
+                        <span className="inline-flex h-8 items-center gap-1 rounded-lg bg-green-50 px-2.5 text-[10px] font-semibold text-green-700">
+                          <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+                          Aktif
+                        </span>
+
+                        {/* EDIT */}
+                        {typeof onEdit === "function" && (
+                          <button
+                            type="button"
+                            onClick={() => onEdit(project)}
+                            title="Edit proyek"
+                            aria-label={`Edit proyek ${project.NamaProyek}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-[#0875D1] focus:outline-none focus:ring-2 focus:ring-blue-100"
+                          >
+                            <Pencil size={14} />
+                          </button>
+                        )}
+
+                        {/* HAPUS */}
+                        {typeof onDelete === "function" && (
+                          <button
+                            type="button"
+                            onClick={() => onDelete(project)}
+                            title="Hapus proyek"
+                            aria-label={`Hapus proyek ${project.NamaProyek}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-100"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
+                      </>
                     )}
                   </div>
                 </motion.div>
