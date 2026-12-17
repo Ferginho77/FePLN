@@ -1410,3 +1410,452 @@
     width: 100%;
   }
 }
+
+
+/* =====================================================
+   GARIS — FINAL FIX VISUALISASI PROYEK
+   Floating Toolbar + Full Height Map
+   Diletakkan paling bawah VisualisasiMaps.css
+===================================================== */
+
+/* HALAMAN UTAMA: MEMENUHI SELURUH AREA CONTENT */
+.visual-map-page {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: #EAF1F7;
+}
+
+/* TOOLBAR: MENGAMBANG DI ATAS PETA */
+.visual-map-toolbar-card {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  width: min(1100px, calc(100% - 205px));
+  max-width: calc(100% - 205px);
+  padding: 9px 12px;
+
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(220, 230, 239, 0.95);
+  border-radius: 9px;
+
+  box-shadow: 0 4px 16px rgba(24, 51, 79, 0.15);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* HEADER TOOLBAR */
+.visual-map-toolbar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 12px;
+
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* JUDUL */
+.visual-map-brand {
+  flex: 0 0 auto;
+  min-width: 170px;
+  gap: 8px;
+}
+
+.visual-map-brand-icon {
+  width: 32px;
+  height: 32px;
+  flex-basis: 32px;
+}
+
+.visual-map-brand-text h1 {
+  font-size: 12px;
+}
+
+.visual-map-brand-text p {
+  font-size: 9px;
+}
+
+/* FILTER */
+.visual-map-filter-area {
+  flex: 1 1 auto;
+  min-width: 220px;
+}
+
+.visual-map-filter-area .visual-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 7px;
+  width: 100%;
+}
+
+/* TOMBOL AKSI */
+.visual-map-toolbar-actions {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 7px;
+  margin: 0;
+}
+
+.visual-toolbar-button {
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 10px;
+}
+
+/* INFORMASI OBJEK DAN FILE */
+.visual-map-toolbar-info {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  gap: 9px;
+
+  padding-left: 9px;
+  border-left: 1px solid #E7EDF3;
+}
+
+.visual-toolbar-stat {
+  gap: 4px;
+  font-size: 9px;
+}
+
+.visual-toolbar-stat strong {
+  font-size: 10px;
+}
+
+/* PESAN ERROR PENYIMPANAN */
+.visual-toolbar-error {
+  margin-top: 2px;
+}
+
+/* KANVAS PETA: MEMENUHI SELURUH HALAMAN */
+.visual-map-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+
+  background: #EAF1F7;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* LEAFLET */
+.visual-map-canvas .visual-leaflet-container,
+.visual-map-canvas .visual-leaflet-map-instance,
+.visual-map-canvas .leaflet-container {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+}
+
+/* DROPDOWN HARUS DI ATAS TOOLBAR */
+.visual-project-dropdown-menu {
+  z-index: 1200;
+}
+
+/* LEGENDA TETAP DI ATAS PETA */
+.visual-map-legend {
+  z-index: 500;
+}
+
+/* KOORDINAT DAN RINGKASAN TETAP DI ATAS PETA */
+.visual-map-coordinate,
+.visual-map-object-summary {
+  z-index: 500;
+}
+
+/* =====================================================
+   TABLET DAN LAPTOP LAYAR MENENGAH
+===================================================== */
+
+@media (max-width: 1150px) and (min-width: 768px) {
+  .visual-map-toolbar-card {
+    width: calc(100% - 190px);
+    max-width: calc(100% - 190px);
+  }
+
+  .visual-map-toolbar-top {
+    flex-wrap: wrap;
+  }
+
+  .visual-map-filter-area {
+    order: 3;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .visual-map-filter-area .visual-filter {
+    flex-wrap: wrap;
+  }
+
+  .visual-map-toolbar-actions {
+    margin-left: auto;
+  }
+
+  .visual-map-toolbar-info {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* =====================================================
+   MOBILE
+===================================================== */
+
+@media (max-width: 767px) {
+  .visual-map-page {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .visual-map-toolbar-card {
+    top: 9px;
+    left: 9px;
+
+    width: calc(100% - 18px);
+    max-width: none;
+
+    gap: 8px;
+    padding: 9px;
+    border-radius: 8px;
+  }
+
+  .visual-map-toolbar-top {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .visual-map-brand {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .visual-map-brand-text h1 {
+    font-size: 11px;
+  }
+
+  .visual-map-brand-text p {
+    font-size: 8px;
+  }
+
+  .visual-map-filter-area {
+    order: 3;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .visual-map-filter-area .visual-filter {
+    align-items: stretch;
+    flex-direction: column;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .visual-filter-categories {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }
+
+  .visual-filter-categories::-webkit-scrollbar {
+    display: none;
+  }
+
+  .visual-category-button {
+    flex: 0 0 auto;
+  }
+
+  .visual-project-dropdown {
+    width: 100%;
+    max-width: none;
+    flex: 1 1 auto;
+  }
+
+  .visual-project-dropdown-menu {
+    width: 100%;
+    max-width: calc(100vw - 36px);
+  }
+
+  .visual-map-toolbar-actions {
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+
+  .visual-toolbar-button {
+    min-height: 32px;
+    padding: 7px 5px;
+    font-size: 9px;
+  }
+
+  .visual-map-toolbar-info {
+    justify-content: flex-start;
+    width: 100%;
+    padding: 0;
+    border: 0;
+  }
+
+  .visual-map-legend {
+    top: 190px;
+    right: 9px;
+    left: auto;
+    width: 125px;
+  }
+
+  .visual-map-coordinate {
+    bottom: 9px;
+    left: 9px;
+    max-width: calc(100% - 18px);
+  }
+
+  .visual-map-object-summary {
+    right: 9px;
+    bottom: 9px;
+  }
+}
+
+/* =====================================================
+   SMALL MOBILE
+===================================================== */
+
+@media (max-width: 420px) {
+  .visual-map-toolbar-card {
+    padding: 8px;
+  }
+
+  .visual-map-brand-icon {
+    width: 29px;
+    height: 29px;
+    flex-basis: 29px;
+  }
+
+  .visual-map-brand-text p {
+    display: none;
+  }
+
+  .visual-map-legend {
+    top: 180px;
+    width: 115px;
+  }
+
+  .visual-map-object-summary > div {
+    gap: 3px;
+    padding: 4px;
+    font-size: 8px;
+  }
+}
+
+
+/* =====================================================
+   GARIS — FINAL MAP POSITION & PERFORMANCE
+===================================================== */
+
+/* HEADER DIGESER KE KANAN, MEMBERI RUANG UNTUK ZOOM */
+.visual-map-toolbar-card {
+  top: 12px;
+  left: 58px;
+  width: min(1100px, calc(100% - 250px));
+  max-width: calc(100% - 250px);
+}
+
+/* LEGENDA DIPINDAHKAN KE BAGIAN BAWAH KANAN */
+.visual-map-legend {
+  top: auto !important;
+  right: 12px;
+  bottom: 60px;
+  left: auto;
+  z-index: 500;
+  width: 160px;
+}
+
+/* KONTROL ZOOM DI SAMPING KIRI HEADER */
+.visual-map-canvas .visual-leaflet-container .leaflet-control-zoom {
+  margin-top: 12px !important;
+  margin-left: 12px !important;
+}
+
+/* KONTROL ZOOM */
+.visual-map-canvas .visual-leaflet-container .leaflet-control-zoom {
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: 0 3px 12px rgba(16, 45, 75, 0.2);
+}
+
+.visual-map-canvas .visual-leaflet-container .leaflet-control-zoom a {
+  width: 32px;
+  height: 32px;
+  color: #0875D1;
+  line-height: 32px;
+  border: 0;
+}
+
+/* =====================================================
+   MOBILE
+===================================================== */
+
+@media (max-width: 767px) {
+  /* Header kembali menggunakan lebar penuh */
+  .visual-map-toolbar-card {
+    top: 9px;
+    left: 9px;
+    width: calc(100% - 18px);
+    max-width: none;
+  }
+
+  /* Kontrol zoom berada di bawah toolbar */
+  .visual-map-canvas .visual-leaflet-container .leaflet-control-zoom {
+    margin-top: 185px !important;
+    margin-left: 9px !important;
+  }
+
+  .visual-map-legend {
+    top: auto !important;
+    right: 9px;
+    bottom: 62px;
+    left: auto;
+    width: 135px;
+  }
+}
+
+@media (max-width: 420px) {
+  .visual-map-canvas .visual-leaflet-container .leaflet-control-zoom {
+    margin-top: 175px !important;
+  }
+
+  .visual-map-legend {
+    bottom: 62px;
+    width: 115px;
+  }
+}

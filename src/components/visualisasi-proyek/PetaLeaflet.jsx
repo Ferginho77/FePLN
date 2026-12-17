@@ -1,5 +1,5 @@
 
-import { useEffect } from "react";
+import { memo, useEffect } from "react";
 import L from "leaflet";
 
 import {
@@ -15,6 +15,10 @@ import {
 
 import "leaflet/dist/leaflet.css";
 
+// =====================================================
+// CATEGORY ICON
+// =====================================================
+
 const categoryStyles = {
   SUTT: {
     color: "#0875D1",
@@ -27,6 +31,7 @@ const categoryStyles = {
       </svg>
     `,
   },
+
   GI: {
     color: "#E59A24",
     svg: `
@@ -38,6 +43,7 @@ const categoryStyles = {
       </svg>
     `,
   },
+
   Pembangkit: {
     color: "#16A36A",
     svg: `
@@ -78,12 +84,26 @@ function createIcon(category) {
   });
 }
 
+// Ikon dibuat sekali agar tidak dibuat ulang setiap render.
+const categoryIcons = {
+  SUTT: createIcon("SUTT"),
+  GI: createIcon("GI"),
+  Pembangkit: createIcon("Pembangkit"),
+};
+
 // =====================================================
-// DEFAULT CAMERA
+// DEFAULT CAMERA & AREA MAP
 // =====================================================
 
-const DEFAULT_CENTER = [-7.3, 110.0];
-const DEFAULT_ZOOM = 6;
+// Titik awal peta: Jawa Barat.
+const DEFAULT_CENTER = [-6.9, 107.6];
+const DEFAULT_ZOOM = 8;
+
+// Batas geografis Indonesia dan negara sekitarnya.
+const INDONESIA_BOUNDS = L.latLngBounds(
+  [-20, 88],
+  [25, 155],
+);
 
 // =====================================================
 // MAP CAMERA CONTROL
@@ -94,7 +114,6 @@ function MapBounds({ focusFeatures = [], focusKey }) {
 
   useEffect(() => {
     // Belum memilih proyek atau proyek belum memiliki KMZ.
-    // Kamera kembali ke tampilan awal Pulau Jawa.
     if (!focusFeatures || focusFeatures.length === 0) {
       map.setView(DEFAULT_CENTER, DEFAULT_ZOOM, {
         animate: true,
@@ -134,7 +153,7 @@ function MapBounds({ focusFeatures = [], focusKey }) {
       return;
     }
 
-    // Jika hanya satu titik koordinat.
+    // Jika hanya ada satu titik koordinat.
     if (coordinates.length === 1) {
       map.setView(coordinates[0], 16, {
         animate: true,
@@ -144,7 +163,7 @@ function MapBounds({ focusFeatures = [], focusKey }) {
       return;
     }
 
-    // Jika memiliki banyak titik, sesuaikan tampilan dengan area proyek.
+    // Sesuaikan tampilan dengan area proyek.
     const bounds = L.latLngBounds(coordinates);
 
     map.fitBounds(bounds, {
@@ -179,14 +198,14 @@ function MapClickHandler({ onCoordinateSelect }) {
 // FEATURE LAYER
 // =====================================================
 
-function FeatureLayer({ feature }) {
+const FeatureLayer = memo(function FeatureLayer({ feature }) {
   if (feature.type === "Point") {
     const [longitude, latitude] = feature.coordinates;
 
     return (
       <Marker
         position={[latitude, longitude]}
-        icon={createIcon(feature.category)}
+        icon={categoryIcons[feature.category] || categoryIcons.SUTT}
       >
         <Popup>
           <strong>{feature.name || "Objek KMZ"}</strong>
@@ -240,7 +259,7 @@ function FeatureLayer({ feature }) {
   }
 
   return null;
-}
+});
 
 // =====================================================
 // MAIN MAP COMPONENT
@@ -257,32 +276,57 @@ export default function PetaLeaflet({
       <MapContainer
         center={DEFAULT_CENTER}
         zoom={DEFAULT_ZOOM}
+        minZoom={5}
+        maxZoom={19}
+        maxBounds={INDONESIA_BOUNDS}
+        maxBoundsViscosity={1}
         scrollWheelZoom
         zoomControl
+        zoomAnimation
+        fadeAnimation
+        markerZoomAnimation
+        preferCanvas
         className="visual-leaflet-map-instance"
       >
+        {/* Kontrol zoom bawaan Leaflet: satu pasang saja */}
+
+        {/* Citra satelit */}
         <TileLayer
           attribution='&copy; <a href="https://www.esri.com/">Esri</a>'
           url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+          updateWhenIdle
+          updateWhenZooming={false}
+          keepBuffer={4}
+          zIndex={1}
         />
 
+        {/* Nama wilayah, kota, dan batas administrasi */}
         <TileLayer
           attribution="Labels &copy; Esri"
           url="https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+          updateWhenIdle
+          updateWhenZooming={false}
+          keepBuffer={4}
+          zIndex={10}
         />
 
-        {/* Kamera hanya mengikuti proyek yang dipilih */}
+        {/* Kamera mengikuti proyek yang dipilih */}
         <MapBounds
           focusFeatures={focusFeatures}
           focusKey={focusKey}
         />
 
-        <MapClickHandler onCoordinateSelect={onCoordinateSelect} />
+        <MapClickHandler
+          onCoordinateSelect={onCoordinateSelect}
+        />
 
-        {/* Semua visualisasi KMZ tetap dirender */}
+        {/* Semua visualisasi KMZ tetap ditampilkan */}
         {features.map((feature, index) => (
           <FeatureLayer
-            key={feature.id || `${feature.projectId || "project"}-${feature.type}-${index}`}
+            key={
+              feature.id ||
+              `${feature.projectId || "project"}-${feature.type}-${index}`
+            }
             feature={feature}
           />
         ))}
