@@ -21,12 +21,6 @@ import {
 
 import FormAktivitas from "./FormAktivitas";
 
-const BULAN = [
-  "Januari", "Februari", "Maret", "April",
-  "Mei", "Juni", "Juli", "Agustus",
-  "September", "Oktober", "November", "Desember",
-];
-
 const JENIS_PROYEK = ["SUTT", "GI", "Pembangkit"];
 
 const BIDANG = [
@@ -172,6 +166,39 @@ export default function FormRencanaBulanan({
     proyekAktif.filter(
       (item) => PROJECT_TYPE(item.Jenis) === jenis,
     );
+
+  // =========================================================
+  // PERIODE BULAN DAN TAHUN
+  // =========================================================
+
+  const handlePeriodChange = (value) => {
+    if (!value) {
+      setMonth(0);
+      setYear(0);
+      return;
+    }
+
+    const [selectedYear, selectedMonth] = value
+      .split("-")
+      .map(Number);
+
+    if (
+      !selectedYear ||
+      !selectedMonth ||
+      selectedMonth < 1 ||
+      selectedMonth > 12
+    ) {
+      return;
+    }
+
+    setYear(selectedYear);
+    setMonth(selectedMonth);
+  };
+
+  const periodValue =
+    month >= 1 && month <= 12 && year
+      ? `${year}-${String(month).padStart(2, "0")}`
+      : "";
 
   // =========================================================
   // DATA TAHAPAN
@@ -640,40 +667,27 @@ export default function FormRencanaBulanan({
                 </h3>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label>
-                  <span className={labelClass}>Bulan Rencana</span>
-                  <select
-                    value={month}
-                    onChange={(event) =>
-                      setMonth(Number(event.target.value))
-                    }
-                    className={inputClass}
-                  >
-                    {BULAN.map((nama, index) => (
-                      <option key={nama} value={index + 1}>
-                        {nama}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label>
-                  <span className={labelClass}>Tahun</span>
+                  <span className={labelClass}>
+                    Bulan dan Tahun Rencana
+                  </span>
                   <input
-                    type="number"
-                    min="2020"
-                    max="2100"
-                    value={year}
+                    type="month"
+                    min="2020-01"
+                    max="2100-12"
+                    value={periodValue}
                     onChange={(event) =>
-                      setYear(Number(event.target.value))
+                      handlePeriodChange(event.target.value)
                     }
                     className={inputClass}
                   />
                 </label>
 
                 <label>
-                  <span className={labelClass}>Batas Persiapan</span>
+                  <span className={labelClass}>
+                    Batas Persiapan
+                  </span>
                   <input
                     type="date"
                     value={preparationDate}
@@ -686,10 +700,10 @@ export default function FormRencanaBulanan({
               </div>
 
               <p className="mt-2 text-[10px] leading-relaxed text-slate-400">
-                Tanggal ini berlaku untuk seluruh rencana bulanan,
-                bukan tanggal kegiatan masing-masing aktivitas.
-                Batas persiapan harus sebelum tanggal 1 pada bulan
-                rencana.
+                Pilih bulan dan tahun rencana melalui pemilih periode.
+                Tanggal batas persiapan berlaku untuk seluruh rencana
+                bulanan, bukan tanggal kegiatan masing-masing aktivitas.
+                Batas persiapan harus sebelum tanggal 1 pada bulan rencana.
               </p>
             </section>
 
