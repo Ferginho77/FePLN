@@ -1941,3 +1941,44 @@
   cursor: not-allowed;
   opacity: 0.55;
 }
+
+
+
+/* =====================================================
+   STATUS PROYEK — VISUALISASI
+===================================================== */
+
+.visual-project-status {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 27px;
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.visual-project-status strong {
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.visual-project-status.archived {
+  color: #7954a2;
+  background: #f5effb;
+  border-color: #e7d9f4;
+}
+
+.visual-project-status.completed {
+  color: #168052;
+  background: #eaf8f0;
+  border-color: #ccebd9;
+}
+
+.visual-project-status svg {
+  flex: 0 0 auto;
+}
+

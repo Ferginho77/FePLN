@@ -12,6 +12,8 @@ import {
   FolderCog,
   AlertCircle,
   LoaderCircle,
+  Archive,
+  CheckCircle2,
 } from "lucide-react";
 
 import { useProjectData } from "../context/ProjectDataContext";
@@ -33,7 +35,10 @@ import {
 import "../components/visualisasi-proyek/VisualisasiMaps.css";
 
 export default function VisualisasiMaps() {
-  const { projects: projectData = [] } = useProjectData();
+  const {
+    projects: projectData = [],
+    getRingkasanArsipProject,
+  } = useProjectData();
 
   const [category, setCategory] = useState("Semua Proyek");
   const [projectId, setProjectId] = useState("");
@@ -68,6 +73,27 @@ export default function VisualisasiMaps() {
   const selectedProject = projects.find(
     (project) => project.ProyekId === projectId,
   );
+
+  // =====================================================
+  // STATUS ARSIP PROYEK TERPILIH
+  // =====================================================
+
+  const selectedProjectArchive = selectedProject
+    ? getRingkasanArsipProject(selectedProject.ProyekId)
+    : null;
+
+  const selectedProjectStatus =
+    selectedProjectArchive?.proyekSelesai
+      ? selectedProjectArchive.sumberPenyelesaian === "manual"
+        ? {
+            label: "Proyek Terarsip",
+            type: "archived",
+          }
+        : {
+            label: "Proyek Selesai",
+            type: "completed",
+          }
+      : null;
 
   // =====================================================
   // PULIHKAN DATA DARI INDEXEDDB
@@ -173,7 +199,7 @@ export default function VisualisasiMaps() {
   const savedProjectCount = Object.keys(projectFiles).length;
 
   // =====================================================
-  // SIMPAN HASIL UPLOAD KMZ
+  // SIMPAN HASIL UPLOAD KML / KMZ
   // =====================================================
 
   const handleUpload = async (result) => {
@@ -198,7 +224,7 @@ export default function VisualisasiMaps() {
   };
 
   // =====================================================
-  // HAPUS DATA KMZ DARI STATE
+  // HAPUS DATA KML / KMZ DARI STATE
   // =====================================================
 
   const handleDeleteKmz = async (deletedProjectId) => {
@@ -324,6 +350,29 @@ export default function VisualisasiMaps() {
           {/* INFORMASI OBJEK DAN PENYIMPANAN */}
 
           <div className="visual-map-toolbar-info">
+
+            {/* STATUS PROYEK */}
+
+            {selectedProjectStatus && (
+              <div
+                className={`visual-project-status ${selectedProjectStatus.type}`}
+                role="status"
+                title={
+                  selectedProjectStatus.type === "archived"
+                    ? "Proyek telah diarsipkan secara manual."
+                    : "Seluruh bidang proyek telah selesai."
+                }
+              >
+                {selectedProjectStatus.type === "archived" ? (
+                  <Archive size={14} />
+                ) : (
+                  <CheckCircle2 size={14} />
+                )}
+
+                <strong>{selectedProjectStatus.label}</strong>
+              </div>
+            )}
+
             <div className="visual-toolbar-stat">
               <span className="visual-toolbar-stat-dot" />
               <strong>{visibleFeatures.length}</strong>

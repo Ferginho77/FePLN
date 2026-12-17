@@ -22,20 +22,28 @@ export default function TataLetak() {
   const routeLayout = getRouteLayout(location.pathname);
   const isFullWidthPage = routeLayout.fullWidth;
 
-  // Tutup drawer mobile saat pengguna berpindah halaman.
+  // =====================================================
+  // TUTUP DRAWER MOBILE SAAT BERPINDAH HALAMAN
+  // =====================================================
+
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [location.pathname]);
 
-  // Saat masuk Visualisasi, ciutkan Sidebar,
-  // tetapi jangan menghilangkannya.
+  // =====================================================
+  // SIDEBAR OTOMATIS BERDASARKAN HALAMAN
+  // =====================================================
+
   useEffect(() => {
-    if (isFullWidthPage) {
-      setDesktopSidebarOpen(false);
-    }
+    // Visualisasi: sidebar ciut agar area peta lebih luas.
+    // Halaman lain: sidebar terbuka kembali.
+    setDesktopSidebarOpen(!isFullWidthPage);
   }, [location.pathname, isFullWidthPage]);
 
-  // Tutup drawer mobile dengan tombol Escape.
+  // =====================================================
+  // TUTUP DRAWER MOBILE DENGAN TOMBOL ESCAPE
+  // =====================================================
+
   useEffect(() => {
     const handleEscape = (event) => {
       if (event.key === "Escape") {
@@ -49,6 +57,10 @@ export default function TataLetak() {
       window.removeEventListener("keydown", handleEscape);
     };
   }, []);
+
+  // =====================================================
+  // RENDER
+  // =====================================================
 
   return (
     <ProjectDataProvider>
