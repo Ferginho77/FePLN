@@ -12,10 +12,10 @@ import {
 import { Link } from "react-router-dom";
 
 const FIELD_COLUMNS = [
-  { key: "perizinan", label: "Perizinan", route: "/perizinan" },
-  { key: "pengadaan", label: "Pengadaan Tanah", route: "/pengadaan" },
-  { key: "row", label: "Kompensasi ROW", route: "/row" },
-  { key: "sertifikasi", label: "Sertifikasi", route: "/sertifikasi" },
+  { key: "perizinan", label: "Perizinan" },
+  { key: "pengadaan", label: "Pengadaan Tanah" },
+  { key: "row", label: "Kompensasi ROW" },
+  { key: "sertifikasi", label: "Sertifikasi" },
 ];
 
 const getProgressColor = (value) => {
@@ -30,15 +30,14 @@ const getStatusStyle = (project) => {
     return "bg-emerald-50 text-emerald-700 ring-emerald-100";
   }
 
-  if (project.progressTotal < 25) {
-    return "bg-amber-50 text-amber-700 ring-amber-100";
-  }
-
   return "bg-blue-50 text-[#0875D1] ring-blue-100";
 };
 
-function ProgressCell({ value = 0, label, route }) {
-  const progress = Math.max(0, Math.min(100, Number(value) || 0));
+function ProgressCell({ value = 0, label }) {
+  const progress = Math.max(
+    0,
+    Math.min(100, Number(value) || 0),
+  );
 
   return (
     <div className="min-w-[92px] space-y-1">
@@ -46,6 +45,7 @@ function ProgressCell({ value = 0, label, route }) {
         <span className="text-[10px] font-semibold text-slate-600">
           {label}
         </span>
+
         <span className="text-[10px] font-bold tabular-nums text-[#18334F]">
           {progress}%
         </span>
@@ -55,7 +55,10 @@ function ProgressCell({ value = 0, label, route }) {
         <motion.div
           initial={{ width: 0 }}
           animate={{ width: `${progress}%` }}
-          transition={{ duration: 0.65, ease: "easeOut" }}
+          transition={{
+            duration: 0.65,
+            ease: "easeOut",
+          }}
           className={`h-full rounded-full ${getProgressColor(progress)}`}
         />
       </div>
@@ -63,7 +66,10 @@ function ProgressCell({ value = 0, label, route }) {
   );
 }
 
-export default function DashboardTable({ projects = [], loading = false }) {
+export default function DashboardTable({
+  projects = [],
+  loading = false,
+}) {
   const [activeTab, setActiveTab] = useState("aktif");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterType, setFilterType] = useState("ALL");
@@ -73,23 +79,34 @@ export default function DashboardTable({ projects = [], loading = false }) {
     (project) => project.statusArsip !== "arsip",
   ).length;
 
-  const completedCount = projects.length - activeCount;
+  const completedCount = projects.filter(
+    (project) => project.statusArsip === "arsip",
+  ).length;
 
   const filteredProjects = useMemo(() => {
     return projects
       .filter((project) => {
         const isCompleted = project.statusArsip === "arsip";
+
         const matchTab =
-          activeTab === "selesai" ? isCompleted : !isCompleted;
+          activeTab === "selesai"
+            ? isCompleted
+            : !isCompleted;
 
         const query = searchQuery.trim().toLowerCase();
+
         const matchSearch =
           !query ||
-          String(project.NamaProyek || "").toLowerCase().includes(query) ||
-          String(project.dashboardId || "").toLowerCase().includes(query);
+          String(project.NamaProyek || "")
+            .toLowerCase()
+            .includes(query) ||
+          String(project.dashboardId || "")
+            .toLowerCase()
+            .includes(query);
 
         const matchType =
-          filterType === "ALL" || project.dashboardType === filterType;
+          filterType === "ALL" ||
+          project.dashboardType === filterType;
 
         return matchTab && matchSearch && matchType;
       })
@@ -97,15 +114,23 @@ export default function DashboardTable({ projects = [], loading = false }) {
         if (sortBy === "progress-low") {
           return a.progressTotal - b.progressTotal;
         }
+
         if (sortBy === "progress-high") {
           return b.progressTotal - a.progressTotal;
         }
+
         return String(a.NamaProyek || "").localeCompare(
           String(b.NamaProyek || ""),
           "id",
         );
       });
-  }, [projects, activeTab, searchQuery, filterType, sortBy]);
+  }, [
+    projects,
+    activeTab,
+    searchQuery,
+    filterType,
+    sortBy,
+  ]);
 
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -115,10 +140,12 @@ export default function DashboardTable({ projects = [], loading = false }) {
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-[#0875D1]">
               <FolderKanban size={18} />
             </div>
+
             <div>
               <h2 className="text-sm font-bold text-[#18334F]">
                 Monitoring Proyek
               </h2>
+
               <p className="text-[11px] text-slate-500">
                 Progres empat bidang setiap proyek
               </p>
@@ -137,6 +164,7 @@ export default function DashboardTable({ projects = [], loading = false }) {
             >
               <Activity size={14} />
               Aktif
+
               <span className="rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] text-[#0875D1]">
                 {activeCount}
               </span>
@@ -153,6 +181,7 @@ export default function DashboardTable({ projects = [], loading = false }) {
             >
               <CheckCircle2 size={14} />
               Selesai
+
               <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] text-emerald-700">
                 {completedCount}
               </span>
@@ -166,10 +195,13 @@ export default function DashboardTable({ projects = [], loading = false }) {
               size={15}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
             />
+
             <input
               type="search"
               value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
+              onChange={(event) =>
+                setSearchQuery(event.target.value)
+              }
               placeholder="Cari nama proyek..."
               className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs text-slate-700 outline-none transition focus:border-[#0875D1] focus:ring-2 focus:ring-blue-100"
             />
@@ -177,10 +209,16 @@ export default function DashboardTable({ projects = [], loading = false }) {
 
           <div className="flex gap-2">
             <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5">
-              <Filter size={13} className="text-slate-400" />
+              <Filter
+                size={13}
+                className="text-slate-400"
+              />
+
               <select
                 value={filterType}
-                onChange={(event) => setFilterType(event.target.value)}
+                onChange={(event) =>
+                  setFilterType(event.target.value)
+                }
                 className="max-w-[135px] bg-transparent py-2 text-xs text-slate-600 outline-none"
               >
                 <option value="ALL">Semua Jenis</option>
@@ -192,13 +230,19 @@ export default function DashboardTable({ projects = [], loading = false }) {
 
             <select
               value={sortBy}
-              onChange={(event) => setSortBy(event.target.value)}
+              onChange={(event) =>
+                setSortBy(event.target.value)
+              }
               className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-600 outline-none focus:border-[#0875D1]"
               aria-label="Urutkan proyek"
             >
               <option value="name">Nama proyek</option>
-              <option value="progress-low">Progres terendah</option>
-              <option value="progress-high">Progres tertinggi</option>
+              <option value="progress-low">
+                Progres terendah
+              </option>
+              <option value="progress-high">
+                Progres tertinggi
+              </option>
             </select>
           </div>
         </div>
@@ -210,12 +254,20 @@ export default function DashboardTable({ projects = [], loading = false }) {
             <tr className="border-b border-slate-100 bg-slate-50/80 text-[10px] font-bold uppercase tracking-wide text-slate-500">
               <th className="px-4 py-3">Proyek</th>
               <th className="px-3 py-3">Jenis</th>
+
               {FIELD_COLUMNS.map((field) => (
-                <th key={field.key} className="min-w-[125px] px-3 py-3">
+                <th
+                  key={field.key}
+                  className="min-w-[125px] px-3 py-3"
+                >
                   {field.label}
                 </th>
               ))}
-              <th className="min-w-[125px] px-3 py-3">Progres Total</th>
+
+              <th className="min-w-[125px] px-3 py-3">
+                Progres Total
+              </th>
+
               <th className="px-3 py-3">Status</th>
               <th className="px-4 py-3 text-right">Aksi</th>
             </tr>
@@ -229,13 +281,17 @@ export default function DashboardTable({ projects = [], loading = false }) {
                   initial={{ opacity: 0, y: 7 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -5 }}
-                  transition={{ duration: 0.2, delay: index * 0.025 }}
+                  transition={{
+                    duration: 0.2,
+                    delay: index * 0.025,
+                  }}
                   className="group hover:bg-blue-50/30"
                 >
                   <td className="px-4 py-3.5">
-                    <div className="font-semibold text-xs text-[#18334F]">
+                    <div className="text-xs font-semibold text-[#18334F]">
                       {project.NamaProyek || "Tanpa nama proyek"}
                     </div>
+
                     <div className="mt-1 text-[10px] text-slate-400">
                       {project.dashboardId}
                     </div>
@@ -248,9 +304,14 @@ export default function DashboardTable({ projects = [], loading = false }) {
                   </td>
 
                   {FIELD_COLUMNS.map((field) => (
-                    <td key={field.key} className="px-3 py-3.5">
+                    <td
+                      key={field.key}
+                      className="px-3 py-3.5"
+                    >
                       <ProgressCell
-                        value={project.bidangProgress?.[field.key] || 0}
+                        value={
+                          project.bidangProgress?.[field.key] || 0
+                        }
                         label={field.label}
                       />
                     </td>
@@ -262,12 +323,19 @@ export default function DashboardTable({ projects = [], loading = false }) {
                         <motion.div
                           initial={{ width: 0 }}
                           animate={{
-                            width: `${Math.max(0, Math.min(100, project.progressTotal || 0))}%`,
+                            width: `${Math.max(
+                              0,
+                              Math.min(
+                                100,
+                                project.progressTotal || 0,
+                              ),
+                            )}%`,
                           }}
                           transition={{ duration: 0.7 }}
                           className="h-full rounded-full bg-[#0875D1]"
                         />
                       </div>
+
                       <span className="text-[11px] font-bold tabular-nums text-[#18334F]">
                         {project.progressTotal || 0}%
                       </span>
@@ -280,9 +348,7 @@ export default function DashboardTable({ projects = [], loading = false }) {
                     >
                       {project.statusArsip === "arsip"
                         ? "Selesai"
-                        : project.progressTotal < 25
-                          ? "Perhatian"
-                          : "Berjalan"}
+                        : "Berjalan"}
                     </span>
                   </td>
 
@@ -302,13 +368,20 @@ export default function DashboardTable({ projects = [], loading = false }) {
 
             {filteredProjects.length === 0 && (
               <tr>
-                <td colSpan={9} className="px-4 py-12 text-center">
+                <td
+                  colSpan={9}
+                  className="px-4 py-12 text-center"
+                >
                   <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
                     <FolderKanban size={19} />
                   </div>
+
                   <p className="mt-3 text-xs font-semibold text-slate-600">
-                    {loading ? "Memuat data proyek..." : "Tidak ada proyek ditemukan"}
+                    {loading
+                      ? "Memuat data proyek..."
+                      : "Tidak ada proyek ditemukan"}
                   </p>
+
                   <p className="mt-1 text-[11px] text-slate-400">
                     Coba ubah kata kunci atau filter yang digunakan.
                   </p>
@@ -321,8 +394,10 @@ export default function DashboardTable({ projects = [], loading = false }) {
 
       <div className="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3 text-[10px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
         <span>
-          Menampilkan {filteredProjects.length} dari {projects.length} proyek
+          Menampilkan {filteredProjects.length} dari{" "}
+          {projects.length} proyek
         </span>
+
         <Link
           to="/proyek"
           className="inline-flex items-center gap-1 font-bold text-[#0875D1] hover:text-blue-800"
