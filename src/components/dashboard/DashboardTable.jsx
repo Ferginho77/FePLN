@@ -1,309 +1,334 @@
-import { useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+
+import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Search,
-  ExternalLink,
-  UtilityPole,
-  Banknote,
   Filter,
+  ArrowUpRight,
+  FolderKanban,
   CheckCircle2,
-  Clock,
-  ArrowRight,
-} from 'lucide-react';
-import { Link } from 'react-router-dom';
+  Activity,
+} from "lucide-react";
+import { Link } from "react-router-dom";
 
-const currencyFormatter = new Intl.NumberFormat('id-ID', {
-  style: 'currency',
-  currency: 'IDR',
-  maximumFractionDigits: 0,
-});
+const FIELD_COLUMNS = [
+  { key: "perizinan", label: "Perizinan", route: "/perizinan" },
+  { key: "pengadaan", label: "Pengadaan Tanah", route: "/pengadaan" },
+  { key: "row", label: "Kompensasi ROW", route: "/row" },
+  { key: "sertifikasi", label: "Sertifikasi", route: "/sertifikasi" },
+];
 
-export default function DashboardTable({
-  projects = [],
-  anggaran = [],
-  loading = false,
-}) {
-  const [activeTab, setActiveTab] = useState('projects'); // 'projects' | 'anggaran'
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filterType, setFilterType] = useState('ALL');
+const getProgressColor = (value) => {
+  if (value >= 100) return "bg-emerald-500";
+  if (value >= 50) return "bg-[#0875D1]";
+  if (value > 0) return "bg-amber-500";
+  return "bg-slate-300";
+};
 
-  // Filter Projects
-  const filteredProjects = useMemo(() => {
-    return projects.filter((p) => {
-      const matchSearch =
-        (p.NamaProyek || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (p.Perizinan || '').toLowerCase().includes(searchQuery.toLowerCase());
-      const matchFilter = filterType === 'ALL' || p.Jenis === filterType;
-      return matchSearch && matchFilter;
-    });
-  }, [projects, searchQuery, filterType]);
+const getStatusStyle = (project) => {
+  if (project.statusArsip === "arsip") {
+    return "bg-emerald-50 text-emerald-700 ring-emerald-100";
+  }
 
-  // Filter Anggaran
-  const filteredAnggaran = useMemo(() => {
-    return anggaran.filter((a) => {
-      const matchSearch =
-        (a.NamaProyek || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (a.Tahapan || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (a.Bidang || '').toLowerCase().includes(searchQuery.toLowerCase());
-      const matchFilter = filterType === 'ALL' || a.Bidang === filterType;
-      return matchSearch && matchFilter;
-    });
-  }, [anggaran, searchQuery, filterType]);
+  if (project.progressTotal < 25) {
+    return "bg-amber-50 text-amber-700 ring-amber-100";
+  }
+
+  return "bg-blue-50 text-[#0875D1] ring-blue-100";
+};
+
+function ProgressCell({ value = 0, label, route }) {
+  const progress = Math.max(0, Math.min(100, Number(value) || 0));
 
   return (
-    <div className="mt-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
-      {/* Table Header & Controls */}
-      <div className="p-5 lg:p-6 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="min-w-[92px] space-y-1">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10px] font-semibold text-slate-600">
+          {label}
+        </span>
+        <span className="text-[10px] font-bold tabular-nums text-[#18334F]">
+          {progress}%
+        </span>
+      </div>
+
+      <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+        <motion.div
+          initial={{ width: 0 }}
+          animate={{ width: `${progress}%` }}
+          transition={{ duration: 0.65, ease: "easeOut" }}
+          className={`h-full rounded-full ${getProgressColor(progress)}`}
+        />
+      </div>
+    </div>
+  );
+}
+
+export default function DashboardTable({ projects = [], loading = false }) {
+  const [activeTab, setActiveTab] = useState("aktif");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterType, setFilterType] = useState("ALL");
+  const [sortBy, setSortBy] = useState("name");
+
+  const activeCount = projects.filter(
+    (project) => project.statusArsip !== "arsip",
+  ).length;
+
+  const completedCount = projects.length - activeCount;
+
+  const filteredProjects = useMemo(() => {
+    return projects
+      .filter((project) => {
+        const isCompleted = project.statusArsip === "arsip";
+        const matchTab =
+          activeTab === "selesai" ? isCompleted : !isCompleted;
+
+        const query = searchQuery.trim().toLowerCase();
+        const matchSearch =
+          !query ||
+          String(project.NamaProyek || "").toLowerCase().includes(query) ||
+          String(project.dashboardId || "").toLowerCase().includes(query);
+
+        const matchType =
+          filterType === "ALL" || project.dashboardType === filterType;
+
+        return matchTab && matchSearch && matchType;
+      })
+      .sort((a, b) => {
+        if (sortBy === "progress-low") {
+          return a.progressTotal - b.progressTotal;
+        }
+        if (sortBy === "progress-high") {
+          return b.progressTotal - a.progressTotal;
+        }
+        return String(a.NamaProyek || "").localeCompare(
+          String(b.NamaProyek || ""),
+          "id",
+        );
+      });
+  }, [projects, activeTab, searchQuery, filterType, sortBy]);
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex flex-col gap-4 border-b border-slate-100 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-2">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-[#0875D1]">
+              <FolderKanban size={18} />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-[#18334F]">
+                Monitoring Proyek
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                Progres empat bidang setiap proyek
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 inline-flex rounded-xl bg-slate-100 p-1">
             <button
-              onClick={() => {
-                setActiveTab('projects');
-                setFilterType('ALL');
-              }}
-              className={`px-3.5 py-1.5 rounded-xl font-bold text-xs transition-all flex items-center gap-2 ${
-                activeTab === 'projects'
-                  ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/20'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+              type="button"
+              onClick={() => setActiveTab("aktif")}
+              className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                activeTab === "aktif"
+                  ? "bg-white text-[#0875D1] shadow-sm"
+                  : "text-slate-500 hover:text-slate-700"
               }`}
             >
-              <UtilityPole size={15} />
-              Proyek Aktif ({projects.length})
+              <Activity size={14} />
+              Aktif
+              <span className="rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] text-[#0875D1]">
+                {activeCount}
+              </span>
             </button>
 
             <button
-              onClick={() => {
-                setActiveTab('anggaran');
-                setFilterType('ALL');
-              }}
-              className={`px-3.5 py-1.5 rounded-xl font-bold text-xs transition-all flex items-center gap-2 ${
-                activeTab === 'anggaran'
-                  ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/20'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+              type="button"
+              onClick={() => setActiveTab("selesai")}
+              className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                activeTab === "selesai"
+                  ? "bg-white text-emerald-700 shadow-sm"
+                  : "text-slate-500 hover:text-slate-700"
               }`}
             >
-              <Banknote size={15} />
-              Transaksi Anggaran ({anggaran.length})
+              <CheckCircle2 size={14} />
+              Selesai
+              <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] text-emerald-700">
+                {completedCount}
+              </span>
             </button>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {activeTab === 'projects'
-              ? 'Daftar master proyek transmisi dan gardu induk terkini'
-              : 'Daftar alokasi pagu dan realisasi belanja anggaran'}
-          </p>
         </div>
 
-        {/* Search & Filter */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative min-w-[200px] flex-1 sm:flex-none">
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="relative min-w-0 sm:min-w-[210px]">
             <Search
               size={15}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
             />
             <input
-              type="text"
-              placeholder={
-                activeTab === 'projects' ? 'Cari nama proyek...' : 'Cari tahapan / bidang...'
-              }
+              type="search"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-900 dark:text-white"
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Cari nama proyek..."
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs text-slate-700 outline-none transition focus:border-[#0875D1] focus:ring-2 focus:ring-blue-100"
             />
           </div>
 
-          {activeTab === 'projects' ? (
-            <select
-              value={filterType}
-              onChange={(e) => setFilterType(e.target.value)}
-              className="px-2.5 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 focus:outline-none"
-            >
-              <option value="ALL">Semua Jenis</option>
-              <option value="SUTT">SUTT</option>
-              <option value="GI">Gardu Induk (GI)</option>
-              <option value="Pembangkit">Pembangkit</option>
-            </select>
-          ) : (
-            <select
-              value={filterType}
-              onChange={(e) => setFilterType(e.target.value)}
-              className="px-2.5 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 focus:outline-none"
-            >
-              <option value="ALL">Semua Bidang</option>
-              <option value="Perizinan">Perizinan</option>
-              <option value="Pengadaan Tanah">Pengadaan Tanah</option>
-              <option value="Kompensasi ROW">Kompensasi ROW</option>
-              <option value="Sertifikasi">Sertifikasi</option>
-            </select>
-          )}
+          <div className="flex gap-2">
+            <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5">
+              <Filter size={13} className="text-slate-400" />
+              <select
+                value={filterType}
+                onChange={(event) => setFilterType(event.target.value)}
+                className="max-w-[135px] bg-transparent py-2 text-xs text-slate-600 outline-none"
+              >
+                <option value="ALL">Semua Jenis</option>
+                <option value="SUTT">SUTT</option>
+                <option value="GI">Gardu Induk (GI)</option>
+                <option value="Pembangkit">Pembangkit</option>
+              </select>
+            </label>
 
-          <Link
-            to={activeTab === 'projects' ? '/proyek' : '/anggaran'}
-            className="p-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 rounded-xl hover:bg-blue-100 transition-colors flex items-center gap-1 shrink-0"
-            title="Buka halaman penuh"
-          >
-            <ExternalLink size={14} />
-          </Link>
+            <select
+              value={sortBy}
+              onChange={(event) => setSortBy(event.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-600 outline-none focus:border-[#0875D1]"
+              aria-label="Urutkan proyek"
+            >
+              <option value="name">Nama proyek</option>
+              <option value="progress-low">Progres terendah</option>
+              <option value="progress-high">Progres tertinggi</option>
+            </select>
+          </div>
         </div>
       </div>
 
-      {/* Table Content */}
       <div className="overflow-x-auto">
-        <AnimatePresence mode="wait">
-          {activeTab === 'projects' ? (
-            <motion.table
-              key="projects-table"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="w-full text-left border-collapse"
-            >
-              <thead>
-                <tr className="bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800">
-                  <th className="py-3 px-5">Nama Proyek</th>
-                  <th className="py-3 px-5">Jenis Konstruksi</th>
-                  <th className="py-3 px-5">Status Perizinan</th>
-                  <th className="py-3 px-5 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs text-slate-700 dark:text-slate-300">
-                {filteredProjects.slice(0, 6).map((project, idx) => (
-                  <tr
-                    key={project.id || project.ProyekId || idx}
-                    className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
-                  >
-                    <td className="py-3.5 px-5 font-semibold text-slate-900 dark:text-white">
-                      {project.NamaProyek || '—'}
+        <table className="w-full min-w-[1120px] border-collapse text-left">
+          <thead>
+            <tr className="border-b border-slate-100 bg-slate-50/80 text-[10px] font-bold uppercase tracking-wide text-slate-500">
+              <th className="px-4 py-3">Proyek</th>
+              <th className="px-3 py-3">Jenis</th>
+              {FIELD_COLUMNS.map((field) => (
+                <th key={field.key} className="min-w-[125px] px-3 py-3">
+                  {field.label}
+                </th>
+              ))}
+              <th className="min-w-[125px] px-3 py-3">Progres Total</th>
+              <th className="px-3 py-3">Status</th>
+              <th className="px-4 py-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+
+          <tbody className="divide-y divide-slate-100">
+            <AnimatePresence mode="wait">
+              {filteredProjects.map((project, index) => (
+                <motion.tr
+                  key={project.dashboardId}
+                  initial={{ opacity: 0, y: 7 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -5 }}
+                  transition={{ duration: 0.2, delay: index * 0.025 }}
+                  className="group hover:bg-blue-50/30"
+                >
+                  <td className="px-4 py-3.5">
+                    <div className="font-semibold text-xs text-[#18334F]">
+                      {project.NamaProyek || "Tanpa nama proyek"}
+                    </div>
+                    <div className="mt-1 text-[10px] text-slate-400">
+                      {project.dashboardId}
+                    </div>
+                  </td>
+
+                  <td className="px-3 py-3.5">
+                    <span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-[#0875D1]">
+                      {project.dashboardType}
+                    </span>
+                  </td>
+
+                  {FIELD_COLUMNS.map((field) => (
+                    <td key={field.key} className="px-3 py-3.5">
+                      <ProgressCell
+                        value={project.bidangProgress?.[field.key] || 0}
+                        label={field.label}
+                      />
                     </td>
-                    <td className="py-3.5 px-5">
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                          project.Jenis === 'SUTT'
-                            ? 'bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-900/30 dark:text-blue-300'
-                            : project.Jenis === 'GI'
-                            ? 'bg-cyan-50 text-cyan-700 border border-cyan-200 dark:bg-cyan-900/30 dark:text-cyan-300'
-                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300'
-                        }`}
-                      >
-                        {project.Jenis || 'Lainnya'}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-5">
-                      <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-                        <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />
-                        <span>{project.Perizinan || 'Sedang Diproses'}</span>
+                  ))}
+
+                  <td className="px-3 py-3.5">
+                    <div className="flex items-center gap-2">
+                      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{
+                            width: `${Math.max(0, Math.min(100, project.progressTotal || 0))}%`,
+                          }}
+                          transition={{ duration: 0.7 }}
+                          className="h-full rounded-full bg-[#0875D1]"
+                        />
                       </div>
-                    </td>
-                    <td className="py-3.5 px-5 text-right">
-                      <Link
-                        to="/proyek"
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
-                      >
-                        Kelola
-                        <ArrowRight size={12} />
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
+                      <span className="text-[11px] font-bold tabular-nums text-[#18334F]">
+                        {project.progressTotal || 0}%
+                      </span>
+                    </div>
+                  </td>
 
-                {filteredProjects.length === 0 && (
-                  <tr>
-                    <td colSpan={4} className="py-8 text-center text-slate-400">
-                      {loading ? 'Memuat data proyek...' : 'Tidak ada data proyek yang sesuai kriteria.'}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </motion.table>
-          ) : (
-            <motion.table
-              key="anggaran-table"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="w-full text-left border-collapse"
-            >
-              <thead>
-                <tr className="bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800">
-                  <th className="py-3 px-5">Proyek Terkait</th>
-                  <th className="py-3 px-5">Bidang</th>
-                  <th className="py-3 px-5">Tahapan</th>
-                  <th className="py-3 px-5">Rencana</th>
-                  <th className="py-3 px-5">Realisasi</th>
-                  <th className="py-3 px-5">Serapan</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs text-slate-700 dark:text-slate-300">
-                {filteredAnggaran.slice(0, 6).map((item, idx) => {
-                  const pct =
-                    Number(item.RencanaAnggaran) > 0
-                      ? (Number(item.Realisasi || 0) / Number(item.RencanaAnggaran)) * 100
-                      : 0;
-
-                  return (
-                    <tr
-                      key={item.id || item.AnggaranId || idx}
-                      className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
+                  <td className="px-3 py-3.5">
+                    <span
+                      className={`inline-flex rounded-full px-2 py-1 text-[10px] font-semibold ring-1 ring-inset ${getStatusStyle(project)}`}
                     >
-                      <td className="py-3.5 px-5 font-semibold text-slate-900 dark:text-white">
-                        {item.NamaProyek || '—'}
-                      </td>
-                      <td className="py-3.5 px-5">
-                        <span className="font-medium text-slate-700 dark:text-slate-300">
-                          {item.Bidang || '—'}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-5 text-slate-500 dark:text-slate-400 truncate max-w-[160px]">
-                        {item.Tahapan || '—'}
-                      </td>
-                      <td className="py-3.5 px-5 font-medium">
-                        {currencyFormatter.format(Number(item.RencanaAnggaran || 0))}
-                      </td>
-                      <td className="py-3.5 px-5 font-bold text-slate-900 dark:text-white">
-                        {currencyFormatter.format(Number(item.Realisasi || 0))}
-                      </td>
-                      <td className="py-3.5 px-5">
-                        <div className="flex items-center gap-2">
-                          <div className="w-16 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                            <div
-                              className={`h-full rounded-full ${
-                                pct >= 80 ? 'bg-emerald-500' : pct >= 40 ? 'bg-blue-500' : 'bg-amber-500'
-                              }`}
-                              style={{ width: `${Math.min(pct, 100)}%` }}
-                            />
-                          </div>
-                          <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                            {pct.toFixed(0)}%
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                      {project.statusArsip === "arsip"
+                        ? "Selesai"
+                        : project.progressTotal < 25
+                          ? "Perhatian"
+                          : "Berjalan"}
+                    </span>
+                  </td>
 
-                {filteredAnggaran.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="py-8 text-center text-slate-400">
-                      {loading ? 'Memuat data anggaran...' : 'Tidak ada transaksi anggaran yang sesuai.'}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </motion.table>
-          )}
-        </AnimatePresence>
+                  <td className="px-4 py-3.5 text-right">
+                    <Link
+                      to="/proyek"
+                      title="Buka daftar proyek"
+                      className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[10px] font-bold text-[#0875D1] transition hover:bg-blue-50"
+                    >
+                      Detail
+                      <ArrowUpRight size={13} />
+                    </Link>
+                  </td>
+                </motion.tr>
+              ))}
+            </AnimatePresence>
+
+            {filteredProjects.length === 0 && (
+              <tr>
+                <td colSpan={9} className="px-4 py-12 text-center">
+                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+                    <FolderKanban size={19} />
+                  </div>
+                  <p className="mt-3 text-xs font-semibold text-slate-600">
+                    {loading ? "Memuat data proyek..." : "Tidak ada proyek ditemukan"}
+                  </p>
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    Coba ubah kata kunci atau filter yang digunakan.
+                  </p>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
       </div>
 
-      {/* Footer link */}
-      <div className="p-3.5 bg-slate-50/60 dark:bg-slate-800/30 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+      <div className="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3 text-[10px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
         <span>
-          Menampilkan maksimal 6 data terbaru dari sistem GARIS PLN
+          Menampilkan {filteredProjects.length} dari {projects.length} proyek
         </span>
         <Link
-          to={activeTab === 'projects' ? '/proyek' : '/anggaran'}
-          className="font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 flex items-center gap-1 group"
+          to="/proyek"
+          className="inline-flex items-center gap-1 font-bold text-[#0875D1] hover:text-blue-800"
         >
-          Lihat Semua Data {activeTab === 'projects' ? 'Proyek' : 'Anggaran'}
-          <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+          Buka Semua Proyek
+          <ArrowUpRight size={12} />
         </Link>
       </div>
     </div>

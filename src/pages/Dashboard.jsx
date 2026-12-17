@@ -1,181 +1,136 @@
-import { useEffect, useState, useMemo } from "react";
+
+import { useMemo } from "react";
 import { motion } from "framer-motion";
 import {
-  UtilityPole,
-  Wallet,
+  FolderKanban,
+  Activity,
+  AlertTriangle,
   CheckCircle2,
-  AlertCircle,
-  Plus,
+  CalendarDays,
+  ArrowUpRight,
   RefreshCw,
-  Calendar,
-  TrendingUp,
 } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
-import { GetProject } from "../api/ProjectService";
-import { GetAnggaran } from "../api/AnggaranService";
+import { useProjectData } from "../context/ProjectDataContext";
+import electricalHero from "../assets/Electrical.jpg";
 
 import SummaryCard from "../components/dashboard/SummaryCard";
-import BudgetBreakdown from "../components/dashboard/BudgetBreakdown";
-import ProjectDistribution from "../components/dashboard/ProjectDistribution";
-import WorkPillars from "../components/dashboard/WorkPillars";
 import DashboardTable from "../components/dashboard/DashboardTable";
+import BudgetBreakdown from "../components/dashboard/BudgetBreakdown";
+import DashboardAttention from "../components/dashboard/DashboardAttention";
+import DashboardActivity from "../components/dashboard/DashboardActivity";
 
-const currencyFormatter = new Intl.NumberFormat("id-ID", {
-  style: "currency",
-  currency: "IDR",
-  maximumFractionDigits: 0,
-});
+const formatCurrency = (value) =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(Number(value) || 0);
+
+const getProjectId = (project) =>
+  String(project?.ProyekId ?? project?.proyekId ?? project?.id ?? "");
+
+const getProjectType = (type = "") => {
+  const value = String(type).toLowerCase();
+
+  if (value.includes("sutt") || value.includes("saluran udara")) {
+    return "SUTT";
+  }
+
+  if (value === "gi" || value.includes("gardu induk")) {
+    return "GI";
+  }
+
+  if (value.includes("pembangkit")) {
+    return "Pembangkit";
+  }
+
+  return type || "Lainnya";
+};
+
+const getStageProgress = (stages = []) => {
+  if (!Array.isArray(stages) || stages.length === 0) return 0;
+
+  const completed = stages.filter((stage) => {
+    const status = String(stage?.status || "").toLowerCase();
+    return (
+      status === "completed" ||
+      status === "selesai" ||
+      status === "complete"
+    );
+  }).length;
+
+  return Math.round((completed / stages.length) * 100);
+};
+
+const getPermitProgress = (permit) => {
+  if (!permit) return 0;
+
+  const stages = Array.isArray(permit.tahapan) ? permit.tahapan : [];
+  if (stages.length > 0) {
+    return getStageProgress(stages);
+  }
+
+  const total = stages.length || 1;
+  const active = Math.max(0, Number(permit.tahapAktif) || 0);
+
+  return Math.round((active / Math.max(total - 1, 1)) * 100);
+};
+
+const getFieldProgress = (projectId, context) => {
+  const {
+    pengadaanByProject,
+    rowByProject,
+    sertifikasiByProject,
+    perizinanByProject,
+  } = context;
+
+  const pengadaan = pengadaanByProject?.[projectId];
+  const row = rowByProject?.[projectId];
+  const sertifikasi = sertifikasiByProject?.[projectId];
+  const perizinan = perizinanByProject?.[projectId];
+
+  const permitList = (perizinan?.daftarIzin || []).filter(
+    (permit) => permit?.digunakan !== false && permit?.status !== "Nonaktif",
+  );
+
+  const permitProgress = permitList.length
+    ? Math.round(
+        permitList.reduce(
+          (total, permit) => total + getPermitProgress(permit),
+          0,
+        ) / permitList.length,
+      )
+    : 0;
+
+  return {
+    perizinan: permitProgress,
+    pengadaan: getStageProgress(pengadaan?.tahapan),
+    row: getStageProgress(row?.tahapan),
+    sertifikasi: getStageProgress(sertifikasi?.tahapan),
+  };
+};
+
+const getAmount = (...values) => {
+  for (const value of values) {
+    const amount = Number(value);
+    if (Number.isFinite(amount)) return amount;
+  }
+  return 0;
+};
 
 export default function Dashboard() {
-  const navigate = useNavigate();
+  const {
+    projects = [],
+    pengadaanByProject = {},
+    rowByProject = {},
+    sertifikasiByProject = {},
+    perizinanByProject = {},
+    anggaranOperasional = {},
+    getStatusArsipProject,
+  } = useProjectData();
 
-  const [projects, setProjects] = useState([]);
-  const [anggaran, setAnggaran] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState("");
-  const [selectedProjectId, setSelectedProjectId] = useState("ALL");
-
-  // Load Data
-  const loadDashboardData = async (isManualRefresh = false) => {
-    if (isManualRefresh) setRefreshing(true);
-    else setLoading(true);
-    setError("");
-
-    try {
-      const [projRes, anggRes] = await Promise.allSettled([
-        GetProject(),
-        GetAnggaran(),
-      ]);
-
-      let rawProjects = [];
-      if (projRes.status === "fulfilled") {
-        const val = projRes.value;
-        rawProjects = Array.isArray(val) ? val : val?.data || [];
-      } else {
-        console.warn("Gagal memuat proyek:", projRes.reason);
-      }
-
-      let rawAnggaran = [];
-      if (anggRes.status === "fulfilled") {
-        const val = anggRes.value;
-        rawAnggaran = Array.isArray(val) ? val : val?.data || [];
-      } else {
-        console.warn("Gagal memuat anggaran:", anggRes.reason);
-      }
-
-      // Buat map project
-      const pMap = {};
-      rawProjects.forEach((p) => {
-        const id = p.ProyekId ?? p.proyekId ?? p.id;
-        const name = p.NamaProyek ?? p.namaProyek ?? p.nama ?? "";
-        if (id !== undefined && id !== null) {
-          pMap[String(id)] = name;
-        }
-      });
-
-      // Normalisasi anggaran dengan NamaProyek
-      const normalizedAnggaran = rawAnggaran.map((item) => ({
-        ...item,
-        id: item.id ?? item.AnggaranId ?? item.Id,
-        NamaProyek:
-          (item.ProyekId !== undefined && item.ProyekId !== null
-            ? pMap[String(item.ProyekId)]
-            : undefined) ??
-          item.NamaProyek ??
-          item.namaProyek ??
-          "—",
-      }));
-
-      setProjects(rawProjects);
-      setAnggaran(normalizedAnggaran);
-    } catch (err) {
-      console.error("Error dashboard data:", err);
-      setError("Sebagian data gagal disinkronkan dari server backend.");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
-
-  useEffect(() => {
-    loadDashboardData();
-  }, []);
-
-  // Filtered data based on selected project
-  const filteredAnggaran = useMemo(() => {
-    if (selectedProjectId === "ALL") return anggaran;
-    return anggaran.filter(
-      (a) => String(a.ProyekId) === String(selectedProjectId),
-    );
-  }, [anggaran, selectedProjectId]);
-
-  // Project Types count
-  const suttCount = projects.filter((p) => p.Jenis === "SUTT").length;
-  const giCount = projects.filter((p) => p.Jenis === "GI").length;
-  const pembangkitCount = projects.filter(
-    (p) => p.Jenis === "Pembangkit",
-  ).length;
-
-  // Financial Stats
-  const totalRencana = useMemo(() => {
-    return filteredAnggaran.reduce(
-      (sum, item) => sum + Number(item.RencanaAnggaran || 0),
-      0,
-    );
-  }, [filteredAnggaran]);
-
-  const totalRealisasi = useMemo(() => {
-    return filteredAnggaran.reduce(
-      (sum, item) => sum + Number(item.Realisasi || 0),
-      0,
-    );
-  }, [filteredAnggaran]);
-
-  const sisaAnggaran = Math.max(0, totalRencana - totalRealisasi);
-  const serapanPercentage =
-    totalRencana > 0 ? (totalRealisasi / totalRencana) * 100 : 0;
-
-  // Bidang Stats aggregation
-  const bidangStatsMap = useMemo(() => {
-    const map = {
-      Perizinan: { rencana: 0, realisasi: 0, count: 0 },
-      "Pengadaan Tanah": { rencana: 0, realisasi: 0, count: 0 },
-      "Kompensasi ROW": { rencana: 0, realisasi: 0, count: 0 },
-      Sertifikasi: { rencana: 0, realisasi: 0, count: 0 },
-    };
-
-    filteredAnggaran.forEach((item) => {
-      const bidangKey = item.Bidang?.trim();
-      if (bidangKey && map[bidangKey]) {
-        map[bidangKey].rencana += Number(item.RencanaAnggaran || 0);
-        map[bidangKey].realisasi += Number(item.Realisasi || 0);
-        map[bidangKey].count += 1;
-      }
-    });
-
-    return map;
-  }, [filteredAnggaran]);
-
-  const bidangStatsArray = useMemo(() => {
-    return Object.entries(bidangStatsMap).map(([bidang, stats]) => ({
-      bidang,
-      ...stats,
-    }));
-  }, [bidangStatsMap]);
-
-  // Perizinan Matrix aggregation
-  const perizinanStats = useMemo(() => {
-    const stats = {};
-    projects.forEach((p) => {
-      const izin = p.Perizinan?.trim() || "Belum Diidentifikasi";
-      stats[izin] = (stats[izin] || 0) + 1;
-    });
-    return stats;
-  }, [projects]);
-
-  // Tanggal Hari Ini dalam Bahasa Indonesia
   const currentDate = new Intl.DateTimeFormat("id-ID", {
     weekday: "long",
     day: "numeric",
@@ -183,212 +138,403 @@ export default function Dashboard() {
     year: "numeric",
   }).format(new Date());
 
+  const dashboardProjects = useMemo(() => {
+    return projects.map((project) => {
+      const id = getProjectId(project);
+      const bidang = getFieldProgress(id, {
+        pengadaanByProject,
+        rowByProject,
+        sertifikasiByProject,
+        perizinanByProject,
+      });
+
+      const progressTotal = Math.round(
+        (
+          bidang.perizinan +
+          bidang.pengadaan +
+          bidang.row +
+          bidang.sertifikasi
+        ) / 4,
+      );
+
+      const statusArsip = getStatusArsipProject?.(id) || "aktif";
+
+      return {
+        ...project,
+        dashboardId: id,
+        dashboardType: getProjectType(project.Jenis || project.jenis),
+        bidangProgress: bidang,
+        progressTotal,
+        statusArsip,
+        dashboardStatus: statusArsip === "arsip" ? "Selesai" : "Aktif",
+      };
+    });
+  }, [
+    projects,
+    pengadaanByProject,
+    rowByProject,
+    sertifikasiByProject,
+    perizinanByProject,
+    getStatusArsipProject,
+  ]);
+
+  const activeProjects = useMemo(
+    () => dashboardProjects.filter((project) => project.statusArsip !== "arsip"),
+    [dashboardProjects],
+  );
+
+  const completedProjects = useMemo(
+    () => dashboardProjects.filter((project) => project.statusArsip === "arsip"),
+    [dashboardProjects],
+  );
+
+  const budgetItems = anggaranOperasional?.monthlyItems || [];
+  const persekotEntries = (anggaranOperasional?.persekotEntries || []).filter(
+    (entry) => !entry?.deletedAt && entry?.isDeleted !== true,
+  );
+
+  const budgetSummary = useMemo(() => {
+    const totalRencana = budgetItems.reduce(
+      (total, item) => total + Math.max(0, Number(item?.estimatedBudget) || 0),
+      0,
+    );
+
+    const totalRealisasi = persekotEntries.reduce(
+      (total, entry) =>
+        total +
+        Math.max(
+          0,
+          getAmount(
+            entry?.realizationAmount,
+            entry?.realisasi,
+            entry?.Realisasi,
+          ),
+        ),
+      0,
+    );
+
+    return {
+      totalRencana,
+      totalRealisasi,
+      selisih: totalRencana - totalRealisasi,
+      persentase:
+        totalRencana > 0 ? (totalRealisasi / totalRencana) * 100 : 0,
+    };
+  }, [budgetItems, persekotEntries]);
+
+  const bidangBudgetStats = useMemo(() => {
+    const bidang = {
+      perizinan: { bidang: "Perizinan", rencana: 0, realisasi: 0 },
+      pengadaan: { bidang: "Pengadaan Tanah", rencana: 0, realisasi: 0 },
+      row: { bidang: "Kompensasi ROW", rencana: 0, realisasi: 0 },
+      sertifikasi: { bidang: "Sertifikasi", rencana: 0, realisasi: 0 },
+    };
+
+    budgetItems.forEach((item) => {
+      const key = String(item?.bidangKey || "").toLowerCase();
+      if (!bidang[key]) return;
+
+      bidang[key].rencana += Math.max(
+        0,
+        Number(item?.estimatedBudget) || 0,
+      );
+    });
+
+    persekotEntries.forEach((entry) => {
+      const key = String(entry?.bidangKey || "").toLowerCase();
+      if (!bidang[key]) return;
+
+      bidang[key].realisasi += Math.max(
+        0,
+        getAmount(
+          entry?.realizationAmount,
+          entry?.realisasi,
+          entry?.Realisasi,
+        ),
+      );
+    });
+
+    return Object.values(bidang);
+  }, [budgetItems, persekotEntries]);
+
+  const attentionItems = useMemo(() => {
+    const items = [];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    budgetItems.forEach((item) => {
+      if (!item) return;
+
+      const deadline = item.confirmationDeadline || "";
+      const deadlineDate = deadline ? new Date(`${deadline}T00:00:00`) : null;
+      const isOverdue =
+        item.deadlineStatus === "OVERDUE" ||
+        (deadlineDate && !Number.isNaN(deadlineDate.getTime()) && deadlineDate < today);
+
+      if (isOverdue && item.followUpStatus !== "COMPLETED") {
+        items.push({
+          id: `budget-${item.id}`,
+          title: item.activityName || "Aktivitas anggaran",
+          project: item.projectName || "Proyek belum dipetakan",
+          detail: "Batas konfirmasi rencana anggaran telah terlewati.",
+          category: "Anggaran",
+          date: deadline,
+          severity: "warning",
+          link: "/anggaran",
+        });
+      }
+    });
+
+    persekotEntries.forEach((entry) => {
+      if (
+        entry?.approvalStatus === "WAITING_APPROVAL" ||
+        entry?.status === "WAITING_APPROVAL"
+      ) {
+        items.push({
+          id: `approval-${entry.id}`,
+          title: entry.activityName || entry.stageName || "Persekot Dinas",
+          project: entry.projectName || "Proyek",
+          detail: "Transaksi menunggu persetujuan Admin.",
+          category: "Persetujuan",
+          date: entry.updatedAt || entry.createdAt || "",
+          severity: "info",
+          link: "/anggaran",
+        });
+      }
+    });
+
+    return items.sort((a, b) => {
+      const dateA = a.date ? new Date(a.date).getTime() : 0;
+      const dateB = b.date ? new Date(b.date).getTime() : 0;
+      return dateA - dateB;
+    });
+  }, [budgetItems, persekotEntries]);
+
+  const activityItems = useMemo(() => {
+    const items = [];
+
+    const addHistory = (history = [], projectName, category) => {
+      if (!Array.isArray(history)) return;
+
+      history.forEach((entry, index) => {
+        items.push({
+          id: `${category}-${entry?.id || index}`,
+          title:
+            entry?.tahap ||
+            entry?.tahapNama ||
+            entry?.jenisIzin ||
+            entry?.catatan ||
+            "Pembaruan pekerjaan",
+          project: projectName || "Proyek",
+          detail: entry?.catatan || entry?.author || "Pembaruan data bidang.",
+          category,
+          date: entry?.tanggal || entry?.updatedAt || entry?.createdAt || "",
+        });
+      });
+    };
+
+    dashboardProjects.forEach((project) => {
+      const id = project.dashboardId;
+
+      addHistory(
+        pengadaanByProject?.[id]?.riwayat,
+        project.NamaProyek,
+        "Pengadaan Tanah",
+      );
+      addHistory(
+        rowByProject?.[id]?.riwayat,
+        project.NamaProyek,
+        "Kompensasi ROW",
+      );
+      addHistory(
+        sertifikasiByProject?.[id]?.riwayat,
+        project.NamaProyek,
+        "Sertifikasi",
+      );
+      addHistory(
+        perizinanByProject?.[id]?.riwayatUpdate,
+        project.NamaProyek,
+        "Perizinan",
+      );
+    });
+
+    (anggaranOperasional?.auditLogs || []).forEach((entry, index) => {
+      items.push({
+        id: `budget-log-${entry?.id || index}`,
+        title: entry?.action || entry?.title || "Aktivitas anggaran",
+        project: entry?.projectName || "Anggaran Operasional",
+        detail: entry?.description || entry?.note || entry?.action || "",
+        category: "Anggaran",
+        date: entry?.createdAt || entry?.tanggal || "",
+      });
+    });
+
+    budgetItems.forEach((entry) => {
+      if (!entry?.updatedAt) return;
+
+      items.push({
+        id: `budget-item-${entry.id}`,
+        title: entry.activityName || "Pembaruan rencana anggaran",
+        project: entry.projectName || "Proyek belum dipetakan",
+        detail: "Aktivitas rencana anggaran diperbarui.",
+        category: "Anggaran",
+        date: entry.updatedAt,
+      });
+    });
+
+    return items
+      .filter((item) => item.date)
+      .sort((a, b) => new Date(b.date) - new Date(a.date))
+      .slice(0, 8);
+  }, [
+    dashboardProjects,
+    pengadaanByProject,
+    rowByProject,
+    sertifikasiByProject,
+    perizinanByProject,
+    anggaranOperasional,
+    budgetItems,
+  ]);
+
+  const stats = [
+    {
+      title: "Total Proyek",
+      value: dashboardProjects.length,
+      subtitle: "Seluruh proyek terdaftar",
+      icon: <FolderKanban size={21} />,
+      colorVariant: "blue",
+      badgeType: "info",
+      delay: 0.05,
+      onClick: () => (window.location.href = "/proyek"),
+    },
+    {
+      title: "Proyek Aktif",
+      value: activeProjects.length,
+      subtitle: "Masih dalam pelaksanaan",
+      icon: <Activity size={21} />,
+      colorVariant: "cyan",
+      badgeType: "info",
+      delay: 0.1,
+      onClick: () => document.getElementById("monitoring-proyek")?.scrollIntoView({ behavior: "smooth" }),
+    },
+    {
+      title: "Perlu Perhatian",
+      value: attentionItems.length,
+      subtitle: "Tindak lanjut operasional",
+      icon: <AlertTriangle size={21} />,
+      colorVariant: "amber",
+      badgeType: attentionItems.length ? "warning" : "success",
+      delay: 0.15,
+      onClick: () => document.getElementById("pekerjaan-perhatian")?.scrollIntoView({ behavior: "smooth" }),
+    },
+    {
+      title: "Proyek Selesai",
+      value: completedProjects.length,
+      subtitle: "Selesai atau diarsipkan",
+      icon: <CheckCircle2 size={21} />,
+      colorVariant: "green",
+      badgeType: "success",
+      delay: 0.2,
+      onClick: () => document.getElementById("monitoring-proyek")?.scrollIntoView({ behavior: "smooth" }),
+    },
+  ];
+
   return (
-    <div className="space-y-4 pb-8">
-      {/* Dashboard Hero — PLN Blue */}
-      <section className="relative isolate overflow-hidden rounded-xl bg-[#0875D1] p-5 lg:p-6 text-white">
-        {/* Subtle background pattern */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 opacity-30"
-          style={{
-            backgroundImage: `
-              radial-gradient(circle at 82% 18%, rgba(75, 220, 230, 0.42), transparent 27%),
-              repeating-linear-gradient(
-                135deg,
-                transparent 0px,
-                transparent 30px,
-                rgba(255,255,255,0.07) 31px,
-                transparent 32px
-              )
-            `,
-          }}
-        />
-
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-20 -z-10 h-64 w-64 rounded-full border border-white/15"
-        />
-
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-2 -top-10 -z-10 h-44 w-44 rounded-full border border-white/10"
-        />
-
-        <div className="relative flex flex-col xl:flex-row xl:items-start xl:justify-between gap-5">
+    <div className="space-y-5 pb-8">
+      <motion.section
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: "easeOut" }}
+        className="relative isolate min-h-[220px] overflow-hidden rounded-2xl bg-[#075B91] shadow-lg shadow-blue-950/10"
+        style={{
+          backgroundImage: `linear-gradient(90deg, rgba(3,48,78,.92) 0%, rgba(3,69,105,.78) 48%, rgba(3,69,105,.18) 100%), url(${electricalHero})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      >
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#063A60]/30 to-transparent" />
+        <div className="relative flex min-h-[220px] flex-col justify-between gap-6 p-5 sm:p-7 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-[11px] font-medium text-blue-100">
-              <Calendar size={14} />
-              <span>{currentDate}</span>
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-medium text-blue-50 backdrop-blur-sm">
+              <CalendarDays size={13} />
+              {currentDate}
             </div>
 
-            <h2 className="mt-2 text-xl lg:text-2xl font-bold tracking-tight text-white">
-              Dashboard Monitoring Proyek
-            </h2>
-
-            <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-blue-100">
-              Ringkasan capaian bidang pekerjaan, lintas seluruh proyek SUTT dan
-              GI.
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-200">
+              GARIS · Monitoring Proyek
+            </p>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              Dashboard Utama
+            </h1>
+            <p className="mt-2 max-w-xl text-xs leading-relaxed text-blue-50/90 sm:text-sm">
+              Pusat monitoring operasional proyek SUTT, Gardu Induk, dan
+              Pembangkit. Pantau progres bidang, pekerjaan, dan anggaran dalam
+              satu tampilan.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => loadDashboardData(true)}
-              disabled={refreshing || loading}
-              title="Perbarui Data"
-              className="inline-flex items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 disabled:opacity-50"
-            >
-              <RefreshCw
-                size={14}
-                className={refreshing ? "animate-spin" : ""}
-              />
-              Refresh
-            </button>
-
+          <div className="flex flex-wrap gap-2">
             <Link
               to="/proyek"
-              className="inline-flex items-center gap-2 rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-[#0875D1] transition-colors hover:bg-blue-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-white px-3.5 py-2.5 text-xs font-bold text-[#0875D1] shadow-sm transition hover:-translate-y-0.5 hover:bg-blue-50"
             >
-              <Plus size={14} />
-              Input Proyek
+              <FolderKanban size={15} />
+              Semua Proyek
+              <ArrowUpRight size={13} />
             </Link>
-
             <Link
               to="/anggaran"
-              className="inline-flex items-center gap-2 rounded-lg bg-[#29B9C8] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#20A9B8]"
+              className="inline-flex items-center gap-2 rounded-lg border border-white/30 bg-white/10 px-3.5 py-2.5 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
             >
-              <Wallet size={14} />
-              Input Anggaran
+              Anggaran
+              <ArrowUpRight size={13} />
             </Link>
           </div>
         </div>
+      </motion.section>
 
-        {/* Project Filter */}
-        <div className="relative mt-5 flex flex-col gap-2 border-t border-white/20 pt-4 sm:flex-row sm:items-center">
-          <label
-            htmlFor="dashboard-project-filter"
-            className="shrink-0 text-xs font-semibold text-blue-100"
-          >
-            Filter Fokus Proyek
-          </label>
-
-          <select
-            id="dashboard-project-filter"
-            value={selectedProjectId}
-            onChange={(e) => setSelectedProjectId(e.target.value)}
-            className="w-full sm:w-auto min-w-[220px] rounded-lg border border-white/25 bg-white/10 px-3 py-2 text-xs font-medium text-white outline-none transition-colors focus:border-white/60 focus:ring-2 focus:ring-white/20"
-          >
-            <option value="ALL" className="text-slate-800">
-              Semua Proyek (Konsolidasi Keseluruhan)
-            </option>
-
-            {projects.map((p) => {
-              const id = p.ProyekId ?? p.proyekId ?? p.id;
-
-              return (
-                <option key={id} value={id} className="text-slate-800">
-                  {p.NamaProyek || `Proyek #${id}`} ({p.Jenis})
-                </option>
-              );
-            })}
-          </select>
-        </div>
-      </section>
-
-      {error && (
-        <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-center gap-3 text-amber-800 dark:text-amber-300 text-xs">
-          <AlertCircle size={18} className="shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {/* KPI Summary Cards */}
       <section className="space-y-3">
-        <h3 className="text-sm font-bold text-[#18334F]">Ringkasan Kinerja</h3>
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-sm font-bold text-[#18334F]">
+              Ringkasan Operasional
+            </h2>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              Kondisi terkini seluruh proyek GARIS
+            </p>
+          </div>
+          <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-[#0875D1]">
+            Data terintegrasi
+          </span>
+        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <SummaryCard
-            title="Total Proyek"
-            value={projects.length}
-            subtitle={`${suttCount} SUTT, ${giCount} GI, ${pembangkitCount} Pembangkit`}
-            badgeType="info"
-            colorVariant="cyan"
-            icon={<UtilityPole size={24} />}
-            onClick={() => navigate("/proyek")}
-            delay={0.05}
-          />
-
-          <SummaryCard
-            title="Pagu Rencana Anggaran"
-            value={currencyFormatter.format(totalRencana)}
-            subtitle={
-              selectedProjectId === "ALL"
-                ? "Akumulasi seluruh proyek"
-                : "Pagu proyek terpilih"
-            }
-            badgeType="neutral"
-            colorVariant="blue"
-            icon={<Wallet size={24} />}
-            onClick={() => navigate("/anggaran")}
-            delay={0.1}
-          />
-
-          <SummaryCard
-            title="Total Realisasi Serapan"
-            value={currencyFormatter.format(totalRealisasi)}
-            subtitle={`Terserap ${serapanPercentage.toFixed(1)}% dari pagu`}
-            progress={serapanPercentage}
-            badgeType={serapanPercentage >= 80 ? "success" : "warning"}
-            colorVariant="green"
-            icon={<TrendingUp size={24} />}
-            onClick={() => navigate("/anggaran")}
-            delay={0.15}
-          />
-
-          <SummaryCard
-            title="Sisa Anggaran Tersedia"
-            value={currencyFormatter.format(sisaAnggaran)}
-            subtitle="Cadangan alokasi belanja"
-            badgeType="neutral"
-            colorVariant="amber"
-            icon={<CheckCircle2 size={24} />}
-            onClick={() => navigate("/anggaran")}
-            delay={0.2}
-          />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {stats.map((item) => (
+            <SummaryCard key={item.title} {...item} />
+          ))}
         </div>
       </section>
-      {/* Visual Analytics Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7">
-          <BudgetBreakdown
-            bidangStats={bidangStatsArray}
-            totalRencana={totalRencana}
-            totalRealisasi={totalRealisasi}
-          />
+
+      <section id="monitoring-proyek" className="scroll-mt-5">
+        <DashboardTable
+          projects={dashboardProjects}
+          loading={false}
+        />
+      </section>
+
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <div id="pekerjaan-perhatian" className="scroll-mt-5">
+          <DashboardAttention items={attentionItems} />
         </div>
 
-        <div className="lg:col-span-5">
-          <ProjectDistribution
-            totalProjects={projects.length}
-            suttCount={suttCount}
-            giCount={giCount}
-            pembangkitCount={pembangkitCount}
-            perizinanStats={perizinanStats}
-          />
-        </div>
-      </div>
+        <BudgetBreakdown
+          bidangStats={bidangBudgetStats}
+          totalRencana={budgetSummary.totalRencana}
+          totalRealisasi={budgetSummary.totalRealisasi}
+        />
+      </section>
 
-      {/* 4 Core Pillars of Work */}
-      <WorkPillars bidangStatsMap={bidangStatsMap} />
-
-      {/* Interactive Tables: Projects & Budget */}
-      <DashboardTable
-        projects={projects}
-        anggaran={filteredAnggaran}
-        loading={loading}
-      />
+      <DashboardActivity items={activityItems} />
     </div>
   );
 }
