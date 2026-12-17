@@ -110,7 +110,7 @@ function parseGeometry(element, placemarkName, idPrefix) {
   return [];
 }
 
-function readPlacemark(placemark, placemarkIndex) {
+function readPlacemark(placemark, placemarkIndex, idPrefix) {
   const name =
     getFirstChildText(placemark, "name") ||
     `Objek ${placemarkIndex + 1}`;
@@ -132,7 +132,7 @@ function readPlacemark(placemark, placemarkIndex) {
       parseGeometry(
         geometry,
         name,
-        `kmz-${placemarkIndex}-${geometryIndex}`
+        `${idPrefix}-${placemarkIndex}-${geometryIndex}`
       )
   );
 
@@ -142,13 +142,72 @@ function readPlacemark(placemark, placemarkIndex) {
   }));
 }
 
-export async function parseKmz(file) {
-  if (!file) {
-    throw new Error("Silakan pilih file KMZ terlebih dahulu.");
+function parseKmlDocument(kmlText, fileName, idPrefix) {
+  const xml = new DOMParser().parseFromString(
+    kmlText,
+    "application/xml"
+  );
+
+  if (xml.getElementsByTagName("parsererror").length) {
+    throw new Error("Struktur dokumen KML tidak dapat dibaca.");
   }
 
-  if (!file.name.toLowerCase().endsWith(".kmz")) {
-    throw new Error("Format file tidak sesuai. Gunakan file KMZ.");
+  const placemarks = Array.from(
+    xml.getElementsByTagName("*")
+  ).filter((element) => element.localName === "Placemark");
+
+  const features = placemarks.flatMap((placemark, index) =>
+    readPlacemark(placemark, index, idPrefix)
+  );
+
+  if (!features.length) {
+    throw new Error(
+      "Tidak ditemukan geometri titik, garis, atau area pada file."
+    );
+  }
+
+  return {
+    fileName,
+    features,
+    summary: {
+      points: features.filter((item) => item.type === "Point").length,
+      lines: features.filter((item) => item.type === "LineString").length,
+      polygons: features.filter((item) => item.type === "Polygon").length,
+      total: features.length,
+    },
+  };
+}
+
+export async function parseKmz(file) {
+  if (!file) {
+    throw new Error("Silakan pilih file KML atau KMZ terlebih dahulu.");
+  }
+
+  const fileName = file.name || "";
+  const lowerFileName = fileName.toLowerCase();
+
+  // ==========================================
+  // KML BIASA
+  // ==========================================
+
+  if (lowerFileName.endsWith(".kml")) {
+    let kmlText;
+
+    try {
+      kmlText = await file.text();
+    } catch {
+      throw new Error("File KML tidak dapat dibaca.");
+    }
+
+    return parseKmlDocument(kmlText, fileName, "kml");
+  }
+
+  // ==========================================
+  // KMZ (ARSIP ZIP BERISI DOKUMEN KML)
+  // ==========================================
+
+  if (!lowerFileName.endsWith(".kmz")) {
+    throw new Error("Format tidak didukung. Gunakan file KML atau KMZ.");
   }
 
   let zip;
@@ -173,37 +232,13 @@ export async function parseKmz(file) {
     kmlFiles.find((entry) => entry.name.toLowerCase() === "doc.kml") ||
     kmlFiles[0];
 
-  const kmlText = await preferredKml.async("text");
+  let kmlText;
 
-  const xml = new DOMParser().parseFromString(
-    kmlText,
-    "application/xml"
-  );
-
-  if (xml.getElementsByTagName("parsererror").length) {
-    throw new Error("Struktur KML di dalam KMZ tidak dapat dibaca.");
+  try {
+    kmlText = await preferredKml.async("text");
+  } catch {
+    throw new Error("Dokumen KML di dalam KMZ tidak dapat dibaca.");
   }
 
-  const placemarks = Array.from(
-    xml.getElementsByTagName("*")
-  ).filter((element) => element.localName === "Placemark");
-
-  const features = placemarks.flatMap(readPlacemark);
-
-  if (!features.length) {
-    throw new Error(
-      "Tidak ditemukan geometri titik, garis, atau area pada KMZ."
-    );
-  }
-
-  return {
-    fileName: file.name,
-    features,
-    summary: {
-      points: features.filter((item) => item.type === "Point").length,
-      lines: features.filter((item) => item.type === "LineString").length,
-      polygons: features.filter((item) => item.type === "Polygon").length,
-      total: features.length,
-    },
-  };
+  return parseKmlDocument(kmlText, fileName, "kmz");
 }
