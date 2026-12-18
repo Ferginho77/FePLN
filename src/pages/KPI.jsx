@@ -8,6 +8,9 @@ import {
   ListChecks,
   History,
   Activity,
+  CheckCircle2,
+  AlertCircle,
+  X,
 } from "lucide-react";
 
 import { useProjectData } from "../context/ProjectDataContext";
@@ -137,7 +140,11 @@ export default function KPI() {
   }, [kpis, kpiHistory, hasilMap, addKPIHistory]);
 
   const tampilkanPesan = (text, jenis = "success") => {
-    setPesan({ text, jenis });
+    setPesan({
+      text,
+      jenis,
+      id: Date.now(),
+    });
   };
 
   const bukaTambah = () => {
@@ -185,13 +192,16 @@ export default function KPI() {
 
     if (berhasil === false) {
       tampilkanPesan("KPI tidak ditemukan atau gagal dihapus.", "error");
-      return;
+      return false;
     }
 
     setSelectedKPI(null);
+
     tampilkanPesan(
       "Konfigurasi KPI dihapus. Riwayat pencatatannya tetap dipertahankan.",
     );
+
+    return true;
   };
 
   const tandaiAchieve = (kpiId, hasil) => {
@@ -229,7 +239,10 @@ export default function KPI() {
     }
 
     setSelectedKPI(null);
-    tampilkanPesan("KPI berhasil dibuka kembali. Riwayat sebelumnya tetap tersimpan.");
+
+    tampilkanPesan(
+      "KPI berhasil dibuka kembali. Riwayat sebelumnya tetap tersimpan.",
+    );
   };
 
   const kpiTerpilih = useMemo(
@@ -271,6 +284,7 @@ export default function KPI() {
             <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl">
               Key Performance Indicator
             </h1>
+
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               Monitoring pencapaian kinerja proyek SUTT, GI, dan Pembangkit.
             </p>
@@ -295,9 +309,11 @@ export default function KPI() {
             </p>
             <Target size={15} className="text-[#216A9A]" />
           </div>
+
           <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-100">
             {ringkasan.total}
           </p>
+
           <p className="mt-1 text-[10px] text-slate-400">
             Seluruh konfigurasi KPI aktif
           </p>
@@ -310,9 +326,11 @@ export default function KPI() {
             </p>
             <Activity size={15} className="text-emerald-600" />
           </div>
+
           <p className="mt-2 text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
             {ringkasan.tercapai}
           </p>
+
           <p className="mt-1 text-[10px] text-slate-400">
             On Target, Achieve – Terlambat, dan Achieve
           </p>
@@ -325,9 +343,11 @@ export default function KPI() {
             </p>
             <BarChart3 size={15} className="text-amber-600" />
           </div>
+
           <p className="mt-2 text-2xl font-bold tabular-nums text-amber-600 dark:text-amber-400">
             {ringkasan.monitoring}
           </p>
+
           <p className="mt-1 text-[10px] text-slate-400">
             KPI yang realisasinya belum mencapai target
           </p>
@@ -353,6 +373,7 @@ export default function KPI() {
               >
                 <Icon size={14} />
                 {tab.label}
+
                 {tab.id === "riwayat" && kpiHistory.length > 0 && (
                   <span
                     className={`rounded-full px-1.5 py-0.5 text-[9px] ${
@@ -400,18 +421,52 @@ export default function KPI() {
         </motion.section>
       </AnimatePresence>
 
-      {pesan && (
-        <div
-          role="status"
-          className={`fixed bottom-5 right-5 z-[120] max-w-sm rounded-xl border px-4 py-3 text-xs font-medium shadow-lg ${
-            pesan.jenis === "error"
-              ? "border-red-200 bg-white text-red-700 dark:border-red-900 dark:bg-slate-900 dark:text-red-300"
-              : "border-emerald-200 bg-white text-emerald-700 dark:border-emerald-900 dark:bg-slate-900 dark:text-emerald-300"
-          }`}
-        >
-          {pesan.text}
-        </div>
-      )}
+      {/* NOTIFIKASI STANDAR GARIS */}
+      <AnimatePresence>
+        {pesan && (
+          <motion.div
+            key={pesan.id}
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: -18, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -12, scale: 0.98 }}
+            transition={{ duration: 0.2 }}
+            className="fixed right-4 top-4 z-[120] flex w-[calc(100%-2rem)] max-w-sm items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xl dark:border-slate-700 dark:bg-slate-900 sm:right-6 sm:top-6"
+          >
+            {pesan.jenis === "error" ? (
+              <AlertCircle
+                size={19}
+                className="shrink-0 text-red-600"
+              />
+            ) : (
+              <CheckCircle2
+                size={19}
+                className="shrink-0 text-green-600"
+              />
+            )}
+
+            <span
+              className={`flex-1 text-xs font-semibold ${
+                pesan.jenis === "error"
+                  ? "text-red-700 dark:text-red-300"
+                  : "text-slate-700 dark:text-slate-200"
+              }`}
+            >
+              {pesan.text}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setPesan(null)}
+              aria-label="Tutup notifikasi"
+              className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+            >
+              <X size={15} />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {showForm && (
         <FormKPI

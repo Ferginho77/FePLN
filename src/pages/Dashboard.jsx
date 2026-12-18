@@ -8,11 +8,14 @@ import {
   CheckCircle2,
   CalendarDays,
   ArrowUpRight,
+  Target,
+  TrendingUp,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { useProjectData } from "../context/ProjectDataContext";
 import { hitungProgresIzin } from "../data-dumy/datadumyperizinan";
+import { hitungKPI } from "../utils/kpiCalculator";
 import electricalHero from "../assets/Electrical.jpg";
 
 import SummaryCard from "../components/dashboard/SummaryCard";
@@ -120,6 +123,247 @@ const getAmount = (...values) => {
   return 0;
 };
 
+const formatNumber = (value) =>
+  new Intl.NumberFormat("id-ID", {
+    maximumFractionDigits: 0,
+  }).format(value || 0);
+
+const MONTH_LABELS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "Mei",
+  "Jun",
+  "Jul",
+  "Agu",
+  "Sep",
+  "Okt",
+  "Nov",
+  "Des",
+];
+
+const getHistoryDate = (entry) => {
+  const value =
+    entry?.tanggalPencapaian ||
+    entry?.tanggal ||
+    entry?.createdAt ||
+    entry?.updatedAt;
+
+  if (!value) return null;
+
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
+function DashboardKPI({ ringkasan }) {
+  const cards = [
+    {
+      label: "Total KPI",
+      value: ringkasan.total,
+      description: "Seluruh KPI terdaftar",
+      icon: Target,
+      iconClass: "bg-blue-50 text-[#0875D1]",
+    },
+    {
+      label: "Target Tercapai",
+      value: ringkasan.tercapai,
+      description: "KPI telah mencapai target",
+      icon: CheckCircle2,
+      iconClass: "bg-emerald-50 text-emerald-600",
+    },
+    {
+      label: "Dalam Monitoring",
+      value: ringkasan.monitoring,
+      description: "Realisasi belum mencapai target",
+      icon: Activity,
+      iconClass: "bg-amber-50 text-amber-600",
+    },
+    {
+      label: "Rata-rata Pencapaian",
+      value: `${ringkasan.persentase.toFixed(1)}%`,
+      description: "Persentase KPI yang tercapai",
+      icon: TrendingUp,
+      iconClass: "bg-cyan-50 text-cyan-700",
+    },
+  ];
+
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-bold text-[#18334F]">
+            Key Performance Indicator
+          </h2>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            Ringkasan pencapaian target kinerja proyek.
+          </p>
+        </div>
+
+        <Link
+          to="/kpi"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-[10px] font-semibold text-[#0875D1] transition hover:bg-blue-100"
+        >
+          Lihat KPI
+          <ArrowUpRight size={13} />
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {cards.map((item, index) => {
+          const Icon = item.icon;
+
+          return (
+            <motion.div
+              key={item.label}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, delay: index * 0.04 }}
+              className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-medium text-slate-500">
+                  {item.label}
+                </p>
+                <span
+                  className={`flex h-8 w-8 items-center justify-center rounded-lg ${item.iconClass}`}
+                >
+                  <Icon size={16} />
+                </span>
+              </div>
+
+              <p className="mt-2 text-2xl font-bold tabular-nums text-[#18334F]">
+                {item.value}
+              </p>
+
+              <p className="mt-1 text-[10px] text-slate-400">
+                {item.description}
+              </p>
+            </motion.div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function KPITrendChart({ history }) {
+  const monthlyData = useMemo(() => {
+    const currentYear = new Date().getFullYear();
+
+    const data = MONTH_LABELS.map((label, index) => ({
+      month: label,
+      monthIndex: index,
+      total: 0,
+    }));
+
+    if (!Array.isArray(history)) return data;
+
+    history.forEach((entry) => {
+      if (
+        !["on-target", "achieve-terlambat", "manual-achieve"].includes(
+          entry?.event,
+        )
+      ) {
+        return;
+      }
+
+      const date = getHistoryDate(entry);
+      if (!date || date.getFullYear() !== currentYear) return;
+
+      data[date.getMonth()].total += 1;
+    });
+
+    return data;
+  }, [history]);
+
+  const maxValue = Math.max(
+    1,
+    ...monthlyData.map((item) => item.total),
+  );
+
+  const totalPencapaian = monthlyData.reduce(
+    (total, item) => total + item.total,
+    0,
+  );
+
+  return (
+    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-bold text-[#18334F]">
+            Tren Pencapaian KPI
+          </h3>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            Jumlah peristiwa pencapaian KPI sepanjang tahun{" "}
+            {new Date().getFullYear()}.
+          </p>
+        </div>
+
+        <div className="rounded-lg bg-blue-50 px-3 py-2">
+          <p className="text-[9px] font-medium text-slate-500">
+            Total pencapaian
+          </p>
+          <p className="text-lg font-bold tabular-nums text-[#0875D1]">
+            {totalPencapaian}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-5 flex h-44 items-end gap-1.5 sm:gap-3">
+        {monthlyData.map((item) => {
+          const height =
+            item.total > 0
+              ? Math.max((item.total / maxValue) * 100, 5)
+              : 0;
+
+          return (
+            <div
+              key={item.month}
+              className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"
+            >
+              <div className="flex h-full w-full items-end justify-center">
+                <div className="flex h-full w-full max-w-9 flex-col justify-end">
+                  {item.total > 0 && (
+                    <span className="mb-1 text-center text-[9px] font-semibold tabular-nums text-slate-500">
+                      {item.total}
+                    </span>
+                  )}
+
+                  <motion.div
+                    initial={{ height: 0 }}
+                    animate={{ height: `${height}%` }}
+                    transition={{ duration: 0.45, ease: "easeOut" }}
+                    className="w-full rounded-t-md bg-gradient-to-t from-[#0875D1] to-cyan-400"
+                    title={`${item.month}: ${item.total} pencapaian`}
+                  />
+                </div>
+              </div>
+
+              <span className="text-[9px] font-medium text-slate-400">
+                {item.month}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {totalPencapaian === 0 && (
+        <p className="mt-2 text-center text-[10px] text-slate-400">
+          Belum ada riwayat pencapaian KPI pada tahun ini.
+        </p>
+      )}
+
+      <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3">
+        <span className="h-2 w-2 rounded-sm bg-[#0875D1]" />
+        <span className="text-[10px] text-slate-500">
+          Jumlah pencapaian KPI per bulan
+        </span>
+      </div>
+    </section>
+  );
+}
+
 export default function Dashboard() {
   const {
     projects = [],
@@ -129,6 +373,9 @@ export default function Dashboard() {
     perizinanByProject = {},
     anggaranOperasional = {},
     getStatusArsipProject,
+    kpis = [],
+    kpiHistory = [],
+    getPersilProject,
   } = useProjectData();
 
   const currentDate = new Intl.DateTimeFormat("id-ID", {
@@ -194,6 +441,55 @@ export default function Dashboard() {
       ),
     [dashboardProjects],
   );
+
+  // Perhitungan KPI mengikuti calculator resmi yang digunakan halaman KPI.
+  const contextKPI = useMemo(
+    () => ({
+      projects,
+      pengadaanByProject,
+      rowByProject,
+      sertifikasiByProject,
+      perizinanByProject,
+      getPersilProject,
+      kpiHistory,
+    }),
+    [
+      projects,
+      pengadaanByProject,
+      rowByProject,
+      sertifikasiByProject,
+      perizinanByProject,
+      getPersilProject,
+      kpiHistory,
+    ],
+  );
+
+  const hasilKPI = useMemo(
+    () =>
+      kpis.map((item) => hitungKPI(item, contextKPI)),
+    [kpis, contextKPI],
+  );
+
+  const ringkasanKPI = useMemo(() => {
+    const total = hasilKPI.length;
+    const tercapai = hasilKPI.filter(
+      (item) => item.tercapai,
+    ).length;
+
+    const monitoring = hasilKPI.filter(
+      (item) => item.status === "Monitoring",
+    ).length;
+
+    return {
+      total,
+      tercapai,
+      monitoring,
+      persentase:
+        total > 0
+          ? (tercapai / total) * 100
+          : 0,
+    };
+  }, [hasilKPI]);
 
   const budgetItems = Array.isArray(anggaranOperasional?.monthlyItems)
     ? anggaranOperasional.monthlyItems
@@ -625,6 +921,11 @@ export default function Dashboard() {
           ))}
         </div>
       </section>
+
+      {/* Ringkasan KPI dan tren pencapaian */}
+      <DashboardKPI ringkasan={ringkasanKPI} />
+
+      <KPITrendChart history={kpiHistory} />
 
       <section
         id="monitoring-proyek"
