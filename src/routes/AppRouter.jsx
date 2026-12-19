@@ -4,21 +4,29 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import TataLetak from "../layouts/TataLetak";
 import NotFound from "./NotFound";
 
+import Login from "../pages/auth/Login";
+import Register from "../pages/auth/Register";
+
 import { APP_ROUTES, ROUTE_PATHS } from "./appRoutes";
 
 import "../App.css";
 
-/**
- * =====================================================
- * CENTRAL APPLICATION ROUTER
- * =====================================================
- */
-
 export default function AppRouter() {
   return (
     <Routes>
+      {/* Auth berdiri sendiri tanpa TataLetak utama */}
+      <Route
+        path="/login"
+        element={<Login />}
+      />
+
+      <Route
+        path="/register"
+        element={<Register />}
+      />
+
+      {/* Layout utama GARIS tetap seperti sebelumnya */}
       <Route path="/" element={<TataLetak />}>
-        {/* Halaman utama diarahkan ke Dashboard */}
         <Route
           index
           element={
@@ -29,7 +37,6 @@ export default function AppRouter() {
           }
         />
 
-        {/* Seluruh halaman diambil dari appRoutes.js */}
         {APP_ROUTES.map((route) => {
           const PageComponent = route.component;
           const relativePath = route.path.replace(/^\/+/, "");
@@ -43,7 +50,6 @@ export default function AppRouter() {
           );
         })}
 
-        {/* Fallback untuk URL yang tidak terdaftar */}
         <Route
           path="*"
           element={<NotFound />}
