@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Wallet } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
@@ -6,9 +6,35 @@ import AnggaranOperasionalTabs from "../components/anggaran/persekot-dinas/navig
 import PersekotDinas from "../components/anggaran/persekot-dinas/PersekotDinas";
 import MonitoringAnggaran from "../components/anggaran/rencana-anggaran/MonitoringAnggaran";
 
+const readSessionValue = (key, fallback, allowedValues = null) => {
+  try {
+    if (typeof window === "undefined") return fallback;
+    const storedValue = window.sessionStorage.getItem(key);
+    if (storedValue === null) return fallback;
+    const value = JSON.parse(storedValue);
+    if (allowedValues && !allowedValues.includes(value)) return fallback;
+    return value;
+  } catch {
+    return fallback;
+  }
+};
+
 export default function Anggaran() {
-  // Persekot Dinas menjadi halaman awal sesuai alur operasional.
-  const [activeTab, setActiveTab] = useState("pd");
+  // Tab aktif dipulihkan dari sessionStorage saat halaman dimuat ulang.
+  const [activeTab, setActiveTab] = useState(() =>
+    readSessionValue("garis:anggaran:activeTab", "pd", ["pd", "ra"]),
+  );
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(
+        "garis:anggaran:activeTab",
+        JSON.stringify(activeTab),
+      );
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia.
+    }
+  }, [activeTab]);
 
   return (
     <motion.main

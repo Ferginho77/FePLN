@@ -29,6 +29,19 @@ import {
   hitungAnggaranTahapan,
 } from "../utils/timelinePersekotAdapter";
 
+const readSessionValue = (key, fallback, allowedValues = null) => {
+  try {
+    if (typeof window === "undefined") return fallback;
+    const storedValue = window.sessionStorage.getItem(key);
+    if (storedValue === null) return fallback;
+    const value = JSON.parse(storedValue);
+    if (allowedValues && !allowedValues.includes(value)) return fallback;
+    return value;
+  } catch {
+    return fallback;
+  }
+};
+
 const TAB_INFORMATION = {
   bidang: {
     title: "Data Bidang ROW",
@@ -60,8 +73,6 @@ export default function KompensasiRow() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [selectedProject, setSelectedProject] = useState(null);
-  const [activeTab, setActiveTab] = useState("bidang");
   const [timelineDirty, setTimelineDirty] = useState(false);
   const [showKonfirmasi, setShowKonfirmasi] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState(null);
@@ -75,6 +86,60 @@ export default function KompensasiRow() {
     getStatusArsipProject,
     getStatusArsipBidang,
   } = useProjectData();
+
+  const incomingNavigation = location.state;
+  const incomingProjectId =
+    (incomingNavigation?.fromArchive || incomingNavigation?.fromProject) &&
+    incomingNavigation.fieldKey === "row"
+      ? incomingNavigation.projectId
+      : null;
+
+  // Navigasi baru dari Arsip/Daftar Proyek mengalahkan pilihan sesi sebelumnya.
+  const [selectedProject, setSelectedProject] = useState(() => {
+    const savedProjectId = readSessionValue(
+      "garis:kompensasirow:selectedProjectId",
+      null,
+    );
+    const targetProjectId = incomingProjectId ?? savedProjectId;
+    if (!targetProjectId) return null;
+
+    const project = projects.find(
+      (item) => String(item.ProyekId) === String(targetProjectId),
+    );
+    return project && rowByProject[project.ProyekId] ? project : null;
+  });
+
+  const [activeTab, setActiveTab] = useState(() =>
+    incomingProjectId
+      ? "bidang"
+      : readSessionValue(
+          "garis:kompensasirow:activeTab",
+          "bidang",
+          ["bidang", "eviden", "timeline", "update", "edit"],
+        ),
+  );
+
+  useEffect(() => {
+    try {
+      if (selectedProject?.ProyekId != null) {
+        window.sessionStorage.setItem(
+          "garis:kompensasirow:selectedProjectId",
+          JSON.stringify(String(selectedProject.ProyekId)),
+        );
+      } else {
+        window.sessionStorage.removeItem(
+          "garis:kompensasirow:selectedProjectId",
+        );
+      }
+
+      window.sessionStorage.setItem(
+        "garis:kompensasirow:activeTab",
+        JSON.stringify(activeTab),
+      );
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia.
+    }
+  }, [selectedProject, activeTab]);
 
   // Filter proyek aktif Kompensasi ROW.
   const activeProjects = projects.filter((project) => {

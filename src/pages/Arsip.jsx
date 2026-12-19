@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -22,6 +21,19 @@ import ArsipProgressOverview from "../components/arsip/ArsipProgressOverview";
 // ======================================================
 // KLASIFIKASI JENIS PROYEK
 // ======================================================
+
+const readSessionValue = (key, fallback, allowedValues = null) => {
+  try {
+    if (typeof window === "undefined") return fallback;
+    const storedValue = window.sessionStorage.getItem(key);
+    if (storedValue === null) return fallback;
+    const value = JSON.parse(storedValue);
+    if (allowedValues && !allowedValues.includes(value)) return fallback;
+    return value;
+  } catch {
+    return fallback;
+  }
+};
 
 const klasifikasiJenisProyek = (jenis = "") => {
   const value = String(jenis).trim().toLowerCase();
@@ -219,10 +231,43 @@ export default function Arsip() {
     getStatusArsipBidang,
   } = useProjectData();
 
-  const [filterStatus, setFilterStatus] = useState("aktif");
+  const [filterStatus, setFilterStatus] = useState(() =>
+    location.state?.selectedProjectId
+      ? "semua"
+      : readSessionValue("garis:arsip:filterStatus", "aktif", [
+          "semua",
+          "aktif",
+          "selesai",
+        ]),
+  );
   const [search, setSearch] = useState("");
   const [jenis, setJenis] = useState("semua");
-  const [selectedProjectId, setSelectedProjectId] = useState(null);
+  const [selectedProjectId, setSelectedProjectId] = useState(() => {
+    const incomingProjectId = location.state?.selectedProjectId;
+    return incomingProjectId
+      ? String(incomingProjectId)
+      : readSessionValue("garis:arsip:selectedProjectId", null);
+  });
+
+  // Simpan hanya filter status dan proyek yang sedang dibuka.
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(
+        "garis:arsip:filterStatus",
+        JSON.stringify(filterStatus),
+      );
+      if (selectedProjectId) {
+        window.sessionStorage.setItem(
+          "garis:arsip:selectedProjectId",
+          JSON.stringify(String(selectedProjectId)),
+        );
+      } else {
+        window.sessionStorage.removeItem("garis:arsip:selectedProjectId");
+      }
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia.
+    }
+  }, [filterStatus, selectedProjectId]);
 
   const [modal, setModal] = useState({
     open: false,

@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -25,6 +24,19 @@ import {
   hitungKPI,
   buatEventHistoryKPI,
 } from "../utils/kpiCalculator";
+
+const readSessionValue = (key, fallback, allowedValues = null) => {
+  try {
+    if (typeof window === "undefined") return fallback;
+    const storedValue = window.sessionStorage.getItem(key);
+    if (storedValue === null) return fallback;
+    const value = JSON.parse(storedValue);
+    if (allowedValues && !allowedValues.includes(value)) return fallback;
+    return value;
+  } catch {
+    return fallback;
+  }
+};
 
 const TAB = [
   { id: "daftar", label: "Daftar KPI", icon: ListChecks },
@@ -59,7 +71,24 @@ export default function KPI() {
     getPersilProject,
   } = useProjectData();
 
-  const [activeTab, setActiveTab] = useState("daftar");
+  const [activeTab, setActiveTab] = useState(() =>
+    readSessionValue("garis:kpi:activeTab", "daftar", [
+      "daftar",
+      "visualisasi",
+      "riwayat",
+    ]),
+  );
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(
+        "garis:kpi:activeTab",
+        JSON.stringify(activeTab),
+      );
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia.
+    }
+  }, [activeTab]);
   const [showForm, setShowForm] = useState(false);
   const [editingKPI, setEditingKPI] = useState(null);
   const [selectedKPI, setSelectedKPI] = useState(null);

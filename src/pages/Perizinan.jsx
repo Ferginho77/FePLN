@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -36,6 +35,19 @@ import {
   angkaAman,
 } from "../utils/timelinePersekotAdapter";
 
+const readSessionValue = (key, fallback, allowedValues = null) => {
+  try {
+    if (typeof window === "undefined") return fallback;
+    const storedValue = window.sessionStorage.getItem(key);
+    if (storedValue === null) return fallback;
+    const value = JSON.parse(storedValue);
+    if (allowedValues && !allowedValues.includes(value)) return fallback;
+    return value;
+  } catch {
+    return fallback;
+  }
+};
+
 const TAB_INFORMATION = {
   eviden: {
     title: "Dokumen dan Eviden Perizinan",
@@ -70,10 +82,6 @@ export default function Perizinan() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [selectedProject, setSelectedProject] = useState(null);
-  const [activeTab, setActiveTab] = useState("eviden");
-  const [selectedIzinId, setSelectedIzinId] = useState(PILIHAN_SEMUA);
-
   // Penanda perubahan Timeline yang belum disimpan.
   const [timelineDirty, setTimelineDirty] = useState(false);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
@@ -88,6 +96,66 @@ export default function Perizinan() {
     getStatusArsipProject,
     getStatusArsipBidang,
   } = useProjectData();
+
+  const incomingNavigation = location.state;
+  const incomingProjectId =
+    (incomingNavigation?.fromArchive || incomingNavigation?.fromProject) &&
+    incomingNavigation.fieldKey === "perizinan"
+      ? incomingNavigation.projectId
+      : null;
+
+  const [selectedIzinId, setSelectedIzinId] = useState(() =>
+    incomingProjectId
+      ? PILIHAN_SEMUA
+      : readSessionValue("garis:perizinan:selectedIzinId", PILIHAN_SEMUA),
+  );
+
+  // Navigasi baru dari Arsip/Daftar Proyek mengalahkan pilihan sesi sebelumnya.
+  const [selectedProject, setSelectedProject] = useState(() => {
+    const savedProjectId = readSessionValue(
+      "garis:perizinan:selectedProjectId",
+      null,
+    );
+    const targetProjectId = incomingProjectId ?? savedProjectId;
+    if (!targetProjectId) return null;
+
+    const project = projects.find(
+      (item) => String(item.ProyekId) === String(targetProjectId),
+    );
+    return project && perizinanByProject[project.ProyekId] ? project : null;
+  });
+
+  const [activeTab, setActiveTab] = useState(() =>
+    incomingProjectId
+      ? "eviden"
+      : readSessionValue(
+          "garis:perizinan:activeTab",
+          "eviden",
+          ["eviden", "update", "timeline", "edit"],
+        ),
+  );
+
+  useEffect(() => {
+    try {
+      if (selectedProject?.ProyekId != null) {
+        window.sessionStorage.setItem(
+          "garis:perizinan:selectedProjectId",
+          JSON.stringify(String(selectedProject.ProyekId)),
+        );
+      } else {
+        window.sessionStorage.removeItem(
+          "garis:perizinan:selectedProjectId",
+        );
+      }
+
+      window.sessionStorage.setItem(
+        "garis:perizinan:activeTab",
+        JSON.stringify(activeTab),
+      );
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia.
+    }
+  }, [selectedProject, activeTab]);
 
   // Hanya menampilkan proyek yang belum diarsipkan
   // dan bidang Perizinannya masih aktif.
@@ -113,6 +181,31 @@ export default function Perizinan() {
     () => daftarIzin.filter((izin) => izin.status === "Aktif"),
     [daftarIzin],
   );
+
+  // Pulihkan izin yang terakhir dipilih, tetapi gunakan Semua Izin
+  // jika izin tersebut sudah tidak aktif atau tidak lagi tersedia.
+  useEffect(() => {
+    if (selectedIzinId === PILIHAN_SEMUA) return;
+
+    const izinMasihAktif = izinAktif.some(
+      (izin) => String(izin.id) === String(selectedIzinId),
+    );
+
+    if (!izinMasihAktif) {
+      setSelectedIzinId(PILIHAN_SEMUA);
+    }
+  }, [izinAktif, selectedIzinId]);
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(
+        "garis:perizinan:selectedIzinId",
+        JSON.stringify(selectedIzinId),
+      );
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia.
+    }
+  }, [selectedIzinId]);
 
   const izinTerpilih =
     izinAktif.find((izin) => izin.id === selectedIzinId) || null;

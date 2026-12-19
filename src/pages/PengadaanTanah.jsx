@@ -25,6 +25,19 @@ import {
   inisialisasiBaselineTimeline,
 } from "../utils/timelinePersekotAdapter";
 
+const readSessionValue = (key, fallback, allowedValues = null) => {
+  try {
+    if (typeof window === "undefined") return fallback;
+    const storedValue = window.sessionStorage.getItem(key);
+    if (storedValue === null) return fallback;
+    const value = JSON.parse(storedValue);
+    if (allowedValues && !allowedValues.includes(value)) return fallback;
+    return value;
+  } catch {
+    return fallback;
+  }
+};
+
 const TAB_INFORMATION = {
   bidang: {
     title: "Data Bidang Tanah",
@@ -57,8 +70,6 @@ export default function PengadaanTanah() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [selectedProject, setSelectedProject] = useState(null);
-  const [activeTab, setActiveTab] = useState("bidang");
 
   const [timelineDirty, setTimelineDirty] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -73,6 +84,60 @@ export default function PengadaanTanah() {
     getStatusArsipProject,
     getStatusArsipBidang,
   } = useProjectData();
+
+  const incomingNavigation = location.state;
+  const incomingProjectId =
+    (incomingNavigation?.fromArchive || incomingNavigation?.fromProject) &&
+    incomingNavigation.fieldKey === "pengadaan"
+      ? incomingNavigation.projectId
+      : null;
+
+  // Navigasi baru dari Arsip/Daftar Proyek mengalahkan pilihan sesi sebelumnya.
+  const [selectedProject, setSelectedProject] = useState(() => {
+    const savedProjectId = readSessionValue(
+      "garis:pengadaantanah:selectedProjectId",
+      null,
+    );
+    const targetProjectId = incomingProjectId ?? savedProjectId;
+    if (!targetProjectId) return null;
+
+    const project = projects.find(
+      (item) => String(item.ProyekId) === String(targetProjectId),
+    );
+    return project && pengadaanByProject[project.ProyekId] ? project : null;
+  });
+
+  const [activeTab, setActiveTab] = useState(() =>
+    incomingProjectId
+      ? "bidang"
+      : readSessionValue(
+          "garis:pengadaantanah:activeTab",
+          "bidang",
+          ["bidang", "eviden", "timeline", "update", "edit"],
+        ),
+  );
+
+  useEffect(() => {
+    try {
+      if (selectedProject?.ProyekId != null) {
+        window.sessionStorage.setItem(
+          "garis:pengadaantanah:selectedProjectId",
+          JSON.stringify(String(selectedProject.ProyekId)),
+        );
+      } else {
+        window.sessionStorage.removeItem(
+          "garis:pengadaantanah:selectedProjectId",
+        );
+      }
+
+      window.sessionStorage.setItem(
+        "garis:pengadaantanah:activeTab",
+        JSON.stringify(activeTab),
+      );
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia.
+    }
+  }, [selectedProject, activeTab]);
 
   const projectId = selectedProject?.ProyekId;
 

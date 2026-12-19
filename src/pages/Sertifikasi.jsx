@@ -26,6 +26,19 @@ import {
   hitungAnggaranTahapan,
 } from "../utils/timelinePersekotAdapter";
 
+const readSessionValue = (key, fallback, allowedValues = null) => {
+  try {
+    if (typeof window === "undefined") return fallback;
+    const storedValue = window.sessionStorage.getItem(key);
+    if (storedValue === null) return fallback;
+    const value = JSON.parse(storedValue);
+    if (allowedValues && !allowedValues.includes(value)) return fallback;
+    return value;
+  } catch {
+    return fallback;
+  }
+};
+
 const TAB_INFORMATION = {
   persil: {
     title: "Data Persil",
@@ -58,8 +71,6 @@ export default function Sertifikasi() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [selectedProject, setSelectedProject] = useState(null);
-  const [activeTab, setActiveTab] = useState("persil");
 
   const [timelineDirty, setTimelineDirty] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -76,6 +87,60 @@ export default function Sertifikasi() {
     getStatusArsipProject,
     getStatusArsipBidang,
   } = useProjectData();
+
+  const incomingNavigation = location.state;
+  const incomingProjectId =
+    (incomingNavigation?.fromArchive || incomingNavigation?.fromProject) &&
+    incomingNavigation.fieldKey === "sertifikasi"
+      ? incomingNavigation.projectId
+      : null;
+
+  // Navigasi baru dari Arsip/Daftar Proyek mengalahkan pilihan sesi sebelumnya.
+  const [selectedProject, setSelectedProject] = useState(() => {
+    const savedProjectId = readSessionValue(
+      "garis:sertifikasi:selectedProjectId",
+      null,
+    );
+    const targetProjectId = incomingProjectId ?? savedProjectId;
+    if (!targetProjectId) return null;
+
+    const project = projects.find(
+      (item) => String(item.ProyekId) === String(targetProjectId),
+    );
+    return project && sertifikasiByProject[project.ProyekId] ? project : null;
+  });
+
+  const [activeTab, setActiveTab] = useState(() =>
+    incomingProjectId
+      ? "persil"
+      : readSessionValue(
+          "garis:sertifikasi:activeTab",
+          "persil",
+          ["persil", "eviden", "timeline", "update", "edit"],
+        ),
+  );
+
+  useEffect(() => {
+    try {
+      if (selectedProject?.ProyekId != null) {
+        window.sessionStorage.setItem(
+          "garis:sertifikasi:selectedProjectId",
+          JSON.stringify(String(selectedProject.ProyekId)),
+        );
+      } else {
+        window.sessionStorage.removeItem(
+          "garis:sertifikasi:selectedProjectId",
+        );
+      }
+
+      window.sessionStorage.setItem(
+        "garis:sertifikasi:activeTab",
+        JSON.stringify(activeTab),
+      );
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia.
+    }
+  }, [selectedProject, activeTab]);
 
   // FILTER PROYEK AKTIF SERTIFIKASI
   const activeProjects = projects.filter((project) => {
